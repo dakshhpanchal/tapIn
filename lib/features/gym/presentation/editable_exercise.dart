@@ -25,7 +25,8 @@ class EditableSet {
 
 /// An exercise being edited, in a workout plan or in a logged workout.
 class EditableExercise {
-  final WorkoutExercise base;
+  /// Replaced when the exercise is renamed while being edited.
+  WorkoutExercise base;
   final List<EditableSet> sets;
   final TextEditingController setting;
 
@@ -94,6 +95,9 @@ class ExerciseEditCard extends StatelessWidget {
   final bool showReps;
   final String noteLabel;
   final VoidCallback onRemove;
+
+  /// Shows a pencil beside the bin when given.
+  final VoidCallback? onRename;
   final VoidCallback onAddSet;
   final void Function(int index) onDeleteSet;
 
@@ -104,6 +108,7 @@ class ExerciseEditCard extends StatelessWidget {
     required this.showReps,
     required this.noteLabel,
     required this.onRemove,
+    this.onRename,
     required this.onAddSet,
     required this.onDeleteSet,
   });
@@ -123,6 +128,12 @@ class ExerciseEditCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(e.base.name, style: text.titleMedium)),
+                if (onRename != null)
+                  IconButton(
+                    tooltip: 'Rename exercise',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: onRename,
+                  ),
                 IconButton(
                   tooltip: 'Remove exercise',
                   icon: const Icon(Icons.delete_outline_rounded),

@@ -260,96 +260,6 @@ void main() {
     expect(plan().exercises.map((e) => e.name), ['Row']);
   });
 
-  test('plans are caught up with the last logged workouts once', () async {
-    final cubit = await loaded();
-    final bench = cubit.state.exercises.first;
-    await cubit.saveRoutine(
-      name: 'Push',
-      exercises: [
-        WorkoutExercise.of(
-          bench,
-          sets: const [SetEntry(weightKg: 40, reps: 8)],
-        ).copyWith(setting: '2'),
-      ],
-    );
-    await repo.saveSession(
-      WorkoutSession(
-        id: 'old',
-        name: 'Push',
-        startedAt: DateTime(2026, 11, 1),
-        endedAt: DateTime(2026, 11, 1, 1),
-        exercises: [
-          WorkoutExercise.of(
-            bench,
-            sets: const [SetEntry(weightKg: 45, reps: 8, done: true)],
-          ).copyWith(setting: '4'),
-        ],
-      ),
-    );
-    // As on a phone that has not run the catch-up yet.
-    await Hive.box<String>('meta').delete('plansCaughtUp2');
-    final again = GymCubit(repo, _FakeConfig());
-    await again.load();
-    final e = again.state.routines.single.exercises.single;
-    expect(e.sets.single.weightKg, 45);
-    expect(e.setting, '4');
-    // Only once: a later plan edit is not overwritten at the next start.
-    await again.saveRoutine(
-      id: again.state.routines.single.id,
-      name: 'Push',
-      exercises: [
-        e.copyWith(sets: const [SetEntry(weightKg: 50, reps: 8)]),
-      ],
-    );
-    final third = GymCubit(repo, _FakeConfig());
-    await third.load();
-    expect(
-      third.state.routines.single.exercises.single.sets.single.weightKg,
-      50,
-    );
-  });
-
-  test('catch-up follows a swapped exercise in the last workout', () async {
-    final cubit = await loaded();
-    final bench = cubit.state.exercises.first;
-    final fly = await cubit.createExercise('Pec Deck');
-    final row = await cubit.createExercise('Row');
-    await cubit.saveRoutine(
-      name: 'Upper',
-      exercises: [
-        WorkoutExercise.of(fly, sets: const [SetEntry(weightKg: 30, reps: 12)]),
-        WorkoutExercise.of(row, sets: const [SetEntry(weightKg: 50, reps: 10)]),
-      ],
-    );
-    final planId = cubit.state.routines.single.id;
-    await repo.saveSession(
-      WorkoutSession(
-        id: 's1',
-        name: 'Upper',
-        routineId: planId,
-        startedAt: DateTime(2026, 11, 1),
-        endedAt: DateTime(2026, 11, 1, 1),
-        exercises: [
-          WorkoutExercise.of(
-            bench,
-            sets: const [SetEntry(weightKg: 60, reps: 8, done: true)],
-          ),
-          WorkoutExercise.of(
-            row,
-            sets: const [SetEntry(weightKg: 55, reps: 10, done: true)],
-          ),
-        ],
-      ),
-    );
-    await Hive.box<String>('meta').delete('plansCaughtUp2');
-    final again = GymCubit(repo, _FakeConfig());
-    await again.load();
-    final plan = again.state.routines.single.exercises;
-    expect(plan.map((e) => e.name), ['Bench Press', 'Row']);
-    expect(plan[0].sets.single.weightKg, 60);
-    expect(plan[1].sets.single.weightKg, 55);
-  });
-
   test('finishing a workout leaves its weights in the plan', () async {
     final cubit = await loaded();
     final bench = cubit.state.exercises.first;
@@ -963,7 +873,7 @@ void main() {
 
   group('renaming an exercise', () {
     test(
-      'reaches plans and the workout in progress, not finished history',
+      'reaches plans, the workout in progress and finished history',
       () async {
         final cubit = await loaded();
         final bench = cubit.state.exercises.first;
@@ -991,11 +901,12 @@ void main() {
         expect(planned.muscle, MuscleGroup.shoulders);
         expect(planned.plates, isTrue);
         expect(cubit.state.active!.exercises.single.name, 'Flat bench');
-        // What was logged stays as it was.
-        expect(
-          cubit.state.sessions.single.exercises.single.name,
-          'Bench Press',
-        );
+        // History takes the new name too, but keeps the unit it was logged in.
+        final logged = cubit.state.sessions.single.exercises.single;
+        expect(logged.name, 'Flat bench');
+        expect(logged.muscle, MuscleGroup.shoulders);
+        expect(logged.plates, isFalse);
+        expect(logged.sets.single.weightKg, 40);
 
         final reloaded = await loaded();
         expect(

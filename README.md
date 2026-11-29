@@ -110,7 +110,7 @@ It installs next to OpenNutriTracker under its own app id, `com.tapin.app`, and 
 
 | | | |
 | :--: | :-- | :-- |
-| 📋 | **Workouts** | Build your own workouts and exercises. Tapping a workout shows what's in it, and Start begins logging. Change a weight, or switch an exercise between plates and kg, while you train and the workout plan follows. |
+| 📋 | **Workouts** | Build your own workouts and exercises. Tapping a workout shows what's in it, and Start begins logging. While you train, new exercises and sets, their order, weights, machine settings and plates/kg carry into the plan; removing or skipping asks whether the plan should change too. Renaming an exercise updates your plans and past workouts. |
 | 🔔 | **Live workout notification** | A running workout shows in the status bar with its timer and in a lock screen card with a progress bar that fills as you tick sets. On Android 16 and later it is a Live Update; on older versions it is an ordinary ongoing notification. |
 | ⚡ | **Fast logging** | Each set shows what you lifted last time. Tick it off, or change the weight and reps first. |
 | 🛠️ | **Per-exercise details** | A machine setting, a note for next time, and an optional plate counter for barbell lifts. |

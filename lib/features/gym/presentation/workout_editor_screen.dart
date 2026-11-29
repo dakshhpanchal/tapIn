@@ -62,6 +62,65 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
     );
   }
 
+  /// Renames the exercise itself, so every plan and past workout shows the new
+  /// name. This is saved at once, whether or not the plan is saved.
+  Future<void> _rename(EditableExercise e) async {
+    var typed = e.base.name;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename exercise'),
+        content: TextFormField(
+          initialValue: typed,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Name',
+            helperText: 'Also changes past workouts',
+          ),
+          onChanged: (v) => typed = v,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    final name = typed.trim();
+    if (confirmed != true || name.isEmpty || !mounted) return;
+    final cubit = context.read<GymCubit>();
+    final id = e.base.exerciseId;
+    // An exercise since deleted from the list has only the plan's copy.
+    final known =
+        cubit.state.exercises.where((x) => x.id == id).firstOrNull ??
+        Exercise(
+          id: id,
+          name: e.base.name,
+          muscle: e.base.muscle,
+          kind: e.base.kind,
+          plates: e.base.plates,
+          isCustom: true,
+        );
+    await cubit.updateExercise(
+      known,
+      name: name,
+      muscle: known.muscle,
+      plates: known.plates,
+    );
+    if (!mounted) return;
+    setState(() {
+      for (final x in _exercises) {
+        if (x.base.exerciseId == id) x.base = x.base.copyWith(name: name);
+      }
+    });
+  }
+
   Future<void> _reorder() async {
     final order = await showReorderSheet(
       context,
@@ -129,6 +188,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
               useLb: _useLb,
               showReps: false,
               noteLabel: 'Note (shown during the workout)',
+              onRename: () => _rename(e),
               onRemove: () => setState(() {
                 _exercises.remove(e);
                 e.dispose();

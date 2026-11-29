@@ -107,78 +107,6 @@ class GymCubit extends Cubit<GymState> {
         restDays: _repo.getRestDays(),
       ),
     );
-    await _catchUpPlans();
-  }
-
-  /// Once: brings every plan in line with the last workout logged from it,
-  /// for plans made before workouts updated them. The exercises and their
-  /// order follow that workout (a swapped machine, an added exercise); the
-  /// weights and machine settings of every exercise follow its last logged
-  /// session. Reps and plan notes stay as they were.
-  Future<void> _catchUpPlans() async {
-    if (_repo.plansCaughtUp) return;
-    for (final routine in state.routines) {
-      // The latest finished workout from this plan (older ones were saved
-      // with just its name).
-      WorkoutSession? latest;
-      for (final s in state.sessions) {
-        if (!s.isFinished) continue;
-        if (s.routineId != routine.id &&
-            !(s.routineId == null && s.name == routine.name)) {
-          continue;
-        }
-        if (latest == null || s.startedAt.isAfter(latest.startedAt)) {
-          latest = s;
-        }
-      }
-      final planned = <String, WorkoutExercise>{};
-      final seen = <String, int>{};
-      for (final e in routine.exercises) {
-        planned['${e.exerciseId}#${seen.update(e.exerciseId, (n) => n + 1, ifAbsent: () => 1)}'] =
-            e;
-      }
-      final source = latest == null
-          ? routine.exercises
-          : [for (final e in latest.exercises) _planned(e, planNote: '')];
-      final counts = <String, int>{};
-      final exercises = <WorkoutExercise>[];
-      for (final e in source) {
-        final n = counts.update(e.exerciseId, (n) => n + 1, ifAbsent: () => 1);
-        // Keep the plan's own copy (reps, note) when it has this exercise.
-        final plan = planned['${e.exerciseId}#$n'] ?? e;
-        final last = lastPerformance(state.sessions, e.exerciseId);
-        if (last == null || last.plates != plan.plates) {
-          exercises.add(plan);
-          continue;
-        }
-        final done = [
-          for (final s in last.sets)
-            if (!s.warmup) s,
-        ];
-        var w = 0;
-        exercises.add(
-          plan.copyWith(
-            sets: [
-              for (final s in plan.sets)
-                if (s.warmup || done.isEmpty)
-                  s
-                else
-                  s.copyWith(
-                    weightKg: done[w++ < done.length ? w - 1 : done.length - 1]
-                        .weightKg,
-                  ),
-            ],
-            setting: last.setting.isNotEmpty ? last.setting : plan.setting,
-          ),
-        );
-      }
-      if ([for (final e in exercises) _key(e)].join() !=
-          [for (final e in routine.exercises) _key(e)].join()) {
-        await _repo.saveRoutine(routine.copyWith(exercises: exercises));
-      }
-    }
-    await _repo.markPlansCaughtUp();
-    emit(state.copyWith(routines: _repo.getRoutines()));
   }
 
   // Starting a workout ------------------------------------------------------
@@ -778,9 +706,9 @@ class GymCubit extends Cubit<GymState> {
         plates: plates,
       ),
     );
-    // Plans and the workout in progress hold their own copy of the name,
-    // muscle group and unit, so carry the change into them. Finished workouts
-    // stay as they were logged.
+    // Plans, the workout in progress and finished workouts hold their own copy
+    // of the name and muscle group, so carry the change into them. The unit
+    // is not changed in finished workouts: their numbers were logged in it.
     WorkoutExercise sync(WorkoutExercise x) => x.exerciseId == e.id
         ? x.copyWith(name: name.trim(), muscle: muscle, plates: plates)
         : x;
@@ -789,6 +717,19 @@ class GymCubit extends Cubit<GymState> {
       await _repo.saveRoutine(
         routine.copyWith(
           exercises: [for (final x in routine.exercises) sync(x)],
+        ),
+      );
+    }
+    for (final session in state.sessions) {
+      if (!session.exercises.any((x) => x.exerciseId == e.id)) continue;
+      await _repo.saveSession(
+        session.copyWith(
+          exercises: [
+            for (final x in session.exercises)
+              x.exerciseId == e.id
+                  ? x.copyWith(name: name.trim(), muscle: muscle)
+                  : x,
+          ],
         ),
       );
     }
@@ -801,6 +742,7 @@ class GymCubit extends Cubit<GymState> {
     emit(
       state.copyWith(
         routines: _repo.getRoutines(),
+        sessions: _repo.getSessions(),
         exercises: await _repo.getExercises(),
       ),
     );
