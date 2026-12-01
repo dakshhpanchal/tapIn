@@ -107,6 +107,7 @@ import 'package:opennutritracker/features/add_meal/data/data_sources/off_data_so
 import 'package:opennutritracker/features/add_meal/data/data_sources/sp_food_data_source.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/resolve_parsed_meals_usecase.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_usage.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/add_meal_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/bulk_add_bloc.dart';
@@ -479,6 +480,7 @@ Future<void> initLocator() async {
       // A build made without the backend's address carries a placeholder and
       // has nothing to ask: search then runs on the bundled databases alone.
       backendConfigured: hasFoodBackend,
+      usage: FoodUsage(locator(), locator<HiddenRecents>()),
     ),
   );
   // Per-navigation, matching how the AddMeal / Products / Food blocs that

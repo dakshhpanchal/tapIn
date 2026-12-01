@@ -26,7 +26,7 @@ import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_ite
 import 'package:opennutritracker/features/add_meal/presentation/widgets/partial_results_notice.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/quick_add_bottom_sheet.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bloc.dart';
-import 'package:opennutritracker/features/add_meal/util/meal_relevance_ranker.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/util/barcode_check_digit.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -199,8 +199,19 @@ class _AddMealScreenState extends State<AddMealScreen> {
     );
   }
 
-  VoidCallback? _removeActionFor(MealEntity meal) =>
-      _isOnlyLogged(meal) ? () => _removeFromRecents(meal) : null;
+  /// A logged database product can be taken off too: it then ranks like any
+  /// other result instead of among the user's foods.
+  VoidCallback? _removeActionFor(MealEntity meal, SearchContext search) {
+    final key = HiddenRecents.keyOf(meal);
+    final loggedProduct =
+        (meal.source == MealSourceEntity.off ||
+            meal.source == MealSourceEntity.fdc) &&
+        search.habit.containsKey(key) &&
+        !_removed.contains(key);
+    return loggedProduct || _isOnlyLogged(meal)
+        ? () => _removeFromRecents(meal)
+        : null;
+  }
 
   List<MealEntity> _withoutRemoved(List<MealEntity> meals) => _removed.isEmpty
       ? meals
@@ -473,7 +484,16 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       final foods = fs is FoodLoadedState
                           ? _withoutRemoved(fs.food)
                           : const <MealEntity>[];
-                      final merged = mergeAndRankMeals(products, foods, query);
+                      final search = fs is FoodLoadedState
+                          ? fs.context
+                          : ps is ProductsLoadedState
+                          ? ps.context
+                          : const SearchContext();
+                      final merged = rankForSearch(
+                        [...products, ...foods],
+                        query,
+                        search.without(_removed),
+                      );
                       final imperial = ps is ProductsLoadedState
                           ? ps.usesImperialUnits
                           : (fs is FoodLoadedState
@@ -554,6 +574,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                                   usesImperialUnits: imperial,
                                   onRemoveFromRecents: _removeActionFor(
                                     merged[index],
+                                    search,
                                   ),
                                 ),
                               ),
@@ -582,7 +603,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 } else if (state is ProductsLoadingState) {
                   return _pendingSpinner;
                 } else if (state is ProductsLoadedState) {
-                  final products = _withoutRemoved(state.products);
+                  final products = rankForSearch(
+                    _withoutRemoved(state.products),
+                    query,
+                    state.context.without(_removed),
+                  );
                   if (products.isEmpty) {
                     return Flexible(
                       child: _productsPending(state, query)
@@ -613,6 +638,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                             mealEntity: products[index],
                             onRemoveFromRecents: _removeActionFor(
                               products[index],
+                              state.context,
                             ),
                             addMealType: _mealType,
                             usesImperialUnits: state.usesImperialUnits,
@@ -646,7 +672,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 } else if (state is FoodLoadingState) {
                   return _pendingSpinner;
                 } else if (state is FoodLoadedState) {
-                  final foods = _withoutRemoved(state.food);
+                  final foods = rankForSearch(
+                    _withoutRemoved(state.food),
+                    query,
+                    state.context.without(_removed),
+                  );
                   if (foods.isEmpty) {
                     return Flexible(
                       child: _foodPending(state, query)
@@ -676,6 +706,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                             mealEntity: foods[index],
                             onRemoveFromRecents: _removeActionFor(
                               foods[index],
+                              state.context,
                             ),
                             addMealType: _mealType,
                             usesImperialUnits: state.usesImperialUnits,

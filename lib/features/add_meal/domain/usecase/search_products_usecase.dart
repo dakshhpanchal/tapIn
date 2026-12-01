@@ -12,6 +12,8 @@ import 'package:opennutritracker/features/add_meal/data/local_food/food_region.d
 import 'package:opennutritracker/features/add_meal/data/local_food/local_food_source.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_usage.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 
 /// Output of a product/food search. [meals] is the deduplicated list shown
 /// to the user (custom-meal matches first, then remote results).
@@ -28,10 +30,24 @@ class SearchProductsResult {
   final bool remoteSourceEmpty;
   final bool remoteSourceFailed;
 
+  /// The user's own and logged foods that [meals] may have missed, because
+  /// the words typed are split over the name and the brand or are a letter
+  /// off. For the search screens; the meal resolver does not read them.
+  final List<MealEntity> familiar;
+
+  /// What [rankForSearch] needs to order the results for this user.
+  final SearchContext context;
+
+  /// What a search screen lists, best first.
+  List<MealEntity> ranked(String query) =>
+      rankForSearch([...meals, ...familiar], query, context);
+
   const SearchProductsResult({
     required this.meals,
     required this.remoteSourceEmpty,
     this.remoteSourceFailed = false,
+    this.familiar = const [],
+    this.context = const SearchContext(),
   });
 }
 
@@ -89,6 +105,9 @@ class SearchProductsUseCase {
   /// all, so every search is answered from this device.
   final bool _backendConfigured;
 
+  /// The user's eating habits; null where results are not ordered by them.
+  final FoodUsage? _usage;
+
   /// The country whose databases come first; the device's by default.
   final String? Function() _region;
 
@@ -102,7 +121,9 @@ class SearchProductsUseCase {
     LocalFoodSource? localFoods,
     bool backendConfigured = true,
     String? Function()? region,
-  }) : _localFoods = localFoods,
+    FoodUsage? usage,
+  }) : _usage = usage,
+        _localFoods = localFoods,
        _backendConfigured = backendConfigured,
        _region = region ?? FoodRegion.current;
 
@@ -341,7 +362,10 @@ class SearchProductsUseCase {
     // keeps the search list stable from the user's perspective ("the
     // version I saw yesterday is still at the top"). Fresh remote data
     // still wins on the per-item refresh path triggered by intake-add.
+    final (familiar, context) = await _familiar(searchString, cacheSource);
     return SearchProductsResult(
+      familiar: familiar,
+      context: context,
       meals: _deduplicateMeals([
         ...fromCustomMealBox,
         ...fromRecipes,
@@ -352,6 +376,68 @@ class SearchProductsUseCase {
       remoteSourceEmpty: remoteSourceEmpty,
       remoteSourceFailed: remoteFailed,
     );
+  }
+
+  Future<(List<MealEntity>, SearchContext)> _familiar(
+    String query,
+    MealSourceEntity tabSource,
+  ) async {
+    final usage = _usage;
+    if (usage == null) return (const <MealEntity>[], const SearchContext());
+    try {
+      final used = await usage.load();
+      final customs = _customMealDataSource.getAllCustomMeals().map(
+        MealEntity.fromMealDBO,
+      );
+      final recipes = _recipeDataSource.getAllRecipes().map(
+        (dbo) => RecipeEntity.fromDBO(dbo).toMealEntity(),
+      );
+      // As they are now, rather than as they were when logged.
+      final own = {
+        for (final m in [...customs, ...recipes]) FoodUsage.keyOf(m): m,
+      };
+      final opened = <String>{
+        for (final dbo in _cachedOffMealDataSource.getAll())
+          if ((dbo.detailed ?? false) &&
+              !used.containsKey(dbo.code) &&
+              !usage.isHidden(MealEntity.fromMealDBO(dbo)))
+            ?dbo.code,
+      };
+      final candidates = [
+        ...own.values,
+        for (final e in used.entries)
+          if (!own.containsKey(e.key) &&
+              (e.value.meal.source == tabSource ||
+                  e.value.meal.source == MealSourceEntity.custom ||
+                  e.value.meal.source == MealSourceEntity.recipe))
+            e.value.meal,
+      ];
+      final region = _region();
+      final local = await _localFoods?.packsFor(region) ?? const [];
+      final regional = {
+        for (final p in local)
+          if (!p.isGlobal) p.id,
+      };
+      return (
+        [
+          for (final m in candidates)
+            if (matchWords(m, query) != WordMatch.none) m,
+        ],
+        SearchContext(
+          habit: {for (final e in used.entries) e.key: e.value.habit},
+          opened: opened,
+          otherNames: _localFoods?.otherNames ?? const {},
+          // Where no database is made for the country, the worldwide one is.
+          preferredSources: regional.isNotEmpty
+              ? regional
+              : {for (final p in local) p.id},
+        ),
+      );
+    } catch (e, st) {
+      // Ordering is a nicety: the results themselves must still show.
+      _log.warning('Could not read eating habits', e, st);
+      return (const <MealEntity>[], const SearchContext());
+    }
   }
 
   bool _mealMatchesSearch(MealEntity meal, String normalizedSearchString) {

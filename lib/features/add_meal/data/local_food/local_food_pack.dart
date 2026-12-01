@@ -103,6 +103,9 @@ class LocalFoodPack {
 
   int get length => rows.length;
 
+  /// Food [i]'s other names, lower-case, or empty.
+  String otherNamesAt(int i) => _aka[i];
+
   String nameAt(int i) => rows[i][cols.indexOf('name')] as String;
 
   /// How well food [i]'s name fits the query words; lower is better, null when

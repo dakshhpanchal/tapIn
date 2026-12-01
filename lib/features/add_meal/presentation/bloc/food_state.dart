@@ -32,17 +32,21 @@ class FoodLoadedState extends FoodState {
   /// ProductsLoadedState.query for how the UI uses it.
   final String query;
 
+  /// The user's habits, for ordering these together with other results.
+  final SearchContext context;
+
   const FoodLoadedState({
     required this.food,
     this.usesImperialUnits = false,
     this.remoteSourceEmpty = false,
     this.remoteSourceFailed = false,
     this.query = '',
+    this.context = const SearchContext(),
   });
 
   @override
   List<Object?> get props =>
-      [food, usesImperialUnits, remoteSourceEmpty, remoteSourceFailed, query];
+      [food, usesImperialUnits, remoteSourceEmpty, remoteSourceFailed, query, context];
 }
 
 class FoodFailedState extends FoodState {

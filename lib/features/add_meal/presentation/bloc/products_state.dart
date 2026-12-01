@@ -34,17 +34,21 @@ class ProductsLoadedState extends ProductsState {
   /// debouncing/in flight" — the latter shows a spinner, not "no results".
   final String query;
 
+  /// The user's habits, for ordering these together with other results.
+  final SearchContext context;
+
   const ProductsLoadedState({
     required this.products,
     this.usesImperialUnits = false,
     this.remoteSourceEmpty = false,
     this.remoteSourceFailed = false,
     this.query = '',
+    this.context = const SearchContext(),
   });
 
   @override
   List<Object?> get props =>
-      [products, remoteSourceEmpty, remoteSourceFailed, query];
+      [products, remoteSourceEmpty, remoteSourceFailed, query, context];
 }
 
 class ProductsFailedState extends ProductsState {

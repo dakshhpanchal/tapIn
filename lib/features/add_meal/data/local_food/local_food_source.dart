@@ -72,6 +72,16 @@ class LocalFoodSource {
     ];
   }
 
+  /// The other names of the foods found so far, by code.
+  final Map<String, String> otherNames = {};
+
+  MealEntity _remember(LocalFoodPack pack, int index) {
+    final meal = pack.toMeal(index);
+    final others = pack.otherNamesAt(index);
+    if (others.isNotEmpty) otherNames[meal.code!] = others;
+    return meal;
+  }
+
   /// Foods matching [query] in the packs for [region], at most [limit].
   Future<List<MealEntity>> search(
     String query, {
@@ -109,6 +119,24 @@ class LocalFoodSource {
       if (byScore != 0) return byScore;
       return a.pack.compareTo(b.pack);
     });
-    return [for (final f in found.take(limit)) f.from.toMeal(f.index)];
+    // No database may fill the list by itself: each one's best go in first, and
+    // what room is left goes to the best of the rest. The user's own region is
+    // seated before the worldwide one.
+    final share = infos.length > 1 ? limit ~/ 2 : limit;
+    final picked = <int>{};
+    for (var order = 0; order < infos.length; order++) {
+      var taken = 0;
+      for (var i = 0; i < found.length; i++) {
+        if (picked.length >= limit || taken >= share) break;
+        if (found[i].pack == order && picked.add(i)) taken++;
+      }
+    }
+    for (var i = 0; i < found.length && picked.length < limit; i++) {
+      picked.add(i);
+    }
+    return [
+      for (final i in picked.toList()..sort())
+        _remember(found[i].from, found[i].index),
+    ];
   }
 }

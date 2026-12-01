@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/search_debounce.dart';
 
@@ -109,10 +110,11 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       );
       final localConfig = await _getConfigUsecase.getConfig();
       if (emit.isDone || run != _generation) return;
-      if (local.meals.isNotEmpty) {
+      if (local.meals.isNotEmpty || local.familiar.isNotEmpty) {
         emit(
           ProductsLoadedState(
-            products: local.meals,
+            products: local.ranked(searchString),
+          context: local.context,
             usesImperialUnits: localConfig.usesImperialFoodUnits,
             remoteSourceEmpty: false,
             remoteSourceFailed: false,
@@ -135,7 +137,8 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       if (emit.isDone || run != _generation) return;
       emit(
         ProductsLoadedState(
-          products: result.meals,
+          products: result.ranked(searchString),
+          context: result.context,
           usesImperialUnits: config.usesImperialFoodUnits,
           remoteSourceEmpty: result.remoteSourceEmpty,
           remoteSourceFailed: result.remoteSourceFailed,
