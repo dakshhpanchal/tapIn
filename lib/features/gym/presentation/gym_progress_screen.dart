@@ -27,7 +27,7 @@ class GymProgressScreen extends StatelessWidget {
           if (state.sessions.isEmpty) {
             return const EmptyHint(
               icon: Icons.show_chart_rounded,
-              title: 'No workouts yet',
+              title: 'No Workouts Yet',
               subtitle: 'Finish a workout and your progress shows up here.',
             );
           }
@@ -100,15 +100,15 @@ class _ConsistencyCard extends StatelessWidget {
             spacing: Dimens.spacing24,
             runSpacing: Dimens.spacing12,
             children: [
-              _stat(context, 'This week', '${weeks.last.count}'),
+              _stat(context, 'This Week', '${weeks.last.count}'),
               _stat(
                 context,
-                'Per week',
+                'Per Week',
                 perWeek == perWeek.roundToDouble()
                     ? '${perWeek.round()}'
                     : perWeek.toStringAsFixed(1),
               ),
-              _stat(context, 'Week streak', '$streak'),
+              _stat(context, 'Week Streak', '$streak'),
               _stat(context, 'Workouts', '$total'),
             ],
           ),
@@ -163,19 +163,19 @@ class _ConsistencyCard extends StatelessWidget {
 }
 
 enum _StrengthSort {
-  biggestGain('Biggest gain'),
+  biggestGain('Biggest Gain'),
   name('Name A-Z'),
-  mostWorkouts('Most workouts'),
-  recent('Recently trained');
+  mostWorkouts('Most Workouts'),
+  recent('Recently Trained');
 
   final String label;
   const _StrengthSort(this.label);
 }
 
 enum _StrengthGroup {
-  none('No grouping'),
-  muscle('By muscle group'),
-  progress('By progress');
+  none('No Grouping'),
+  muscle('By Muscle Group'),
+  progress('By Progress');
 
   final String label;
   const _StrengthGroup(this.label);
@@ -185,7 +185,7 @@ const _statusLabels = {
   GainStatus.improved: 'Improved',
   GainStatus.same: 'Same',
   GainStatus.less: 'Less',
-  GainStatus.tooEarly: 'Only one workout',
+  GainStatus.tooEarly: 'Only One Workout',
 };
 
 class _StrengthCard extends StatefulWidget {
@@ -319,7 +319,7 @@ class _StrengthCardState extends State<_StrengthCard> {
           ),
           if (showTools)
             ListSearchField(
-              hint: 'Search exercises',
+              hint: 'Search Exercises',
               identifier: 'gym-strength-search',
               onChanged: (v) => setState(() => _query = v),
             ),
@@ -462,7 +462,7 @@ class _RecordsCard extends StatelessWidget {
   const _RecordsCard({required this.records});
 
   static String _kinds(Set<RecordKind> kinds) => [
-    if (kinds.contains(RecordKind.weight)) 'Heaviest weight',
+    if (kinds.contains(RecordKind.weight)) 'Heaviest Weight',
     if (kinds.contains(RecordKind.reps)) 'More reps at your heaviest weight',
   ].join(' · ');
 
@@ -475,7 +475,7 @@ class _RecordsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Recent records', style: text.titleMedium),
+          Text('Recent Records', style: text.titleMedium),
           const SizedBox(height: Dimens.spacing8),
           for (final r in records)
             Padding(

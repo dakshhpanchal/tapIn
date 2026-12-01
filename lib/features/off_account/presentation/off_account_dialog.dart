@@ -130,7 +130,7 @@ class _OffAccountDialogState extends State<OffAccountDialog> {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final current = _current;
     return AlertDialog(
-      title: const Text('Open Food Facts account'),
+      title: const Text('Open Food Facts Account'),
       content: !_loaded
           ? const SizedBox(
               height: 80,
@@ -183,7 +183,7 @@ class _OffAccountDialogState extends State<OffAccountDialog> {
                         OffAccountDialog.signUpUri,
                         mode: LaunchMode.externalApplication,
                       ),
-                      child: const Text('No account? Create one'),
+                      child: const Text('No Account? Create One'),
                     ),
                   ],
                   if (_error != null) ...[
@@ -204,7 +204,7 @@ class _OffAccountDialogState extends State<OffAccountDialog> {
           child: const Text('Close'),
         ),
         if (_loaded && current != null)
-          TextButton(onPressed: _logOut, child: const Text('Log out'))
+          TextButton(onPressed: _logOut, child: const Text('Log Out'))
         else if (_loaded)
           FilledButton(
             onPressed: _busy ? null : _logIn,
@@ -214,7 +214,7 @@ class _OffAccountDialogState extends State<OffAccountDialog> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Log in'),
+                : const Text('Log In'),
           ),
       ],
     );

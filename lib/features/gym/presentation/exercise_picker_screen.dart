@@ -24,10 +24,10 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
     final cubit = context.read<GymCubit>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add exercise'),
+        title: const Text('Add Exercise'),
         actions: [
           IconButton(
-            tooltip: 'New exercise',
+            tooltip: 'New Exercise',
             icon: const Icon(Icons.add_rounded),
             onPressed: () => _create(context, cubit),
           ),
@@ -79,7 +79,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                     const SizedBox(height: Dimens.spacing12),
                     FilledButton.icon(
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Create exercise'),
+                      label: const Text('Create Exercise'),
                       onPressed: () => _create(context, cubit),
                     ),
                   ],
@@ -100,7 +100,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'Search exercises',
+                    hintText: 'Search Exercises',
                     isDense: true,
                   ),
                 ),
@@ -132,7 +132,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                           // offer yet.
                           label: Text(
                             _query.trim().isEmpty
-                                ? 'Create exercise'
+                                ? 'Create Exercise'
                                 : 'Create "${_query.trim()}"',
                           ),
                           onPressed: () =>
@@ -152,7 +152,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                               style: TextStyle(color: mutedColor(context)),
                             ),
                             trailing: PopupMenuButton<String>(
-                              tooltip: 'Exercise options',
+                              tooltip: 'Exercise Options',
                               onSelected: (v) => v == 'edit'
                                   ? _edit(context, cubit, e)
                                   : _delete(context, cubit, e),
@@ -219,7 +219,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               const SizedBox(height: Dimens.spacing12),
               DropdownButtonFormField<MuscleGroup>(
                 initialValue: chosenMuscle,
-                decoration: const InputDecoration(labelText: 'Muscle group'),
+                decoration: const InputDecoration(labelText: 'Muscle Group'),
                 items: [
                   for (final m in MuscleGroup.values)
                     DropdownMenuItem(value: m, child: Text(m.label)),
@@ -229,7 +229,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Weight in plates'),
+                title: const Text('Weight in Plates'),
                 subtitle: const Text('Machine stack, instead of kg'),
                 value: usesPlates,
                 onChanged: (v) => setLocal(() => usesPlates = v),
@@ -262,7 +262,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
   }) async {
     final details = await _askDetails(
       context,
-      title: 'New exercise',
+      title: 'New Exercise',
       confirm: 'Create',
       name: initialName,
     );
@@ -278,7 +278,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
   Future<void> _edit(BuildContext context, GymCubit cubit, Exercise e) async {
     final details = await _askDetails(
       context,
-      title: 'Edit exercise',
+      title: 'Edit Exercise',
       confirm: 'Save',
       name: e.name,
       muscle: e.muscle,

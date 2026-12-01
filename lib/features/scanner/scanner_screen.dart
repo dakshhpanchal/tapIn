@@ -275,7 +275,7 @@ class _ScannerScreenState extends State<ScannerScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Not now'),
+            child: const Text('Not Now'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),

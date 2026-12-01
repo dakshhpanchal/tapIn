@@ -143,19 +143,19 @@ class ExerciseProgressScreen extends StatelessWidget {
 }
 
 enum _Sort {
-  newest('Newest first'),
-  oldest('Oldest first'),
-  heaviest('Heaviest first'),
-  mostReps('Most reps first');
+  newest('Newest First'),
+  oldest('Oldest First'),
+  heaviest('Heaviest First'),
+  mostReps('Most Reps First');
 
   final String label;
   const _Sort(this.label);
 }
 
 enum _Group {
-  none('No grouping'),
-  month('By month'),
-  weight('By weight');
+  none('No Grouping'),
+  month('By Month'),
+  weight('By Weight');
 
   final String label;
   const _Group(this.label);

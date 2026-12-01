@@ -120,6 +120,15 @@ It installs next to OpenNutriTracker under its own app id, `com.tapin.app`, and 
 | 🗂️ | **History** | The latest workouts on the Gym tab, and a full History screen you can search, sort and group by month or workout. Deleting a workout can be undone. |
 | 🔁 | **Import and export** | Your workouts, with settings, notes and plates, go in and out as JSON. |
 
+### Habits
+
+| | | |
+| :--: | :-- | :-- |
+| ✅ | **Habits** | Yes-or-no and measurable habits with any frequency, on a grid of days you tick off. A habit's page has its score, history, calendar, streaks and how often by weekday. Today's habits can also be ticked on Home. |
+| ⏰ | **Reminders** | Per habit, at the time and on the weekdays you pick, with Yes, No and Later on the notification. |
+| 🧩 | **Home-screen widgets** | Check mark, history, score, streaks, frequency and target, for one habit or a stack of several. |
+| 🔁 | **Import and export** | Takes in a full backup from Loop Habit Tracker, exports CSV, and is part of tapIn's own backup. |
+
 ### Everywhere
 
 - A coral, lavender and indigo Material 3 look, taken from the app icon. **Dark mode** and **Material You colours** are two separate switches in Settings, so you can have either, both or neither.
@@ -232,6 +241,7 @@ lib/
     home/ diary/ trends/ profile/ settings/
     add_meal/ edit_meal/ meal_detail/ recipes/ scanner/
     gym/                  workouts, logging, progress, import/export
+    habits/               habits, their scores, reminders and widgets
     off_account/          Open Food Facts login and uploads
     fasting/ onboarding/
   dev/         demo-data entry point, never reachable from a release build
@@ -247,6 +257,8 @@ It follows OpenNutriTracker's clean-architecture split (data, domain, presentati
 tapIn is built on [**OpenNutriTracker**](https://github.com/simonoppowa/OpenNutriTracker) by Simon Oppowa and its contributors, and keeps its GPL-3.0 license. Most of what makes the food side work comes from them.
 
 Food data comes from [Open Food Facts](https://world.openfoodfacts.org/), available under the [ODbL](https://opendatacommons.org/licenses/odbl/), and from the regional databases listed in [Food databases by region](#food-databases-by-region): USDA FoodData Central; the Indian Food Composition Tables 2017 (Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K, ICMR-National Institute of Nutrition) as digitised by Subhajit Sahu; the Indian Nutrient Databank (Lindsay Jaacks et al.); McCance and Widdowson's Composition of Foods (UK government, Open Government Licence v3.0); the Canadian Nutrient File (Health Canada, 2015); and the Australian Food Composition Database (© Food Standards Australia New Zealand, CC BY 4.0). FSANZ and Health Canada do not endorse this app. Charts use [fl_chart](https://pub.dev/packages/fl_chart).
+
+Habits are a port of [**Loop Habit Tracker**](https://github.com/iSoron/uhabits) by Álinson Santos Xavier and its contributors, GPL-3.0: the way scores, streaks and frequencies are worked out, the look, the charts and the widgets follow it. Their icons are a few glyphs of [Font Awesome Free 5](https://fontawesome.com) (SIL OFL 1.1).
 
 ## Disclaimer
 

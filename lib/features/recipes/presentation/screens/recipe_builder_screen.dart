@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
@@ -157,6 +158,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   context,
                   source: ImageSource.camera,
                 ),
+                onAdjust: () => _onAdjustImage(context),
                 onRemove: () => _onRemoveImage(context),
               ),
               const SizedBox(height: Dimens.spacing16),
@@ -375,26 +377,45 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     BuildContext context, {
     required ImageSource source,
   }) async {
+    await _setImage(context, () => pickAndFramePhoto(context, source));
+  }
+
+  Future<void> _onAdjustImage(BuildContext context) async {
+    final current = _bloc.state.imagePath;
+    if (current == null) return;
+    final path = await UserImageStorage.absolutePath(current);
+    if (!context.mounted) return;
+    await _setImage(context, () => reframePhoto(context, path));
+  }
+
+  Future<void> _setImage(
+    BuildContext context,
+    Future<String?> Function() frame,
+  ) async {
     final recipeId = _bloc.state.id;
     if (recipeId == null) return;
     try {
-      final picker = ImagePicker();
       // Pick at full resolution — `UserImageStorage.importFrom` re-encodes
       // to WebP at quality 80, bounding the shortest edge at 1024px, so we
       // don't need image_picker's own JPEG compression on top. Doing it in one
       // place keeps the on-disk footprint consistent regardless of which
       // source (camera / gallery) the photo came from.
-      final picked = await picker.pickImage(source: source);
-      if (picked == null) return;
+      final framed = await frame();
+      if (framed == null) return;
       final relative = await UserImageStorage.importFrom(
         kind: UserImageKind.recipe,
         ownerId: recipeId,
-        sourcePath: picked.path,
+        sourcePath: framed,
       );
+      await discardFramed(framed);
       // Bust the in-memory Image.file cache so the new picture shows up
       // immediately instead of redrawing the previous bytes for this path.
       FileImage(File(await UserImageStorage.absolutePath(relative)))
           .evict();
+      // Its thumbnails too, which are kept by size.
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
       _bloc.add(UpdateImagePathEvent(relative));
     } catch (_) {
       if (!context.mounted) return;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
@@ -1380,13 +1381,21 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     // A cancelled picker is not a failure and says nothing to the user.
     if (picked == null || !mounted) return;
 
+    // Cropped to the plate, the model has less to misread.
+    final framed = await reframePhoto(context, picked.path);
+    if (framed == null || !mounted) {
+      await discardFramed(picked.path);
+      return;
+    }
+    await discardFramed(picked.path);
+
     final MealPhoto? photo;
     try {
       // Discards the picker's cache copy once it has been encoded — see
       // [MealPhotoEncoder.encodeAndDiscardSource]. Without it the app leaves
       // the photo on disk, which the settings disclosure says it does not.
       photo = await MealPhotoEncoder.encodeAndDiscardSource(
-        picked.path,
+        framed,
         // Per destination, not per app: a server the user runs may be
         // llama.cpp, which cannot decode WebP at all (#747).
         format: MealPhotoFormat.forProvider(destination.provider),

@@ -5,6 +5,7 @@ class NavigationOptions {
   static const settingsRoute = "settings";
   static const addMealRoute = "addMeal";
   static const bulkAddRoute = "bulkAdd";
+  static const profileRoute = "profile";
   static const scannerRoute = "scanner";
   static const mealDetailRoute = "mealDetail";
   static const editMealRoute = "editMeal";

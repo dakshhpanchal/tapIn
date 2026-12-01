@@ -23,9 +23,9 @@ void main() {
       await tester.pumpWidget(_wrap(const NoResultsWidget()));
       await tester.pumpAndSettle();
 
-      expect(find.text('No results found'), findsOneWidget);
-      expect(find.text('Scan barcode'), findsNothing);
-      expect(find.text('New food'), findsNothing);
+      expect(find.text('No Results Found'), findsOneWidget);
+      expect(find.text('Scan Barcode'), findsNothing);
+      expect(find.text('New Food'), findsNothing);
     });
 
     testWidgets('shows both action buttons when both callbacks are provided', (
@@ -44,11 +44,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Scan barcode'), findsOneWidget);
-      expect(find.text('New food'), findsOneWidget);
+      expect(find.text('Scan Barcode'), findsOneWidget);
+      expect(find.text('New Food'), findsOneWidget);
 
-      await tester.tap(find.text('Scan barcode'));
-      await tester.tap(find.text('New food'));
+      await tester.tap(find.text('Scan Barcode'));
+      await tester.tap(find.text('New Food'));
       await tester.pump();
 
       expect(scanTaps, 1);
@@ -61,8 +61,8 @@ void main() {
       await tester.pumpWidget(_wrap(NoResultsWidget(onScanBarcode: () {})));
       await tester.pumpAndSettle();
 
-      expect(find.text('Scan barcode'), findsOneWidget);
-      expect(find.text('New food'), findsNothing);
+      expect(find.text('Scan Barcode'), findsOneWidget);
+      expect(find.text('New Food'), findsNothing);
     });
 
     testWidgets('shows and wires the search-all button when provided', (
@@ -75,9 +75,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Search all'), findsOneWidget);
+      expect(find.text('Search All'), findsOneWidget);
 
-      await tester.tap(find.text('Search all'));
+      await tester.tap(find.text('Search All'));
       await tester.pump();
 
       expect(searchAllTaps, 1);

@@ -244,9 +244,9 @@ class OffMicronutrientRepair {
 /// row costs one in-memory scan and no write.
 Future<void> ensureOffMicronutrientsRepaired(HiveDBProvider db) async {
   final intakes = await OffMicronutrientRepair.repairIntakeBox(db.intakeBox);
-  final cached = await OffMicronutrientRepair.repairMealBox(
-    db.cachedOffMealBox,
-  );
+  final cached = db.searchCacheOpen
+      ? await OffMicronutrientRepair.repairMealBox(db.cachedOffMealBox)
+      : 0;
   final custom = await OffMicronutrientRepair.repairMealBox(db.customMealBox);
   final recipes = await OffMicronutrientRepair.repairRecipeBox(db.recipeBox);
   if (intakes + cached + custom + recipes > 0) {

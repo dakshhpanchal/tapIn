@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/update_profile_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -76,6 +77,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                   _onPickImage(source: ImageSource.gallery),
               onTakePhoto: () => _onPickImage(source: ImageSource.camera),
               onRemove: _onRemoveImage,
+              onAdjust: _onAdjustImage,
             ),
           ),
           if (_imageCredit != null)
@@ -99,14 +101,32 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
   }
 
   Future<void> _onPickImage({required ImageSource source}) async {
-    final picked = await ImagePicker().pickImage(source: source);
-    if (picked == null) return;
+    final framed = await pickAndFramePhoto(context, source);
+    if (framed != null) await _useImage(framed);
+  }
+
+  Future<void> _onAdjustImage() async {
+    final current = _imagePath;
+    if (current == null) return;
+    final path = await UserImageStorage.absolutePath(current);
+    if (!mounted) return;
+    final framed = await reframePhoto(context, path);
+    if (framed != null) await _useImage(framed);
+  }
+
+  Future<void> _useImage(String framed) async {
     final relative = await UserImageStorage.importFrom(
       kind: UserImageKind.profile,
       ownerId: widget.profile.id,
-      sourcePath: picked.path,
+      sourcePath: framed,
     );
+    await discardFramed(framed);
     FileImage(File(await UserImageStorage.absolutePath(relative))).evict();
+      // Its thumbnails too, which are kept by size.
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+    if (!mounted) return;
     setState(() {
       _imagePath = relative;
       // importFrom deletes any stale credit sidecar, so re-read once.

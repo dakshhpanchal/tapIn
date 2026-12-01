@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -169,4 +171,22 @@ void main() {
       expect(await usecase.getRecentIntake(), hasLength(1));
     });
   });
+
+  test('an edited food shows its new name before it is logged again', () async {
+    final logged = _meal('b1', 'Bred');
+    final repo = _FakeIntakes([_intake(logged, DateTime(2026, 11, 1))]);
+    final saved = _Saved();
+    final usecase = GetIntakeUsecase(repo, _FakeRecipes(), customMeals: saved);
+    expect((await usecase.getRecentIntake()).single.meal.name, 'Bred');
+    saved.foods = [MealDBO.fromMealEntity(_meal('b1', 'Bread'))];
+    expect((await usecase.getRecentIntake()).single.meal.name, 'Bread');
+    // What was eaten is as it was logged.
+    expect(repo.recent.single.meal.name, 'Bred');
+  });
+}
+
+class _Saved extends Fake implements CustomMealDataSource {
+  List<MealDBO> foods = [];
+  @override
+  List<MealDBO> getAllCustomMeals() => foods;
 }

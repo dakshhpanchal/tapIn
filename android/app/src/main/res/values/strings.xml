@@ -6,4 +6,21 @@
          visually distinguishable on the home screen from a Play Store
          install. -->
     <string name="app_name">tapIn</string>
+    <string name="habit_reminders">Habit Reminders</string>
+    <string name="habit_default_question">Have you completed this habit today?</string>
+    <string name="habit_yes">Yes</string>
+    <string name="habit_no">No</string>
+    <string name="habit_later">Later</string>
+    <string name="habit_enter">Enter</string>
+    <string name="habit_widget_checkmark">Habit Check Mark</string>
+    <string name="habit_widget_history">Habit History</string>
+    <string name="habit_widget_score">Habit Score</string>
+    <string name="habit_widget_streaks">Habit Streaks</string>
+    <string name="habit_widget_frequency">Habit Frequency</string>
+    <string name="habit_widget_target">Habit Target</string>
+    <string name="habit_widget_empty">Habit not found</string>
+    <string name="habit_widget_choose">Choose a habit. Several make a stack to flick through.</string>
+    <string name="habit_widget_none">Add a habit in tapIn first.</string>
+    <string name="habit_widget_none_measurable">This widget needs a measurable habit. Add one in tapIn first.</string>
+    <string name="habit_widget_save">Save</string>
 </resources>

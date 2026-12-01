@@ -14,7 +14,7 @@ enum MuscleGroup {
   glutes('Glutes'),
   calves('Calves'),
   abs('Abs'),
-  fullBody('Full body');
+  fullBody('Full Body');
 
   final String label;
   const MuscleGroup(this.label);

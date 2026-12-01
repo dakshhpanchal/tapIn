@@ -30,7 +30,7 @@ class WorkoutDetailScreen extends StatelessWidget {
             title: Text(routine.name),
             actions: [
               IconButton(
-                tooltip: 'Edit workout',
+                tooltip: 'Edit Workout',
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -104,7 +104,7 @@ class WorkoutDetailScreen extends StatelessWidget {
                       : Icons.play_arrow_rounded,
                 ),
                 label: Text(
-                  inProgress ? 'Resume current workout' : 'Start workout',
+                  inProgress ? 'Resume Current Workout' : 'Start Workout',
                 ),
                 onPressed: () async {
                   final cubit = context.read<GymCubit>();
@@ -132,7 +132,7 @@ class WorkoutDetailScreen extends StatelessWidget {
         if (s.weightKg > 0)
           weightShown(s.weightKg, plates: e.plates, useLb: useLb),
     ];
-    if (weights.isEmpty) return 'No weights planned';
+    if (weights.isEmpty) return 'No Weights Planned';
     final unit = unitFor(plates: e.plates, useLb: useLb);
     final allSame = weights.every((w) => w == weights.first);
     return allSame && weights.length == e.sets.length && e.sets.length > 1

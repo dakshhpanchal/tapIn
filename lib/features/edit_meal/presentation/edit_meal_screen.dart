@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'dart:io';
 
+import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -391,6 +392,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
             onPickFromGallery: () => _onPickMealImage(ImageSource.gallery),
             onTakePhoto: () => _onPickMealImage(ImageSource.camera),
             onRemove: _onRemoveMealImage,
+            onAdjust: _onAdjustMealImage,
           ),
         ),
         const SizedBox(height: 24),
@@ -1025,6 +1027,12 @@ class _EditMealScreenState extends State<EditMealScreen> {
       }
 
       if (!mounted) return;
+      if (newMealEntity.source == MealSourceEntity.custom &&
+          shouldPersistTemplate) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(S.of(context).foodSavedSnack)));
+      }
       if (_editOnly) {
         // The saved meal goes back to callers that want it, such as the
         // recipe builder's "Create custom ingredient".
@@ -1088,7 +1096,18 @@ class _EditMealScreenState extends State<EditMealScreen> {
 
   late final String _newPhotoId = IdGenerator.getUniqueID();
 
-  Future<void> _onPickMealImage(ImageSource source) async {
+  Future<void> _onPickMealImage(ImageSource source) =>
+      _setMealImage(() => pickAndFramePhoto(context, source));
+
+  Future<void> _onAdjustMealImage() async {
+    final current = _localImagePath;
+    if (current == null) return;
+    final path = await UserImageStorage.absolutePath(current);
+    if (!mounted) return;
+    await _setMealImage(() => reframePhoto(context, path));
+  }
+
+  Future<void> _setMealImage(Future<String?> Function() frame) async {
     // For custom meals the entity's `code` is a stable UUID seeded at
     // MealEntity.empty() time; we use it as the photo's filename so a
     // re-edit of the same meal lands at the same on-disk slug. If the
@@ -1101,17 +1120,21 @@ class _EditMealScreenState extends State<EditMealScreen> {
       '_',
     );
     try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(source: source);
-      if (picked == null) return;
+      final framed = await frame();
+      if (framed == null) return;
       final relative = await UserImageStorage.importFrom(
         kind: UserImageKind.meal,
         ownerId: ownerId,
-        sourcePath: picked.path,
+        sourcePath: framed,
       );
+      await discardFramed(framed);
       // Bust the in-memory Image.file cache so the new picture shows up
       // immediately instead of redrawing previous bytes for this path.
       FileImage(File(await UserImageStorage.absolutePath(relative))).evict();
+      // Its thumbnails too, which are kept by size.
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
       if (!mounted) return;
       setState(() {
         _localImagePath = relative;

@@ -539,7 +539,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   identifier: 'settings-off-account',
                   palette: palette,
                   icon: Icons.cloud_upload_rounded,
-                  title: 'Open Food Facts account',
+                  title: 'Open Food Facts Account',
                   subtitle: 'Add missing products and send corrections',
                   onTap: () => showOffAccountDialog(context),
                 ),

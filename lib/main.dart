@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
+import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_data_source.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
@@ -67,6 +70,26 @@ final _appLocales = appLocales(S.supportedLocales);
 Future<void> _refreshDailyReminder(Locale? locale) =>
     locator<DailyReminderScheduler>().refresh(locale: locale);
 
+/// What can wait until the app is on screen and has settled.
+void _afterFirstScreen(Locale? savedLocale) {
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    // Reminders and home-screen widgets: taps made there come in now.
+    unawaited(locator<HabitLink>().start());
+    unawaited(_refreshDailyReminder(savedLocale));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    // Drop cached remote-search results that haven't been touched in 90
+    // days. Done once per app start; no need to schedule a recurring task.
+    try {
+      await locator<RemoteSearchCacheDataSource>().pruneStale(
+        const Duration(days: 90),
+      );
+    } catch (error, stackTrace) {
+      Logger('main').severe('Search cache unavailable', error, stackTrace);
+    }
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LoggerConfig.intiLogger();
@@ -90,12 +113,6 @@ Future<void> _bootstrapApp() async {
     runApp(StorageRecoveryApp(errorCode: error.code, onRetry: _bootstrapApp));
     return;
   }
-
-  // Drop cached remote-search results that haven't been touched in 90
-  // days. Done once per app start; no need to schedule a recurring task.
-  unawaited(
-    locator<RemoteSearchCacheDataSource>().pruneStale(const Duration(days: 90)),
-  );
 
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();
@@ -126,9 +143,9 @@ Future<void> _bootstrapApp() async {
   // [reconcileAppLocale] so it uses the language the app ends up in, not the
   // one saved before the OS was consulted. A language change while the app
   // runs reschedules through [LocaleProvider] (#1366).
-  // Not awaited: it queues on the scheduler at once, so Settings still runs
-  // after it, but start-up never waits on (or fails with) the plugin.
-  unawaited(_refreshDailyReminder(savedLocale));
+  // After the first screen is up: it loads the time zones, and start-up never
+  // waits on (or fails with) the plugin.
+  _afterFirstScreen(savedLocale);
   final hasAcceptedAnonymousData = await configRepo
       .getConfigHasAcceptedAnonymousData();
   final savedAppTheme = await configRepo.getConfigAppTheme();
@@ -393,15 +410,22 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
       // Above the Navigator, so dialogs and sheets are covered too.
       // The gym cubit sits here too, above the Navigator, so every pushed gym
       // screen (not only the ones opened from the tab) can find it.
-      builder: (context, child) => BlocProvider<GymCubit>.value(
-        value: locator<GymCubit>(),
+      builder: (context, child) => MultiBlocProvider(
+        providers: [
+          BlocProvider<GymCubit>.value(value: locator<GymCubit>()),
+          BlocProvider<HabitsCubit>.value(value: locator<HabitsCubit>()),
+        ],
         child: KeyboardDismisser(child: child ?? const SizedBox.shrink()),
       ),
-      initialRoute: NavigationOptions.splashRoute,
+      // The splash is for the first run; after that, straight in.
+      initialRoute: widget.userInitialized
+          ? NavigationOptions.mainRoute
+          : NavigationOptions.splashRoute,
       routes: {
         NavigationOptions.splashRoute: (context) =>
             SplashScreen(userInitialized: widget.userInitialized),
         NavigationOptions.mainRoute: (context) => const MainScreen(),
+        NavigationOptions.profileRoute: (context) => const ProfileScreen(),
         NavigationOptions.onboardingRoute: (context) =>
             const OnboardingScreen(),
         NavigationOptions.settingsRoute: (context) => const SettingsScreen(),

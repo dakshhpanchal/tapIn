@@ -11,9 +11,9 @@ import 'package:opennutritracker/features/gym/presentation/list_tools.dart';
 import 'package:opennutritracker/features/gym/presentation/list_prefs.dart';
 
 enum _HistorySort {
-  newest('Newest first'),
-  oldest('Oldest first'),
-  mostSets('Most sets'),
+  newest('Newest First'),
+  oldest('Oldest First'),
+  mostSets('Most Sets'),
   longest('Longest');
 
   final String label;
@@ -21,9 +21,9 @@ enum _HistorySort {
 }
 
 enum _HistoryGroup {
-  none('No grouping'),
-  month('By month'),
-  workout('By workout');
+  none('No Grouping'),
+  month('By Month'),
+  workout('By Workout');
 
   final String label;
   const _HistoryGroup(this.label);
@@ -100,7 +100,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       entries,
       (e) => _group == _HistoryGroup.month
           ? DateFormat.yMMMM().format(_dateOf(e))
-          : (e.$1?.name ?? 'Rest days'),
+          : (e.$1?.name ?? 'Rest Days'),
     );
     return [
       for (final (title, items) in groups) ...[
@@ -153,7 +153,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   horizontal: Dimens.spacing16,
                 ),
                 child: ListSearchField(
-                  hint: 'Search workouts or exercises',
+                  hint: 'Search Workouts or Exercises',
                   identifier: 'gym-history-search',
                   onChanged: (v) => setState(() => _query = v),
                 ),

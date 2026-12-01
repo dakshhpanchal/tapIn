@@ -59,6 +59,9 @@ ThemeData buildAppTheme(AppPalette p) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      // The back arrow already has room around it.
+      titleSpacing: 4,
+      leadingWidth: 48,
       titleTextStyle: text.headlineSmall,
     ),
     navigationBarTheme: NavigationBarThemeData(

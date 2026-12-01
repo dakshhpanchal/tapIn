@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive_io.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:meta/meta.dart';
+import 'package:opennutritracker/features/habits/data/habit_repository.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
@@ -42,6 +43,9 @@ class ExportDataUsecase {
   final ConfigRepository _configRepository;
   final FavouriteMealRepository _favouriteMealRepository;
 
+  /// Null where habits are not part of it (tests).
+  final HabitRepository? _habits;
+
   ExportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -51,8 +55,9 @@ class ExportDataUsecase {
     this._weightLogRepository,
     this._customActivityTemplateRepository,
     this._configRepository,
-    this._favouriteMealRepository,
-  );
+    this._favouriteMealRepository, {
+    HabitRepository? habits,
+  }) : _habits = habits;
 
   /// Exports user activity, intake, tracked day, recipe, weight-log, Custom
   /// activity template and favourites data, plus the profile's goal
@@ -305,6 +310,15 @@ class ExportDataUsecase {
             templatesBytes,
           ),
         );
+
+        // tapIn habits, with everything logged for them.
+        final habits = _habits;
+        if (habits != null) {
+          final bytes = utf8.encode(habits.exportJson());
+          archive.addFile(
+            ArchiveFile(HabitRepository.backupFileName, bytes.length, bytes),
+          );
+        }
 
         // The profile's goal settings (#1363), so a restore after a reset or
         // a reinstall brings back the goals and not just the diary.

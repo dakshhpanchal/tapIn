@@ -130,12 +130,12 @@ class ExerciseEditCard extends StatelessWidget {
                 Expanded(child: Text(e.base.name, style: text.titleMedium)),
                 if (onRename != null)
                   IconButton(
-                    tooltip: 'Rename exercise',
+                    tooltip: 'Rename Exercise',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: onRename,
                   ),
                 IconButton(
-                  tooltip: 'Remove exercise',
+                  tooltip: 'Remove Exercise',
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: onRemove,
                 ),
@@ -172,7 +172,7 @@ class ExerciseEditCard extends StatelessWidget {
                   if (showReps)
                     Expanded(child: _field(e.sets[s].reps, decimal: false)),
                   IconButton(
-                    tooltip: 'Delete set',
+                    tooltip: 'Delete Set',
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.close_rounded, size: 20),
                     onPressed: () => onDeleteSet(s),
@@ -181,7 +181,7 @@ class ExerciseEditCard extends StatelessWidget {
               ),
             TextButton.icon(
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add set'),
+              label: const Text('Add Set'),
               onPressed: onAddSet,
             ),
             const SizedBox(height: Dimens.spacing8),
@@ -190,7 +190,7 @@ class ExerciseEditCard extends StatelessWidget {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 isDense: true,
-                labelText: 'Machine setting',
+                labelText: 'Machine Setting',
                 prefixIcon: Icon(Icons.tune_rounded, size: 20),
               ),
             ),

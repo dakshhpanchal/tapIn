@@ -44,7 +44,7 @@ class _SessionDetail extends StatelessWidget {
         title: Text(session.name),
         actions: [
           IconButton(
-            tooltip: 'Edit workout',
+            tooltip: 'Edit Workout',
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => _edit(context),
           ),
@@ -60,9 +60,9 @@ class _SessionDetail extends StatelessWidget {
             itemBuilder: (_) => const [
               PopupMenuItem(
                 value: 'routine',
-                child: Text('Add to My workouts'),
+                child: Text('Add to My Workouts'),
               ),
-              PopupMenuItem(value: 'delete', child: Text('Delete workout')),
+              PopupMenuItem(value: 'delete', child: Text('Delete Workout')),
             ],
           ),
         ],
@@ -162,7 +162,7 @@ class _SessionDetail extends StatelessWidget {
           const SizedBox(height: Dimens.spacing24),
           FilledButton.icon(
             icon: const Icon(Icons.replay_rounded),
-            label: const Text('Repeat workout'),
+            label: const Text('Repeat Workout'),
             onPressed: () => _repeat(context, cubit),
           ),
         ],
@@ -207,12 +207,12 @@ class _SessionDetail extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add to My workouts'),
+        title: const Text('Add to My Workouts'),
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Workout name'),
+          decoration: const InputDecoration(labelText: 'Workout Name'),
         ),
         actions: [
           TextButton(
@@ -247,7 +247,7 @@ class _SessionDetail extends StatelessWidget {
   Future<void> _delete(BuildContext context, GymCubit cubit) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Delete workout?',
+      title: 'Delete Workout?',
       content: 'This removes it from your history and records.',
       confirmLabel: 'Delete',
       destructive: true,

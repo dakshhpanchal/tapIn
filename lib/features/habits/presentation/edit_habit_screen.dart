@@ -1,0 +1,776 @@
+// The form follows Loop Habit Tracker 2.3.1
+// (https://github.com/iSoron/uhabits), GPL-3.0-or-later.
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/features/habits/domain/habit.dart';
+import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/domain/habit_list_prefs.dart';
+import 'package:opennutritracker/features/habits/presentation/habit_style.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
+import 'package:opennutritracker/features/habits/presentation/loop_theme.dart';
+
+class HabitTypeDialog extends StatelessWidget {
+  const HabitTypeDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) => LoopTheme(
+    builder: (context) {
+      final c = LoopColors.of(context);
+      final text = Theme.of(context).textTheme;
+      Widget choice(HabitType type, String title, String example) => Semantics(
+        identifier: 'habit-type-${type.name}',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Material(
+            color: c.contrast0,
+            elevation: 6,
+            borderRadius: BorderRadius.circular(4),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(type),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      title,
+                      style: text.titleLarge?.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      example,
+                      style: text.bodyMedium?.copyWith(height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return Center(
+        child: SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                choice(
+                  HabitType.yesNo,
+                  'Yes or No',
+                  'e.g. Did you wake up early today? Did you exercise? Did you '
+                      'play chess?',
+                ),
+                choice(
+                  HabitType.numerical,
+                  'Measurable',
+                  'e.g. How many miles did you run today? How many pages did '
+                      'you read?',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<int?> pickHabitColor(BuildContext context, int current) =>
+    showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Change Color'),
+        content: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Dimens.spacing8,
+          runSpacing: Dimens.spacing8,
+          children: [
+            for (var i = 0; i < habitColorsLight.length; i++)
+              Semantics(
+                identifier: 'habit-color-$i',
+                button: true,
+                selected: i == current,
+                label: 'Color ${i + 1}',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).pop(i),
+                  child: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: habitColor(context, i),
+                    child: i == current
+                        ? Icon(
+                            Icons.check_rounded,
+                            color:
+                                ThemeData.estimateBrightnessForColor(
+                                      habitColor(context, i),
+                                    ) ==
+                                    Brightness.dark
+                                ? Colors.white
+                                : Colors.black87,
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+class EditHabitScreen extends StatefulWidget {
+  final HabitType type;
+  final Habit? existing;
+
+  const EditHabitScreen({super.key, required this.type, this.existing});
+
+  @override
+  State<EditHabitScreen> createState() => _EditHabitScreenState();
+}
+
+class _EditHabitScreenState extends State<EditHabitScreen> {
+  late final Habit? _old = widget.existing;
+  late final _name = TextEditingController(text: _old?.name);
+  late final _question = TextEditingController(text: _old?.question);
+  late final _notes = TextEditingController(text: _old?.description);
+  late final _unit = TextEditingController(text: _old?.unit);
+  late final _target = TextEditingController(
+    text: _old == null ? '' : _plain(_old.targetValue),
+  );
+  late int _color = _old?.color ?? 11;
+  late HabitFrequency _frequency = _old?.frequency ?? HabitFrequency.daily;
+  late TargetType _targetType = _old?.targetType ?? TargetType.atLeast;
+  late HabitReminder? _reminder = _old?.reminder;
+  String? _nameError;
+  String? _targetError;
+  bool _changed = false;
+
+  static String _plain(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+  bool get _numerical => widget.type == HabitType.numerical;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _question, _notes, _unit, _target]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _set(VoidCallback change) => setState(() {
+    change();
+    _changed = true;
+  });
+
+  Future<void> _save() async {
+    final target = double.tryParse(_target.text.trim().replaceAll(',', '.'));
+    setState(() {
+      _nameError = _name.text.trim().isEmpty ? "Can't be blank" : null;
+      _targetError = _numerical && (target == null || target < 0)
+          ? 'Enter a number'
+          : null;
+    });
+    if (_nameError != null || _targetError != null) return;
+    final cubit = context.read<HabitsCubit>();
+    final base = _old ?? Habit(id: '', name: '', type: widget.type);
+    final habit = base.copyWith(
+      name: _name.text.trim(),
+      question: _question.text.trim(),
+      description: _notes.text.trim(),
+      color: _color,
+      frequency: _frequency,
+      targetType: _targetType,
+      targetValue: _numerical ? target : 0,
+      unit: _unit.text.trim(),
+      reminder: _reminder,
+      clearReminder: _reminder == null,
+    );
+    final navigator = Navigator.of(context);
+    if (_reminder != null && _reminder != _old?.reminder) {
+      await HabitLink.askToNotify();
+    }
+    if (_old == null) {
+      await cubit.create(habit);
+    } else {
+      // What was logged meanwhile, from a reminder say, is kept.
+      await cubit.update(habit.copyWith(entries: cubit.byId(_old.id)?.entries));
+    }
+    navigator.pop();
+  }
+
+  Future<void> _onBack(BuildContext context) async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard Changes?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep Editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && context.mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => LoopTheme(builder: _form);
+
+  Widget _box(String id, String label, String text, VoidCallback onTap) =>
+      Semantics(
+        identifier: id,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: onTap,
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: label,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
+            ),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+        ),
+      );
+
+  Widget _form(BuildContext context) {
+    const gap = SizedBox(height: 16);
+    final c = LoopColors.of(context);
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack(context);
+      },
+      child: Scaffold(
+        backgroundColor: c.contrast0,
+        appBar: AppBar(
+          title: Text(
+            _old == null ? 'Create Habit' : 'Edit Habit',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Semantics(
+                identifier: 'habit-save',
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: c.contrast100,
+                    side: BorderSide(color: c.contrast60),
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(4)),
+                    ),
+                  ),
+                  onPressed: _save,
+                  child: const Text('Save'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 24),
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _field(
+                      'habit-name',
+                      _name,
+                      'Name',
+                      hint: _numerical ? 'e.g. Run' : 'e.g. Exercise',
+                      error: _nameError,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 80,
+                    child: Semantics(
+                      identifier: 'habit-color',
+                      button: true,
+                      label: 'Change Color',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: () async {
+                          final color = await pickHabitColor(context, _color);
+                          if (color != null) _set(() => _color = color);
+                        },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Color',
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                          ),
+                          child: Container(
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: habitColor(context, _color),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            gap,
+            _field(
+              'habit-question',
+              _question,
+              'Question',
+              hint: _numerical
+                  ? 'e.g. How many miles did you run today?'
+                  : 'e.g. Did you exercise today?',
+              lines: 4,
+            ),
+            gap,
+            if (!_numerical)
+              _box(
+                'habit-frequency',
+                'Frequency',
+                _frequency.label,
+                () => _pickFrequency(context),
+              )
+            else ...[
+              _field('habit-unit', _unit, 'Unit', hint: 'e.g. miles'),
+              gap,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _field(
+                      'habit-target',
+                      _target,
+                      'Target',
+                      hint: 'e.g. 15',
+                      error: _targetError,
+                      number: true,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _box(
+                      'habit-frequency',
+                      'Frequency',
+                      _frequency.label,
+                      () => _pickFrequency(context),
+                    ),
+                  ),
+                ],
+              ),
+              gap,
+              _box(
+                'habit-target-type',
+                'Target Type',
+                _targetType == TargetType.atLeast ? 'At Least' : 'At Most',
+                () => _pickTargetType(context),
+              ),
+            ],
+            gap,
+            _reminderBox(context, c),
+            gap,
+            _field(
+              'habit-notes',
+              _notes,
+              'Notes',
+              hint: '(Optional)',
+              lines: 6,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickTargetType(BuildContext context) async {
+    final picked = await showDialog<TargetType>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        children: [
+          for (final (type, label) in const [
+            (TargetType.atLeast, 'At Least'),
+            (TargetType.atMost, 'At Most'),
+          ])
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.of(context).pop(type),
+              child: Text(label),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) _set(() => _targetType = picked);
+  }
+
+  Widget _reminderBox(BuildContext context, LoopColors c) {
+    final reminder = _reminder;
+    final style = Theme.of(context).textTheme.bodyLarge;
+    Widget line(String id, String text, VoidCallback onTap, [Widget? end]) =>
+        Semantics(
+          identifier: id,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 54),
+              child: Row(
+                children: [
+                  Expanded(child: Text(text, style: style)),
+                  end ??
+                      SizedBox(
+                        width: 48,
+                        child: Icon(
+                          Icons.arrow_drop_down_rounded,
+                          color: c.contrast60,
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        );
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Reminder',
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        contentPadding: EdgeInsets.symmetric(horizontal: 16),
+        isDense: true,
+      ),
+      child: Column(
+        children: [
+          line(
+            'habit-reminder',
+            reminder == null
+                ? 'Off'
+                : TimeOfDay(
+                    hour: reminder.hour,
+                    minute: reminder.minute,
+                  ).format(context),
+            () => _pickTime(context),
+            reminder == null
+                ? null
+                : Semantics(
+                    identifier: 'habit-reminder-off',
+                    child: IconButton(
+                      tooltip: 'Turn Off',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => _set(() => _reminder = null),
+                    ),
+                  ),
+          ),
+          if (reminder != null) ...[
+            Container(height: 1, color: c.contrast20),
+            line(
+              'habit-reminder-days',
+              describeWeekdays(reminder.days),
+              () => _pickDays(context),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context) async {
+    final old = _reminder;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: old?.hour ?? 8, minute: old?.minute ?? 0),
+    );
+    if (time == null) return;
+    _set(
+      () => _reminder = HabitReminder(time.hour, time.minute, old?.days ?? 127),
+    );
+  }
+
+  Future<void> _pickDays(BuildContext context) async {
+    final old = _reminder;
+    if (old == null) return;
+    var days = old.days;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          scrollable: true,
+          title: const Text('Reminder Days'),
+          content: Column(
+            children: [
+              for (final i in const [2, 3, 4, 5, 6, 0, 1])
+                Semantics(
+                  identifier: 'habit-reminder-day-$i',
+                  child: CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      const [
+                        'Saturday',
+                        'Sunday',
+                        'Monday',
+                        'Tuesday',
+                        'Wednesday',
+                        'Thursday',
+                        'Friday',
+                      ][i],
+                    ),
+                    value: days & (1 << i) != 0,
+                    onChanged: (_) => setDialog(() => days ^= 1 << i),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: days == 0
+                  ? null
+                  : () => Navigator.of(context).pop(days),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) {
+      _set(() => _reminder = HabitReminder(old.hour, old.minute, picked));
+    }
+  }
+
+  Future<void> _pickFrequency(BuildContext context) async {
+    final picked = await showDialog<HabitFrequency>(
+      context: context,
+      builder: (_) => _numerical
+          ? SimpleDialog(
+              title: const Text('Frequency'),
+              children: [
+                for (final f in [
+                  HabitFrequency.daily,
+                  HabitFrequency.weekly,
+                  HabitFrequency(1, 30),
+                ])
+                  Builder(
+                    builder: (context) => SimpleDialogOption(
+                      onPressed: () => Navigator.of(context).pop(f),
+                      child: Text(f.label),
+                    ),
+                  ),
+              ],
+            )
+          : FrequencyDialog(current: _frequency),
+    );
+    if (picked != null) _set(() => _frequency = picked);
+  }
+
+  Widget _field(
+    String id,
+    TextEditingController controller,
+    String label, {
+    String? hint,
+    String? error,
+    bool number = false,
+    int lines = 1,
+  }) => Semantics(
+    identifier: id,
+    child: TextField(
+      controller: controller,
+      minLines: 1,
+      maxLines: lines,
+      textCapitalization: TextCapitalization.sentences,
+      keyboardType: number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      inputFormatters: number
+          ? [
+              FilteringTextInputFormatter.allow(
+                RegExp(r'^\d{0,9}([.,]\d{0,3})?'),
+              ),
+            ]
+          : null,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: error,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+      ),
+      onChanged: (_) {
+        if (!_changed) setState(() => _changed = true);
+      },
+    ),
+  );
+}
+
+enum _Every { day, xDays, perWeek, perMonth, inDays }
+
+class FrequencyDialog extends StatefulWidget {
+  final HabitFrequency current;
+
+  const FrequencyDialog({super.key, required this.current});
+
+  @override
+  State<FrequencyDialog> createState() => _FrequencyDialogState();
+}
+
+class _FrequencyDialogState extends State<FrequencyDialog> {
+  late _Every _every;
+  final _xDays = TextEditingController(text: '3');
+  final _perWeek = TextEditingController(text: '3');
+  final _perMonth = TextEditingController(text: '10');
+  final _times = TextEditingController(text: '3');
+  final _inDays = TextEditingController(text: '14');
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final HabitFrequency(:numerator, :denominator) = widget.current;
+    if (denominator == 30 || denominator == 31) {
+      _every = _Every.perMonth;
+      _perMonth.text = '$numerator';
+    } else if (numerator == 1 && denominator == 1) {
+      _every = _Every.day;
+    } else if (denominator == 7) {
+      _every = _Every.perWeek;
+      _perWeek.text = '$numerator';
+    } else if (numerator == 1) {
+      _every = _Every.xDays;
+      _xDays.text = '$denominator';
+    } else {
+      _every = _Every.inDays;
+      _times.text = '$numerator';
+      _inDays.text = '$denominator';
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_xDays, _perWeek, _perMonth, _times, _inDays]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _save() {
+    int n(TextEditingController c) => int.tryParse(c.text) ?? 0;
+    final (num, den) = switch (_every) {
+      _Every.day => (1, 1),
+      _Every.xDays => (1, n(_xDays)),
+      _Every.perWeek => (n(_perWeek), 7),
+      _Every.perMonth => (n(_perMonth), 30),
+      _Every.inDays => (n(_times), n(_inDays)),
+    };
+    if (num < 1 || den < 1) {
+      setState(() => _error = 'Enter a number above 0.');
+      return;
+    }
+    // More often than daily is daily.
+    Navigator.of(
+      context,
+    ).pop(num >= den ? HabitFrequency.daily : HabitFrequency(num, den));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Frequency'),
+    contentPadding: const EdgeInsets.fromLTRB(8, 16, 16, 0),
+    content: RadioGroup<_Every>(
+      groupValue: _every,
+      onChanged: (v) => setState(() => _every = v ?? _every),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _row(_Every.day, ['Every Day']),
+          _row(_Every.xDays, ['Every', _xDays, 'Days']),
+          _row(_Every.perWeek, [_perWeek, 'Times per Week']),
+          _row(_Every.perMonth, [_perMonth, 'Times per Month']),
+          _row(_Every.inDays, [_times, 'Times in', _inDays, 'Days']),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(Dimens.spacing8),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      Semantics(
+        identifier: 'habit-frequency-save',
+        child: FilledButton(onPressed: _save, child: const Text('Save')),
+      ),
+    ],
+  );
+
+  Widget _row(_Every every, List<Object> parts) => Semantics(
+    identifier: 'habit-frequency-${every.name}',
+    child: InkWell(
+      onTap: () => setState(() => _every = every),
+      child: Row(
+        children: [
+          Radio<_Every>(value: every),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                for (final part in parts)
+                  if (part is TextEditingController)
+                    SizedBox(
+                      width: 48,
+                      child: TextField(
+                        controller: part,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        onTap: () => setState(() => _every = every),
+                      ),
+                    )
+                  else
+                    Text('$part'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

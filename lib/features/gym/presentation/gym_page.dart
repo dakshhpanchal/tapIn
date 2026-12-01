@@ -88,21 +88,21 @@ class _GymPageState extends State<GymPage> {
             ],
             Row(
               children: [
-                Expanded(child: Text('My workouts', style: text.titleMedium)),
+                Expanded(child: Text('My Workouts', style: text.titleMedium)),
                 IconButton(
-                  tooltip: 'Import workouts',
+                  tooltip: 'Import Workouts',
                   icon: const Icon(Icons.file_download_outlined),
                   onPressed: () => importWorkouts(context),
                 ),
                 IconButton(
-                  tooltip: 'Export workouts',
+                  tooltip: 'Export Workouts',
                   icon: const Icon(Icons.file_upload_outlined),
                   onPressed: state.routines.isEmpty && state.sessions.isEmpty
                       ? null
                       : () => exportWorkouts(context),
                 ),
                 IconButton(
-                  tooltip: 'Reorder workouts',
+                  tooltip: 'Reorder Workouts',
                   icon: const Icon(Icons.swap_vert_rounded),
                   onPressed: state.routines.length < 2
                       ? null
@@ -115,7 +115,7 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('New workout'),
+                    label: const Text('New Workout'),
                     onPressed: () => _openEditor(context),
                   ),
                 ),
@@ -123,7 +123,7 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.flash_on_rounded),
-                    label: const Text('Quick workout'),
+                    label: const Text('Quick Workout'),
                     // One workout at a time: resume the running one instead.
                     onPressed: state.active != null
                         ? null
@@ -183,7 +183,7 @@ Future<void> _reorderWorkouts(
   final cubit = context.read<GymCubit>();
   final order = await showReorderSheet(
     context,
-    title: 'Reorder workouts',
+    title: 'Reorder Workouts',
     items: [for (final r in routines) r.name],
   );
   if (order != null) {
@@ -232,7 +232,7 @@ class _ActiveCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'In progress',
+                  'In Progress',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: scheme.onPrimaryContainer,
                   ),
@@ -365,7 +365,7 @@ class _WeekCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This week', style: text.titleMedium),
+          Text('This Week', style: text.titleMedium),
           const SizedBox(height: Dimens.spacing12),
           Wrap(
             spacing: Dimens.spacing24,
@@ -457,7 +457,7 @@ class _RestDayCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rest day today',
+                  'Rest Day Today',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ],
@@ -465,7 +465,7 @@ class _RestDayCard extends StatelessWidget {
           ),
           TextButton.icon(
             icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-            label: const Text('Past day'),
+            label: const Text('Past Day'),
             onPressed: () => _pickOtherDay(context, cubit),
           ),
           Switch(
@@ -483,7 +483,7 @@ class _RestDayCard extends StatelessWidget {
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      helpText: 'Log a rest day',
+      helpText: 'Log a Rest Day',
     );
     if (day != null) await cubit.setRestDay(day, true);
   }
@@ -534,20 +534,20 @@ class _GettingStartedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Track your training', style: text.titleMedium),
+          Text('Track Your Training', style: text.titleMedium),
           step(
             1,
-            'Create a workout',
+            'Create a Workout',
             'Add the exercises you do and how many sets of each.',
           ),
           step(
             2,
-            'Start it',
+            'Start It',
             'Enter the weight and reps, and tick each set when it is done.',
           ),
           step(
             3,
-            'Watch it build up',
+            'Watch It Build Up',
             'Your history, progress and records appear here as you go. '
                 'For a one-off session, use Quick workout.',
           ),

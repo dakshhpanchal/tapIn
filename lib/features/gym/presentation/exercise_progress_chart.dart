@@ -34,7 +34,7 @@ enum ProgressStyle {
     'Reps, left axis',
   ),
   weightBars(
-    'Weight bars',
+    'Weight Bars',
     'Weight is bars, reps are the line.',
     'Weight, left axis',
     'Reps, right axis',
@@ -42,8 +42,8 @@ enum ProgressStyle {
   butterfly(
     'Butterfly',
     'Weight grows up from the middle line, reps grow down.',
-    'Weight up',
-    'Reps down',
+    'Weight Up',
+    'Reps Down',
   ),
   plateaus(
     'Plateaus',
@@ -52,13 +52,13 @@ enum ProgressStyle {
     'Reps, left axis',
   ),
   smoothReps(
-    'Smooth reps',
+    'Smooth Reps',
     'Weight is bars, reps are a smooth wave over them.',
     'Weight, left axis',
     'Reps, right axis',
   ),
   butterflyColours(
-    'Butterfly colours',
+    'Butterfly Colours',
     'Solid means that one improved. Red outline means you did less.',
     'Solid: weight went up',
     'Solid: reps went up',
@@ -147,7 +147,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
     final p = pts[sel];
     final change = _changeAt(pts, sel);
     final (tagText, tagColor) = switch (change) {
-      _Change.first => ('First workout', palette.textMuted),
+      _Change.first => ('First Workout', palette.textMuted),
       _Change.weight => (
         '+${_num(p.weight - pts[sel - 1].weight)} ${widget.unit}',
         weightColor,
@@ -221,7 +221,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
             const SizedBox(width: Dimens.spacing4),
             OptionMenu<ProgressStyle>(
               icon: Icons.bar_chart_rounded,
-              tooltip: 'Chart style',
+              tooltip: 'Chart Style',
               identifier: 'gym-progress-chart-style',
               values: ProgressStyle.values,
               labelOf: (v) => v.label,
@@ -235,12 +235,12 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
             if (widget.points.length > 12)
               OptionMenu<int>(
                 icon: Icons.date_range_rounded,
-                tooltip: 'Time range',
+                tooltip: 'Time Range',
                 values: const [12, 30, 0],
                 labelOf: (v) => switch (v) {
                   12 => 'Last 12 workouts',
                   30 => 'Last 30 workouts',
-                  _ => 'All workouts',
+                  _ => 'All Workouts',
                 },
                 selected: _window,
                 onSelected: (v) => setState(() {
@@ -260,7 +260,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () => widget.onView!(p.sessionId!),
-              child: const Text('View workout'),
+              child: const Text('View Workout'),
             ),
           ),
         const SizedBox(height: Dimens.spacing12),

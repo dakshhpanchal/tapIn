@@ -3,6 +3,8 @@ import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
@@ -73,6 +75,10 @@ class DeleteAllUserDataUsecase {
       ]);
       await recordTrackedDayBoundary(ConfigDataSource(_hiveDBProvider));
     });
+
+    await _hiveDBProvider.habitBox?.clear();
+    // Its reminders and widgets go with it.
+    if (locator.isRegistered<HabitsCubit>()) locator<HabitsCubit>().load();
 
     // tapIn: gym data is not per-profile, and "delete all my data" is meant to
     // leave nothing behind, so it goes too.

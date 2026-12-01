@@ -5,4 +5,6 @@
          blends into the Flutter splash
          (see lib/core/presentation/splash_screen.dart). -->
     <color name="splash_background">#000000</color>
+    <color name="habit_widget_card">#FAFAFA</color>
+    <color name="habit_widget_text">#757575</color>
 </resources>

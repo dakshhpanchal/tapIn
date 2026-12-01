@@ -186,12 +186,12 @@ void main() {
     )));
     await tester.pump();
     final card = find.byType(IntakeCard);
-    expect(find.text('5.0 g protein'), findsOneWidget);
+    expect(find.text('5.0 g Protein'), findsOneWidget);
     final gesture = await tester.startGesture(tester.getCenter(card));
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveBy(const Offset(0, 20));
     await tester.pump();
-    expect(find.text('5.0 g protein'), findsOneWidget);
+    expect(find.text('5.0 g Protein'), findsOneWidget);
     expect(tester.widget<IntakeCard>(find.byType(IntakeCard)).sortType,
         DiarySortType.protein);
     await gesture.cancel();

@@ -174,4 +174,9 @@ flutter:
     - family: Nunito
       fonts:
       - asset: fonts/Nunito.ttf
+    # The few icons of Font Awesome Free 5 (SIL OFL 1.1) that Loop draws habits
+    # with, and nothing else of it.
+    - family: HabitIcons
+      fonts:
+      - asset: fonts/HabitIcons.ttf
 

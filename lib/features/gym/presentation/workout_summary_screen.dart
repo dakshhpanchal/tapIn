@@ -11,7 +11,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
   const WorkoutSummaryScreen({super.key, required this.finished});
 
   static String _recordText(Set<RecordKind> kinds) => [
-    if (kinds.contains(RecordKind.weight)) 'Heaviest weight',
+    if (kinds.contains(RecordKind.weight)) 'Heaviest Weight',
     if (kinds.contains(RecordKind.reps)) 'More reps at your heaviest weight',
   ].join(' · ');
 
@@ -29,7 +29,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(title: const Text('Workout complete')),
+      appBar: AppBar(title: const Text('Workout Complete')),
       body: ListView(
         padding: const EdgeInsets.all(Dimens.spacing16),
         children: [
@@ -68,7 +68,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.emoji_events_rounded, color: accent),
                       const SizedBox(width: Dimens.spacing8),
-                      Text('New records', style: text.titleMedium),
+                      Text('New Records', style: text.titleMedium),
                     ],
                   ),
                   const SizedBox(height: Dimens.spacing12),

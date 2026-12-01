@@ -1,3 +1,5 @@
+import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -14,11 +16,16 @@ class GetIntakeUsecase {
   /// (tests, tools) shows everything.
   final HiddenRecents? _hiddenRecents;
 
+  /// The user's own foods, so Recents offers them as they are now.
+  final CustomMealDataSource? _customMeals;
+
   GetIntakeUsecase(
     this._intakeRepository,
     this._recipeRepository, {
     HiddenRecents? hiddenRecents,
-  }) : _hiddenRecents = hiddenRecents;
+    CustomMealDataSource? customMeals,
+  }) : _hiddenRecents = hiddenRecents,
+       _customMeals = customMeals;
 
   /// Takes a food off Recents. The diary is not touched.
   Future<void> hideFromRecents(MealEntity meal) async =>
@@ -145,11 +152,28 @@ class GetIntakeUsecase {
           intake.meal.code == null ||
           _recipeRepository.getRecipeById(intake.meal.code!) != null,
     );
+    final own = {
+      for (final dbo in _customMeals?.getAllCustomMeals() ?? const <MealDBO>[])
+        dbo.code ?? dbo.name ?? '': dbo,
+    };
     return offered.map((intake) {
       final meal = intake.meal;
-      if (meal.source != MealSourceEntity.recipe || meal.code == null) {
-        return intake;
+      if (meal.source != MealSourceEntity.recipe) {
+        // Saved under the same barcode or name: an edit shows at once, not
+        // only after the food has been logged again.
+        final saved = own[meal.code ?? meal.name ?? ''];
+        return saved == null
+            ? intake
+            : IntakeEntity(
+                id: intake.id,
+                unit: intake.unit,
+                amount: intake.amount,
+                type: intake.type,
+                meal: MealEntity.fromMealDBO(saved),
+                dateTime: intake.dateTime,
+              );
       }
+      if (meal.code == null) return intake;
       final recipe = _recipeRepository.getRecipeById(meal.code!);
       if (recipe == null) return intake;
       return IntakeEntity(

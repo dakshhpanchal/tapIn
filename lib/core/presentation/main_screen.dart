@@ -1,5 +1,10 @@
+import 'package:opennutritracker/features/habits/presentation/habits_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/presentation/habit_screen.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
@@ -13,7 +18,6 @@ import 'package:opennutritracker/features/diary/diary_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/home_appbar.dart';
 import 'package:opennutritracker/features/home/home_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
-import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -41,6 +45,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadConfigDrivenUi();
+    _maybeOpenHabit();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => HabitLink.reportDrawn(),
+    );
   }
 
   @override
@@ -57,7 +65,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // that an intent arrived.
     if (state == AppLifecycleState.resumed) {
       _maybeOpenHealthRationale();
+      _maybeOpenHabit();
     }
+  }
+
+  /// A habit's reminder or widget was tapped.
+  Future<void> _maybeOpenHabit() async {
+    final open = await HabitLink.consumeOpen();
+    if (open == null || !mounted) return;
+    final cubit = context.read<HabitsCubit>();
+    final habit = cubit.byId(open.habit);
+    if (habit == null) return;
+    if (!open.enter) return openHabit(context, habit.id);
+    cubit.refreshDay();
+    await tapHabitDay(context, habit, cubit.state.today, long: true);
   }
 
   // Checked once per screen instance rather than kept live — leaving demo mode
@@ -108,14 +129,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       const DiaryPage(),
       const GymPage(),
       const TrendsPage(),
-      const ProfilePage(),
+      const HabitsPage(),
     ];
     _appbarPages = [
       const HomeAppbar(),
-      MainAppbar(title: S.of(context).diaryLabel, iconData: Icons.book_rounded),
-      MainAppbar(title: 'Gym', iconData: Icons.fitness_center_rounded),
-      MainAppbar(title: S.of(context).trendsLabel, iconData: Icons.insights_rounded),
-      MainAppbar(title: S.of(context).youLabel, iconData: Icons.account_circle_rounded),
+      MainAppbar(title: S.of(context).diaryLabel, icon: const Icon(Icons.book_rounded)),
+      MainAppbar(title: 'Gym', icon: const Icon(Icons.fitness_center_rounded)),
+      MainAppbar(title: S.of(context).trendsLabel, icon: const Icon(Icons.insights_rounded)),
+      const HabitsAppbar(),
     ];
     super.didChangeDependencies();
   }
@@ -155,7 +176,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         elevation: 0,
         height: 78,
         padding: EdgeInsets.zero,
-        // Five equal items with Gym in the middle; the Add button floats
+        // Equal items; You is in the bar at the top. The Add button floats
         // above the bar rather than sitting in a notch.
         child: Row(
           children: [
@@ -200,10 +221,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               onTap: _setPage,
             ),
             _NavItem(
-              id: 'nav-you',
-              icon: Icons.account_circle_outlined,
-              selectedIcon: Icons.account_circle_rounded,
-              label: S.of(context).youLabel,
+              id: 'nav-habits',
+              icon: Icons.task_alt_outlined,
+              selectedIcon: Icons.task_alt_rounded,
+              label: 'Habits',
               index: 4,
               selectedIndex: _selectedPageIndex,
               palette: palette,

@@ -46,8 +46,10 @@ class SecureAppStorageProvider {
   );
 
   Future<Uint8List> getHiveEncryptionKey() async {
-    if (await _secureStorage.containsKey(key: _hiveEncryptionTag)) {
-      final raw = await _secureStorage.read(key: _hiveEncryptionTag);
+    // Read straight away, as it is nearly always there.
+    final raw = await _secureStorage.read(key: _hiveEncryptionTag);
+    if (raw != null ||
+        await _secureStorage.containsKey(key: _hiveEncryptionTag)) {
       if (raw == null || raw.isEmpty) {
         throw HiveStorageIntegrityException.emptyKey();
       }

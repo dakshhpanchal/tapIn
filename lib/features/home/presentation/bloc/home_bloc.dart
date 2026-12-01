@@ -78,7 +78,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }) : _calorieWidgetStore = calorieWidgetStore ?? HomeWidgetCalorieStore(),
        super(HomeInitial()) {
     on<LoadItemsEvent>((event, emit) async {
-      emit(HomeLoadingState());
+      // What is on screen stays until the new is ready: no spinner, and the
+      // place in the list is kept.
+      if (state is! HomeLoadedState) emit(HomeLoadingState());
       // A profile switch or delete-all may clear the widget while this
       // load is still reading; the store then drops what it read.
       final widgetGeneration = _calorieWidgetStore.generation;

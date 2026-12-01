@@ -88,11 +88,11 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                     if (session.exercises.length > 1)
                       const PopupMenuItem(
                         value: 'reorder',
-                        child: Text('Reorder exercises'),
+                        child: Text('Reorder Exercises'),
                       ),
                     const PopupMenuItem(
                       value: 'discard',
-                      child: Text('Discard workout'),
+                      child: Text('Discard Workout'),
                     ),
                   ],
                 ),
@@ -126,7 +126,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                 const SizedBox(height: Dimens.spacing8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add exercise'),
+                  label: const Text('Add Exercise'),
                   onPressed: () => _addExercise(context, cubit),
                 ),
               ],
@@ -153,7 +153,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Workout name'),
+        title: const Text('Workout Name'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -182,7 +182,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   ) async {
     final order = await showReorderSheet(
       context,
-      title: 'Reorder exercises',
+      title: 'Reorder Exercises',
       items: [for (final e in session.exercises) e.name],
     );
     if (order != null) await cubit.reorderExercises(order);
@@ -192,7 +192,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard workout?'),
+        title: const Text('Discard Workout?'),
         content: const Text('Everything logged in this workout is deleted.'),
         actions: [
           TextButton(
@@ -227,7 +227,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(anyDone ? 'Finish workout?' : 'Nothing logged'),
+        title: Text(anyDone ? 'Finish Workout?' : 'Nothing Logged'),
         content: Text(
           !anyDone
               ? 'No set has reps logged, so finishing discards this workout.'
@@ -239,7 +239,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep going'),
+            child: const Text('Keep Going'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -308,7 +308,7 @@ class _ExerciseCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Skipped today',
+                      'Skipped Today',
                       style: text.bodySmall?.copyWith(
                         color: mutedColor(context),
                       ),
@@ -318,7 +318,7 @@ class _ExerciseCard extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => cubit.setExerciseSkipped(index, false),
-                child: const Text('Bring back'),
+                child: const Text('Bring Back'),
               ),
             ],
           ),
@@ -375,7 +375,7 @@ class _ExerciseCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'Exercise options',
+                  tooltip: 'Exercise Options',
                   onSelected: (v) async {
                     if (v == 'skip') {
                       cubit.setExerciseSkipped(index, true);
@@ -414,7 +414,7 @@ class _ExerciseCard extends StatelessWidget {
                   itemBuilder: (_) => [
                     const PopupMenuItem(
                       value: 'skip',
-                      child: Text('Skip today'),
+                      child: Text('Skip Today'),
                     ),
                     if (exercise.kind == ExerciseKind.weighted)
                       PopupMenuItem(
@@ -427,7 +427,7 @@ class _ExerciseCard extends StatelessWidget {
                       ),
                     const PopupMenuItem(
                       value: 'remove',
-                      child: Text('Remove from workout'),
+                      child: Text('Remove from Workout'),
                     ),
                   ],
                 ),
@@ -475,7 +475,7 @@ class _ExerciseCard extends StatelessWidget {
                 const SizedBox(width: 36, child: Text('Set')),
                 const Expanded(
                   flex: 3,
-                  child: Center(child: Text('Last time')),
+                  child: Center(child: Text('Last Time')),
                 ),
                 Expanded(
                   flex: 2,
@@ -520,13 +520,13 @@ class _ExerciseCard extends StatelessWidget {
             const SizedBox(height: Dimens.spacing4),
             TextButton.icon(
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add set'),
+              label: const Text('Add Set'),
               onPressed: () => cubit.addSet(index),
             ),
             const SizedBox(height: Dimens.spacing8),
             _LineField(
               key: ValueKey('setting-${exercise.exerciseId}-$index'),
-              label: 'Machine setting',
+              label: 'Machine Setting',
               initial: exercise.setting,
               icon: Icons.tune_rounded,
               onChanged: (v) => cubit.setExerciseSetting(index, v),
@@ -534,7 +534,7 @@ class _ExerciseCard extends StatelessWidget {
             const SizedBox(height: Dimens.spacing8),
             _LineField(
               key: ValueKey('note-${exercise.exerciseId}-$index'),
-              label: 'Note for next time',
+              label: 'Note for Next Time',
               initial: exercise.note,
               icon: Icons.sticky_note_2_outlined,
               onChanged: (v) => cubit.setExerciseNote(index, v),
@@ -665,7 +665,7 @@ class _SetRowState extends State<_SetRow> {
           SizedBox(
             width: 36,
             child: PopupMenuButton<String>(
-              tooltip: 'Set options',
+              tooltip: 'Set Options',
               padding: EdgeInsets.zero,
               onSelected: (v) =>
                   v == 'delete' ? widget.onDelete() : widget.onToggleWarmup(),
@@ -673,10 +673,10 @@ class _SetRowState extends State<_SetRow> {
                 PopupMenuItem(
                   value: 'warmup',
                   child: Text(
-                    widget.set.warmup ? 'Make working set' : 'Mark as warm-up',
+                    widget.set.warmup ? 'Make Working Set' : 'Mark as Warm-Up',
                   ),
                 ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete set')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete Set')),
               ],
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -803,11 +803,11 @@ Future<bool> askUpdatePlan(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Only today'),
+          child: const Text('Only Today'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Update plan'),
+          child: const Text('Update Plan'),
         ),
       ],
     ),

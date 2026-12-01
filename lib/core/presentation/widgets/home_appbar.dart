@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/dynamic_tapin_logo.dart';
+import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -8,13 +9,9 @@ class HomeAppbar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      // The logo sits in the leading slot so the title starts at the same
-      // place as on the other tabs, and uses the same text style.
-      leading: const Center(
-        child: SizedBox(width: 30, height: 34, child: DynamicTapInLogo()),
-      ),
-      title: Text(S.of(context).appTitle),
+    return MainAppbar(
+      icon: const SizedBox(width: 26, height: 30, child: DynamicTapInLogo()),
+      title: S.of(context).appTitle,
       actions: [
         Semantics(
           identifier: 'home-my-foods',

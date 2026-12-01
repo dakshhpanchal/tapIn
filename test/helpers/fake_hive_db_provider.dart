@@ -100,6 +100,9 @@ class FakeHiveDBProvider extends HiveDBProvider {
   Box<MealDBO> get customMealBox => _require(_customMealBox);
   @override
   Box<MealDBO> get cachedOffMealBox => _require(_cachedOffMealBox);
+
+  @override
+  bool get searchCacheOpen => _cachedOffMealBox != null;
   @override
   Box<RecipeDBO> get recipeBox => _require(_recipeBox);
   @override

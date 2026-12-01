@@ -18,7 +18,7 @@ Widget _wrap(Widget child) => MaterialApp(
 
 /// Opens the small bar-chart menu and chooses [style].
 Future<void> _pick(WidgetTester tester, ProgressStyle style) async {
-  await tester.tap(find.byTooltip('Chart style'));
+  await tester.tap(find.byTooltip('Chart Style'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(style.label));
   await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
     await tester.tapAt(Offset(box.left + 36 + 5, box.center.dy));
     await tester.pump();
     expect(find.textContaining('20 kg × 10 reps'), findsOneWidget);
-    expect(find.text('First workout'), findsOneWidget);
+    expect(find.text('First Workout'), findsOneWidget);
     expect(find.textContaining('latest'), findsNothing);
   });
 

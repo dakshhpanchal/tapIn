@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'me@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'pw');
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
     expect(find.textContaining('not your email'), findsOneWidget);
     expect(sent, isEmpty);
@@ -57,7 +57,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'user');
     await tester.enterText(find.byType(TextField).at(1), 'bad');
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
     expect(find.textContaining('did not accept'), findsOneWidget);
     expect(await storage.read(), isNull);
@@ -79,11 +79,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'user');
     await tester.enterText(find.byType(TextField).at(1), 'pw');
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.text('Log In'));
     await tester.pumpAndSettle();
     expect(find.text('Logged in as user.'), findsOneWidget);
     expect((await storage.read())?.username, 'user');
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.text('Log Out'));
     await tester.pumpAndSettle();
     expect(await storage.read(), isNull);
   });
@@ -109,7 +109,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Review and send'));
+    await tester.tap(find.text('Review and Send'));
     await tester.pumpAndSettle();
     expect(find.textContaining('add up to more than 100'), findsOneWidget);
     expect(sent, isEmpty);

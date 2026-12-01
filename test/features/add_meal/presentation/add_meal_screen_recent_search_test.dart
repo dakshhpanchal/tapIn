@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:opennutritracker/core/utils/food_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -58,6 +60,9 @@ class _FakeGetIntakeUsecase implements GetIntakeUsecase {
 class _Saved extends Fake implements CustomMealDataSource {
   final List<MealEntity> meals;
   _Saved(this.meals);
+  @override
+  Stream<void> watch() => changes.stream;
+  final changes = StreamController<void>.broadcast();
   @override
   List<MealDBO> getAllCustomMeals() => [
     for (final m in meals) MealDBO.fromMealEntity(m),
@@ -350,5 +355,24 @@ void main() {
         expect(_intakeUsecase.hidden, isEmpty);
       });
     }
+
+    testWidgets('a food saved on another screen refreshes the list', (
+      tester,
+    ) async {
+      await _register([_intake('Bred')]);
+      final saved = _Saved([]);
+      getIt.registerSingleton<CustomMealDataSource>(saved);
+      await tester.pumpWidget(_app());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bred'), findsOneWidget);
+      _intakeUsecase.recent
+        ..clear()
+        ..add(_intake('Bread'));
+      saved.changes.add(null);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bread'), findsOneWidget);
+      expect(find.textContaining('Bred'), findsNothing);
+      await saved.changes.close();
+    });
   });
 }

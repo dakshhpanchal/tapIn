@@ -127,7 +127,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.text('Built into the app'), findsOneWidget);
+    expect(find.text('Built Into the App'), findsOneWidget);
     expect(find.text('USDA FoodData Central'), findsOneWidget);
     expect(find.textContaining('1234 foods · Licence of usda'), findsOneWidget);
     // INDB is for India, so it is not offered to a device with no region.
@@ -159,7 +159,7 @@ void main() {
 
     expect(FoodRegion.savedChoice(), 'IN');
     expect(find.text('Indian Nutrient Databank'), findsOneWidget);
-    expect(find.textContaining('For your region'), findsOneWidget);
+    expect(find.textContaining('For Your Region'), findsOneWidget);
     // The region's own database is listed before the global one.
     final indb = tester.getTopLeft(find.text('Indian Nutrient Databank')).dy;
     final usda = tester.getTopLeft(find.text('USDA FoodData Central')).dy;
@@ -175,7 +175,7 @@ void main() {
 
       await tester.tap(find.text('Region'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Other (worldwide databases only)'));
+      await tester.tap(find.text('Other (Worldwide Databases Only)'));
       await tester.pumpAndSettle();
       expect(FoodRegion.savedChoice(), 'ZZ');
       expect(find.text('Indian Nutrient Databank'), findsNothing);

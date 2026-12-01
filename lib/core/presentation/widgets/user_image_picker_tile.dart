@@ -26,6 +26,9 @@ class UserImagePickerTile extends StatelessWidget {
   final Future<void> Function() onTakePhoto;
   final Future<void> Function() onRemove;
 
+  /// Frames the current photo again.
+  final Future<void> Function()? onAdjust;
+
   const UserImagePickerTile({
     super.key,
     required this.kind,
@@ -33,6 +36,7 @@ class UserImagePickerTile extends StatelessWidget {
     required this.onPickFromGallery,
     required this.onTakePhoto,
     required this.onRemove,
+    this.onAdjust,
   });
 
   IconData get _fallbackIcon => switch (kind) {
@@ -179,6 +183,18 @@ class UserImagePickerTile extends StatelessWidget {
                   onPickFromGallery();
                 },
               ),
+              if (hasImage && onAdjust != null)
+                Semantics(
+                  identifier: 'image-picker-adjust',
+                  child: ListTile(
+                    leading: const Icon(Icons.crop_rounded),
+                    title: Text(S.of(context).photoAdjustAction),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      onAdjust!();
+                    },
+                  ),
+                ),
               if (hasImage)
                 ListTile(
                   leading: const Icon(Icons.delete_outline_rounded),

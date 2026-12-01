@@ -69,7 +69,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rename exercise'),
+        title: const Text('Rename Exercise'),
         content: TextFormField(
           initialValue: typed,
           autofocus: true,
@@ -124,7 +124,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
   Future<void> _reorder() async {
     final order = await showReorderSheet(
       context,
-      title: 'Reorder exercises',
+      title: 'Reorder Exercises',
       items: [for (final e in _exercises) e.base.name],
     );
     if (order == null) return;
@@ -153,10 +153,10 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'New workout' : 'Edit workout'),
+        title: Text(widget.existing == null ? 'New Workout' : 'Edit Workout'),
         actions: [
           IconButton(
-            tooltip: 'Reorder exercises',
+            tooltip: 'Reorder Exercises',
             icon: const Icon(Icons.swap_vert_rounded),
             onPressed: _exercises.length < 2 ? null : _reorder,
           ),
@@ -176,7 +176,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: 'Workout name',
+              labelText: 'Workout Name',
               hintText: 'Push day',
             ),
           ),
@@ -199,7 +199,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
             ),
           OutlinedButton.icon(
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add exercise'),
+            label: const Text('Add Exercise'),
             onPressed: _add,
           ),
         ],

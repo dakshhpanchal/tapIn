@@ -1,5 +1,8 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/data/habit_repository.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/utils/food_backend.dart';
 import 'package:opennutritracker/core/utils/hidden_recents.dart';
@@ -155,6 +158,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 final locator = GetIt.instance;
 
 Future<void> initLocator() async {
+  // Asks the platform, so it can be under way while the boxes open. It never
+  // fails: see [createHealthService].
+  final healthProbe = createHealthService();
   // Init secure storage and Hive database;
   final secureAppStorageProvider = SecureAppStorageProvider();
   final hiveDBProvider = HiveDBProvider();
@@ -191,6 +197,15 @@ Future<void> initLocator() async {
       liveUpdate: WorkoutLiveUpdate(),
     ),
   );
+  // tapIn habits.
+  locator.registerLazySingleton<HabitRepository>(
+    () => HabitRepository(hiveDBProvider),
+  );
+  locator.registerLazySingleton<HabitsCubit>(
+    () => HabitsCubit(locator(), hiveDBProvider)..load(),
+  );
+  // Reminders and home-screen widgets.
+  locator.registerLazySingleton<HabitLink>(() => HabitLink(locator()));
   // One client for the app rather than one per interpret call: a fresh
   // http.Client carries its own connection pool and is never closed here,
   // so building one each time the user taps Search would accumulate
@@ -229,17 +244,18 @@ Future<void> initLocator() async {
     ),
   );
 
-  // Backend
-  await Supabase.initialize(
-    url: Env.supabaseProjectUrl,
-    publishableKey: Env.supabaseProjectAnonKey,
-    // In debug builds supabase_flutter attaches its own printer to the
-    // shared root log stream (hierarchical logging is off), duplicating
-    // every app log line in a second format. LoggerConfig already prints
-    // everything — including supabase records — once.
-    debug: false,
+  // Backend. Made when a search first needs it: nothing is signed in to it,
+  // so there is no session to restore at start-up, and most builds have none.
+  locator.registerLazySingleton<SupabaseClient>(
+    () => SupabaseClient(
+      Env.supabaseProjectUrl,
+      Env.supabaseProjectAnonKey,
+      authOptions: const AuthClientOptions(
+        autoRefreshToken: false,
+        authFlowType: AuthFlowType.implicit,
+      ),
+    ),
   );
-  locator.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
 
   // Notification service (#312)
   locator.registerLazySingleton<NotificationService>(
@@ -505,6 +521,7 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       hiddenRecents: locator<HiddenRecents>(),
+      customMeals: locator<CustomMealDataSource>(),
     ),
   );
   locator.registerLazySingleton<AddIntakeUsecase>(
@@ -602,6 +619,7 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(),
+      habits: locator(),
     ),
   );
   locator.registerLazySingleton(
@@ -614,6 +632,8 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(),
+      habits: locator(),
+      onHabitsRestored: () => locator<HabitsCubit>().load(),
       restoreTrackedDays:
           (
             write, {
@@ -742,10 +762,7 @@ Future<void> initLocator() async {
   locator.registerLazySingleton(() => CustomMealDataSource(hiveDBProvider));
   locator.registerLazySingleton(() => RecipeDataSource(hiveDBProvider));
   locator.registerLazySingleton(
-    () => RemoteSearchCacheDataSource(
-      hiveDBProvider.cachedOffMealBox,
-      hiveDBProvider.cachedOffMealTimestampsBox,
-    ),
+    () => RemoteSearchCacheDataSource.opening(hiveDBProvider.openSearchCache),
   );
   locator.registerLazySingleton<CustomActivityTemplateDataSource>(
     () => CustomActivityTemplateDataSource(hiveDBProvider),
@@ -759,7 +776,7 @@ Future<void> initLocator() async {
   // Probed once here rather than per call: resolving the platform health
   // store needs an await, and a plugin that can't initialise falls back to a
   // service that reports itself unavailable instead of failing startup.
-  final healthService = await createHealthService();
+  final healthService = await healthProbe;
   locator.registerLazySingleton<HealthService>(() => healthService);
 
   await ensureConfigInitialized(locator());

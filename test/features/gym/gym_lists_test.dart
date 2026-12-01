@@ -161,16 +161,16 @@ void main() {
       tester,
     ) async {
       await open(tester, const GymProgressScreen());
-      await choose(tester, 'Group', 'By muscle group');
+      await choose(tester, 'Group', 'By Muscle Group');
       expect(find.text('Chest · 1'), findsOneWidget);
       expect(find.text('Quads · 1'), findsOneWidget);
       expect(find.text('Shoulders · 1'), findsOneWidget);
 
-      await choose(tester, 'Group', 'By progress');
+      await choose(tester, 'Group', 'By Progress');
       expect(find.text('Improved · 2'), findsOneWidget);
       expect(find.text('Same · 1'), findsOneWidget);
       expect(find.text('Less · 1'), findsOneWidget);
-      expect(find.text('Only one workout · 1'), findsOneWidget);
+      expect(find.text('Only One Workout · 1'), findsOneWidget);
       // Improved comes before Same, Less and the rest.
       expect(top(tester, 'Improved · 2') < top(tester, 'Same · 1'), isTrue);
     });
@@ -214,10 +214,10 @@ void main() {
 
     testWidgets('shows workouts and rest days newest first', (tester) async {
       await open(tester, const HistoryScreen());
-      expect(find.text('Rest day'), findsOneWidget);
+      expect(find.text('Rest Day'), findsOneWidget);
       // Oct 5 (Push) is above the Oct 3 rest day, which is above Pull.
-      expect(top(tester, 'Push') < top(tester, 'Rest day'), isTrue);
-      expect(top(tester, 'Rest day') < top(tester, 'Pull'), isTrue);
+      expect(top(tester, 'Push') < top(tester, 'Rest Day'), isTrue);
+      expect(top(tester, 'Rest Day') < top(tester, 'Pull'), isTrue);
     });
 
     testWidgets('searches workout and exercise names and hides rest days', (
@@ -228,7 +228,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pull'), findsOneWidget);
       expect(find.text('Push'), findsNothing);
-      expect(find.text('Rest day'), findsNothing);
+      expect(find.text('Rest Day'), findsNothing);
 
       await tester.enterText(find.byType(TextField), 'nothing');
       await tester.pumpAndSettle();
@@ -239,20 +239,20 @@ void main() {
       tester,
     ) async {
       await open(tester, const HistoryScreen());
-      await choose(tester, 'Sort', 'Most sets');
+      await choose(tester, 'Sort', 'Most Sets');
       // Pull has two sets, the Pushes one each; no rest day under this sort.
-      expect(find.text('Rest day'), findsNothing);
+      expect(find.text('Rest Day'), findsNothing);
       expect(top(tester, 'Pull') < top(tester, 'Push'), isTrue);
 
-      await choose(tester, 'Sort', 'Newest first');
-      await choose(tester, 'Group', 'By month');
+      await choose(tester, 'Sort', 'Newest First');
+      await choose(tester, 'Group', 'By Month');
       expect(find.text('October 2026 · 2'), findsOneWidget); // Push + rest day
       expect(find.text('September 2026 · 2'), findsOneWidget);
 
-      await choose(tester, 'Group', 'By workout');
+      await choose(tester, 'Group', 'By Workout');
       expect(find.text('Push · 2'), findsOneWidget);
       expect(find.text('Pull · 1'), findsOneWidget);
-      expect(find.text('Rest days · 1'), findsOneWidget);
+      expect(find.text('Rest Days · 1'), findsOneWidget);
     });
   });
 
@@ -309,15 +309,15 @@ void main() {
     ) async {
       await boot();
       await open(tester, const GymPage());
-      expect(find.text('Track your training'), findsOneWidget);
-      expect(find.text('Create a workout'), findsOneWidget);
+      expect(find.text('Track Your Training'), findsOneWidget);
+      expect(find.text('Create a Workout'), findsOneWidget);
       // The daily rest-day switch is always there; the summaries wait.
-      expect(find.text('Rest day today'), findsOneWidget);
-      expect(find.text('This week'), findsNothing);
+      expect(find.text('Rest Day Today'), findsOneWidget);
+      expect(find.text('This Week'), findsNothing);
       expect(find.text('Progress'), findsNothing);
       // Both ways to begin are there, side by side, from the start.
-      expect(find.text('New workout'), findsOneWidget);
-      expect(find.text('Quick workout'), findsOneWidget);
+      expect(find.text('New Workout'), findsOneWidget);
+      expect(find.text('Quick Workout'), findsOneWidget);
     });
 
     testWidgets('someone with history keeps the usual cards', (tester) async {
@@ -328,9 +328,9 @@ void main() {
       );
       await boot();
       await open(tester, const GymPage());
-      expect(find.text('Track your training'), findsNothing);
-      expect(find.text('Rest day today'), findsOneWidget);
-      expect(find.text('This week'), findsOneWidget);
+      expect(find.text('Track Your Training'), findsNothing);
+      expect(find.text('Rest Day Today'), findsOneWidget);
+      expect(find.text('This Week'), findsOneWidget);
       expect(find.text('Progress'), findsOneWidget);
     });
 
@@ -339,7 +339,7 @@ void main() {
     ) async {
       await boot();
       await open(tester, const GymPage());
-      await tester.tap(find.text('Quick workout'));
+      await tester.tap(find.text('Quick Workout'));
       await tester.pumpAndSettle();
       expect(cubit.state.active, isNotNull);
     });
@@ -351,12 +351,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(cubit.state.restDays, isNotEmpty);
       // Still the first-visit tab, with the switch where it was.
-      expect(find.text('Track your training'), findsOneWidget);
-      expect(find.text('Rest day today'), findsOneWidget);
+      expect(find.text('Track Your Training'), findsOneWidget);
+      expect(find.text('Rest Day Today'), findsOneWidget);
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(cubit.state.restDays, isEmpty);
-      expect(find.text('Rest day today'), findsOneWidget);
+      expect(find.text('Rest Day Today'), findsOneWidget);
     });
   });
 

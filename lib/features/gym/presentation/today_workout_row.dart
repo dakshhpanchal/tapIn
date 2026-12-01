@@ -68,26 +68,26 @@ class _TodayWorkoutRowState extends State<TodayWorkoutRow> {
           title = names.join(' · ');
           if (inProgress) {
             trailing = Text(
-              'In progress',
+              'In Progress',
               style: text.labelSmall?.copyWith(color: scheme.primary),
             );
           }
         } else if (rest) {
           icon = Icons.self_improvement_rounded;
-          title = 'Rest day';
+          title = 'Rest Day';
           trailing = IconButton(
-            tooltip: 'Not a rest day',
+            tooltip: 'Not a Rest Day',
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.close_rounded, size: 20),
             onPressed: () => cubit.setRestDay(now, false),
           );
         } else {
           icon = Icons.fitness_center_outlined;
-          title = 'No workout yet';
+          title = 'No Workout Yet';
           muted = true;
           trailing = TextButton(
             onPressed: () => cubit.setRestDay(now, true),
-            child: const Text('Rest day'),
+            child: const Text('Rest Day'),
           );
         }
 

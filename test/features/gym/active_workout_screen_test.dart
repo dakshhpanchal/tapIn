@@ -105,7 +105,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '10');
     await tester.pump();
 
-    await tester.tap(find.text('Add set'));
+    await tester.tap(find.text('Add Set'));
     await tester.pump();
     final sets = cubit.state.active!.exercises.single.sets;
     expect(sets, hasLength(2));
@@ -115,7 +115,7 @@ void main() {
     // Delete the first set through the number menu.
     await tester.tap(find.text('1').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete set'));
+    await tester.tap(find.text('Delete Set'));
     await tester.pumpAndSettle();
     expect(cubit.state.active!.exercises.single.sets, hasLength(1));
     // The remaining row shows the surviving set's values.
@@ -132,7 +132,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pump();
 
-    await tester.tap(find.text('Add exercise'));
+    await tester.tap(find.text('Add Exercise'));
     await tester.pumpAndSettle();
     expect(find.text('Bench Press'), findsOneWidget); // listed in the picker
 
@@ -150,19 +150,19 @@ void main() {
 
     await tester.pumpWidget(app(home: const Scaffold(body: GymPage())));
     await tester.pumpAndSettle();
-    expect(find.text('New workout'), findsOneWidget);
+    expect(find.text('New Workout'), findsOneWidget);
 
-    await tester.tap(find.text('New workout'));
+    await tester.tap(find.text('New Workout'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Push day');
-    await tester.tap(find.text('Add exercise'));
+    await tester.tap(find.text('Add Exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bench Press'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Delete set'), findsNWidgets(3)); // starts with 3
-    await tester.tap(find.text('Add set'));
+    expect(find.byTooltip('Delete Set'), findsNWidgets(3)); // starts with 3
+    await tester.tap(find.text('Add Set'));
     await tester.pump();
-    expect(find.byTooltip('Delete set'), findsNWidgets(4));
+    expect(find.byTooltip('Delete Set'), findsNWidgets(4));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -208,11 +208,11 @@ void main() {
     expect(find.textContaining('Go heavier'), findsOneWidget); // last note
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Machine setting'),
+      find.widgetWithText(TextField, 'Machine Setting'),
       'Seat 5',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Note for next time'),
+      find.widgetWithText(TextField, 'Note for Next Time'),
       'Slow reps',
     );
     await tester.pump();
@@ -233,7 +233,7 @@ void main() {
     await cubit.createExercise('Squat', muscle: MuscleGroup.quads);
     await tester.pumpWidget(app());
     await tester.pump();
-    await tester.tap(find.text('Add exercise'));
+    await tester.tap(find.text('Add Exercise'));
     await tester.pumpAndSettle();
     expect(find.text('Bench Press'), findsOneWidget);
     expect(find.text('Squat'), findsOneWidget);
@@ -262,15 +262,15 @@ void main() {
 
     await tester.pumpWidget(app(home: const Scaffold(body: GymPage())));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Import workouts'), findsOneWidget);
-    expect(find.byTooltip('Export workouts'), findsOneWidget);
+    expect(find.byTooltip('Import Workouts'), findsOneWidget);
+    expect(find.byTooltip('Export Workouts'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Import workouts'));
+    await tester.tap(find.byTooltip('Import Workouts'));
     await tester.pumpAndSettle();
-    expect(find.text('Import workouts'), findsOneWidget);
-    expect(find.text('Choose file'), findsOneWidget);
-    expect(find.text('Copy format'), findsOneWidget);
+    expect(find.text('Import Workouts'), findsOneWidget);
+    expect(find.text('Choose File'), findsOneWidget);
+    expect(find.text('Copy Format'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -315,7 +315,7 @@ void main() {
     await tester.pumpWidget(app(home: const Scaffold(body: GymPage())));
     await tester.pumpAndSettle();
     expect(find.text('Volume'), findsNothing); // no volume on the top card
-    expect(find.byTooltip('Reorder workouts'), findsOneWidget);
+    expect(find.byTooltip('Reorder Workouts'), findsOneWidget);
 
     // Tap the card itself (its name), not the Start button.
     await tester.tap(find.text('Push Day').first);
@@ -328,11 +328,11 @@ void main() {
     expect(find.text('3 × 60 kg'), findsOneWidget);
     expect(find.text('2 × 18 plates'), findsOneWidget);
     expect(find.textContaining('Setting Seat 3'), findsOneWidget);
-    expect(find.text('Start workout'), findsOneWidget);
+    expect(find.text('Start Workout'), findsOneWidget);
     expect(find.textContaining('Started'), findsNothing);
 
     // Start is the explicit step.
-    await tester.tap(find.text('Start workout'));
+    await tester.tap(find.text('Start Workout'));
     await tester.pumpAndSettle();
     expect(cubit.state.active!.name, 'Push Day');
     expect(find.textContaining('Started'), findsOneWidget);
@@ -349,20 +349,20 @@ void main() {
     await tester.pump();
     expect(find.byType(Checkbox), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Exercise options'));
+    await tester.tap(find.byTooltip('Exercise Options'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip today'));
+    await tester.tap(find.text('Skip Today'));
     await tester.pumpAndSettle();
-    expect(find.text('Skipped today'), findsOneWidget);
+    expect(find.text('Skipped Today'), findsOneWidget);
     expect(
       find.byType(Checkbox),
       findsNothing,
     ); // sets are hidden while skipped
     expect(cubit.state.active!.exercises.single.skipped, isTrue);
 
-    await tester.tap(find.text('Bring back'));
+    await tester.tap(find.text('Bring Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Skipped today'), findsNothing);
+    expect(find.text('Skipped Today'), findsNothing);
     expect(find.byType(Checkbox), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -407,7 +407,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The summary is showing, and the finished workout screen is gone.
-    expect(find.text('Workout complete'), findsOneWidget);
+    expect(find.text('Workout Complete'), findsOneWidget);
     expect(find.byType(ActiveWorkoutScreen), findsNothing);
     expect(cubit.state.active, isNull);
     expect(cubit.state.sessions, hasLength(1));
@@ -416,7 +416,7 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Open workout'), findsOneWidget);
-    expect(find.text('Workout complete'), findsNothing);
+    expect(find.text('Workout Complete'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -430,7 +430,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Show menu')); // the app bar's menu
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard workout'));
+    await tester.tap(find.text('Discard Workout'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
     await tester.pumpAndSettle();
@@ -464,18 +464,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('60 kg × 8'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Edit workout'));
+    await tester.tap(find.byTooltip('Edit Workout'));
     await tester.pumpAndSettle();
     // name, then per set weight + reps: set 1 = fields 1,2; set 2 = 3,4.
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Chest day');
     await tester.enterText(fields.at(2), '10'); // set 1: 8 -> 10 reps
-    await tester.tap(find.text('Add set'));
+    await tester.tap(find.text('Add Set'));
     await tester.pump();
     // The new third set starts from the one above (60 x 7); make it 5 reps.
     await tester.enterText(find.byType(TextField).at(6), '5');
     // Drop the second set (60 x 7).
-    await tester.tap(find.byTooltip('Delete set').at(1));
+    await tester.tap(find.byTooltip('Delete Set').at(1));
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -508,7 +508,7 @@ void main() {
 
     await tester.pumpWidget(app(home: SessionEditScreen(session: logged)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete set'));
+    await tester.tap(find.byTooltip('Delete Set'));
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pump();
@@ -528,17 +528,17 @@ void main() {
 
       await tester.pumpWidget(app(home: const Scaffold(body: GymPage())));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('New workout'));
+      await tester.tap(find.text('New Workout'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Push day');
-      await tester.tap(find.text('Add exercise'));
+      await tester.tap(find.text('Add Exercise'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bench Press'));
       await tester.pumpAndSettle();
 
       // Fields in order: name, then 3 weights, setting, note.
       final fields = find.byType(TextField);
-      expect(find.text('Machine setting'), findsOneWidget);
+      expect(find.text('Machine Setting'), findsOneWidget);
       expect(find.text('Note (shown during the workout)'), findsOneWidget);
       await tester.enterText(fields.at(1), '40');
       await tester.enterText(fields.at(2), '45');
@@ -603,7 +603,7 @@ void main() {
       await tester.pumpWidget(app(home: SessionEditScreen(session: logged)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Reorder exercises'));
+      await tester.tap(find.byTooltip('Reorder Exercises'));
       await tester.pumpAndSettle();
       // Drag Bench Press's handle down past Squat, then confirm.
       await tester.drag(
@@ -637,17 +637,17 @@ void main() {
     await tester.pumpAndSettle();
 
     // Nothing yet: a nudge with a one-tap rest day.
-    expect(find.text('No workout yet'), findsOneWidget);
-    await tester.tap(find.text('Rest day'));
+    expect(find.text('No Workout Yet'), findsOneWidget);
+    await tester.tap(find.text('Rest Day'));
     await tester.pumpAndSettle();
-    expect(find.text('Rest day'), findsOneWidget);
-    expect(find.text('No workout yet'), findsNothing);
+    expect(find.text('Rest Day'), findsOneWidget);
+    expect(find.text('No Workout Yet'), findsNothing);
     expect(cubit.state.restDays, contains(GymCubit.dayKey(DateTime.now())));
 
     // Undo.
-    await tester.tap(find.byTooltip('Not a rest day'));
+    await tester.tap(find.byTooltip('Not a Rest Day'));
     await tester.pumpAndSettle();
-    expect(find.text('No workout yet'), findsOneWidget);
+    expect(find.text('No Workout Yet'), findsOneWidget);
     expect(cubit.state.restDays, isEmpty);
 
     // A workout in progress shows its name.
@@ -660,7 +660,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Upper'), findsOneWidget);
-    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('In Progress'), findsOneWidget);
 
     // Finished, it still shows the name, and a rest day mark no longer wins.
     await cubit.updateSet(
@@ -672,8 +672,8 @@ void main() {
     await cubit.setRestDay(DateTime.now(), true);
     await tester.pumpAndSettle();
     expect(find.text('Upper'), findsOneWidget);
-    expect(find.text('In progress'), findsNothing);
-    expect(find.text('Rest day'), findsNothing);
+    expect(find.text('In Progress'), findsNothing);
+    expect(find.text('Rest Day'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -687,19 +687,19 @@ void main() {
     await tester.pumpWidget(app(home: const Scaffold(body: GymPage())));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rest day today'), findsOneWidget);
+    expect(find.text('Rest Day Today'), findsOneWidget);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     final today = GymCubit.dayKey(DateTime.now());
     expect(cubit.state.restDays, contains(today));
     // It shows up in the history as its own row.
-    expect(find.text('Rest day'), findsOneWidget);
+    expect(find.text('Rest Day'), findsOneWidget);
 
     // An older rest day is listed too, and can be removed from there.
     await cubit.setRestDay(DateTime(2026, 1, 5), true);
     await tester.pumpAndSettle();
-    expect(find.text('Rest day'), findsNWidgets(2));
-    await tester.tap(find.byTooltip('Remove rest day').last);
+    expect(find.text('Rest Day'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Remove Rest Day').last);
     await tester.pumpAndSettle();
     expect(cubit.state.restDays, {today});
 
@@ -707,7 +707,7 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(cubit.state.restDays, isEmpty);
-    expect(find.text('Rest day'), findsNothing);
+    expect(find.text('Rest Day'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

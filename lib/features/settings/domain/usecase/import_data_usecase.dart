@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:opennutritracker/features/habits/data/habit_repository.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
@@ -63,6 +64,10 @@ class ImportDataUsecase {
   /// Null only in tests that do not look at the rows' keys.
   final RestoreTrackedDays? _restoreTrackedDays;
 
+  /// Null where habits are not part of it (tests).
+  final HabitRepository? _habits;
+  final void Function()? _onHabitsRestored;
+
   ImportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -74,7 +79,11 @@ class ImportDataUsecase {
     this._favouriteMealRepository, {
     PickImportFile pickFile = _pickAnyFile,
     RestoreTrackedDays? restoreTrackedDays,
-  }) : _pickFile = pickFile,
+    HabitRepository? habits,
+    void Function()? onHabitsRestored,
+  }) : _habits = habits,
+       _onHabitsRestored = onHabitsRestored,
+       _pickFile = pickFile,
        _restoreTrackedDays = restoreTrackedDays;
 
   /// Imports user activity, intake, tracked day, and (optionally) recipe,
@@ -168,6 +177,18 @@ class ImportDataUsecase {
             ),
           );
 
+    // tapIn habits, absent from zips written before there were any.
+    final habitsFile = archive.findFile(HabitRepository.backupFileName);
+    final habits = habitsFile == null
+        ? null
+        : ExportImportFailure.guardSync(
+            ExportImportFailureReason.unreadableOrWrongFormat,
+            'Could not parse ${habitsFile.name}',
+            () => HabitRepository.parseBackup(
+              utf8.decode(habitsFile.content as List<int>),
+            ),
+          );
+
     final keyedBy = _decodeBoundary(
       archive.findFile(TrackedDayBoundaryRecord.jsonFileName),
       TrackedDayBoundaryRecord.fromJson,
@@ -204,6 +225,11 @@ class ImportDataUsecase {
           mealKcalSharesPct: goalSettings.mealKcalSharesPct,
           dailyWaterGoalMl: goalSettings.dailyWaterGoalMl,
         );
+      }
+
+      if (habits != null && _habits != null) {
+        await _habits.restore(habits);
+        _onHabitsRestored?.call();
       }
 
       final recipeDir = await UserImageStorage.ensureDirectory(

@@ -4,6 +4,9 @@ import android.app.LocaleManager
 import android.content.Intent
 import android.os.Build
 import android.os.LocaleList
+import com.tapin.app.habits.HabitReminders
+import com.tapin.app.habits.HabitStore
+import com.tapin.app.habits.HabitWidgets
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -99,6 +102,45 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
 
+        // Habits: what reminders and widgets work from, and what was tapped there.
+        noteHabit(intent)
+        val habits = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HABITS_CHANNEL)
+        HabitStore.channel = habits
+        habits.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "push" -> {
+                    HabitStore.pushLater(
+                        applicationContext,
+                        call.argument<String>("snapshot") ?: "{}",
+                        call.argument<Number>("ack")?.toLong() ?: 0,
+                    ) {
+                        HabitReminders.scheduleAll(applicationContext)
+                        HabitReminders.cancelAnswered(applicationContext)
+                        HabitWidgets.updateAll(applicationContext)
+                    }
+                    result.success(null)
+                }
+                "take" -> {
+                    val profile = call.arguments as? String ?: ""
+                    HabitStore.worker.execute {
+                        val taps = HabitStore.take(applicationContext, profile)
+                        runOnUiThread { result.success(taps) }
+                    }
+                }
+                "drawn" -> {
+                    reportFullyDrawn()
+                    result.success(null)
+                }
+                "consumeOpen" -> {
+                    result.success(
+                        HabitStore.pendingOpen?.let { mapOf("habit" to it.first, "enter" to it.second) },
+                    )
+                    HabitStore.pendingOpen = null
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         // Finished workouts, read straight from Health Connect rather than
         // through the health plugin. See [HealthConnectWorkoutReader] for why:
         // in short, the plugin's workout read also reads distance and steps,
@@ -184,9 +226,25 @@ class MainActivity : FlutterFragmentActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        noteHabit(intent)
         if (isHealthRationaleIntent(intent)) {
             healthRationalePending = true
         }
+    }
+
+    /** Keeps which habit a reminder or widget asked for, until Dart takes it. */
+    private fun noteHabit(intent: Intent?) {
+        val habit = intent?.getStringExtra(EXTRA_HABIT) ?: return
+        val enter = intent.getBooleanExtra(EXTRA_HABIT_ENTER, false)
+        // Once: not again when the activity is made anew, or from Recents.
+        intent.removeExtra(EXTRA_HABIT)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        HabitStore.pendingOpen = habit to enter
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        HabitStore.channel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onDestroy() {
@@ -233,8 +291,11 @@ class MainActivity : FlutterFragmentActivity() {
             else LocaleList.forLanguageTags(tag)
     }
 
-    private companion object {
-        const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
-        const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
+    companion object {
+        const val EXTRA_HABIT = "com.tapin.app.habit"
+        const val EXTRA_HABIT_ENTER = "com.tapin.app.habit_enter"
+        private const val HABITS_CHANNEL = "com.tapin.app/habits"
+        private const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        private const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
     }
 }

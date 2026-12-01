@@ -119,6 +119,8 @@ class RecipeListItem extends StatelessWidget {
           fit: BoxFit.cover,
           width: _thumbSize,
           height: _thumbSize,
+          memCacheWidth:
+              (_thumbSize * MediaQuery.devicePixelRatioOf(context) * 2).round(),
           imageUrl: thumbnailUrl,
           errorWidget: (context, url, error) => _fallbackThumb(palette, accent),
         ),
@@ -151,6 +153,7 @@ class _UserImageThumbnail extends StatelessWidget {
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final accent = Theme.of(context).colorScheme.primary;
     return FutureBuilder<String>(
+      initialData: UserImageStorage.knownPath(relativePath),
       future: UserImageStorage.absolutePath(relativePath),
       builder: (context, snapshot) {
         final fallback = RecipeListItem._fallbackThumb(palette, accent);
@@ -159,6 +162,11 @@ class _UserImageThumbnail extends StatelessWidget {
           borderRadius: Dimens.borderRadiusS,
           child: Image.file(
             File(snapshot.data!),
+            cacheWidth:
+                (RecipeListItem._thumbSize *
+                        MediaQuery.devicePixelRatioOf(context) *
+                        2)
+                    .round(),
             fit: BoxFit.cover,
             width: RecipeListItem._thumbSize,
             height: RecipeListItem._thumbSize,

@@ -129,7 +129,7 @@ void main() {
       tester,
       const ExerciseProgressScreen(exerciseId: 'press', name: 'Press'),
     );
-    await tester.tap(find.text('View workout'));
+    await tester.tap(find.text('View Workout'));
     await tester.pumpAndSettle();
     expect(find.byType(SessionDetailScreen), findsOneWidget);
     expect(find.text('Day D'), findsWidgets);
@@ -160,7 +160,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Show menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete workout'));
+    await tester.tap(find.text('Delete Workout'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();

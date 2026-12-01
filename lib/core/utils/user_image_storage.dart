@@ -64,11 +64,19 @@ class UserImageStorage {
   static bool isUserImagePath(String relative) =>
       sanitizeRelative(relative) != null;
 
+  static String? _documents;
+
+  /// [absolutePath], without the wait, once the directory is known. A picture
+  /// redrawn then does not blink.
+  static String? knownPath(String relativePath) =>
+      _documents == null ? null : '$_documents/$relativePath';
+
   /// Absolute path that corresponds to `relativePath` inside the
   /// app's private documents directory. Use this for `File(...)`
   /// operations.
   static Future<String> absolutePath(String relativePath) async {
     final dir = await getApplicationDocumentsDirectory();
+    _documents = dir.path;
     return '${dir.path}/$relativePath';
   }
 

@@ -76,7 +76,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
   Future<void> _reorder() async {
     final order = await showReorderSheet(
       context,
-      title: 'Reorder exercises',
+      title: 'Reorder Exercises',
       items: [for (final e in _exercises) e.base.name],
     );
     if (order == null) return;
@@ -146,10 +146,10 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit workout'),
+        title: const Text('Edit Workout'),
         actions: [
           IconButton(
-            tooltip: 'Reorder exercises',
+            tooltip: 'Reorder Exercises',
             icon: const Icon(Icons.swap_vert_rounded),
             onPressed: _exercises.length < 2 ? null : _reorder,
           ),
@@ -167,7 +167,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Workout name'),
+            decoration: const InputDecoration(labelText: 'Workout Name'),
           ),
           const SizedBox(height: Dimens.spacing8),
           ListTile(
@@ -184,7 +184,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
               exercise: e,
               useLb: _useLb,
               showReps: true,
-              noteLabel: 'Note for next time',
+              noteLabel: 'Note for Next Time',
               onRemove: () => setState(() {
                 _exercises.remove(e);
                 e.dispose();
@@ -195,7 +195,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
             ),
           OutlinedButton.icon(
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add exercise'),
+            label: const Text('Add Exercise'),
             onPressed: _addExercise,
           ),
         ],

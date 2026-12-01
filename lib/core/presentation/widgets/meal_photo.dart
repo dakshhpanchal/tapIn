@@ -27,27 +27,38 @@ class MealPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final local = localImagePath;
-    if (local == null) return _remote();
+    if (local == null) return _remote(context);
     return FutureBuilder<String>(
+      initialData: UserImageStorage.knownPath(local),
       future: UserImageStorage.absolutePath(local),
       builder: (context, snapshot) => snapshot.hasData
           ? Image.file(
               File(snapshot.data!),
+              cacheWidth: _pixels(context),
               width: width,
               height: height,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _remote(),
+              errorBuilder: (context, _, _) => _remote(context),
             )
           : fallback,
     );
   }
 
-  Widget _remote() {
+  /// The width to decode a picture to: enough for where it is shown, twice
+  /// over for one much wider than tall, instead of all it has.
+  int? _pixels(BuildContext context) {
+    final width = this.width;
+    if (width == null || !width.isFinite || width > 160) return null;
+    return (width * MediaQuery.devicePixelRatioOf(context) * 2).round();
+  }
+
+  Widget _remote(BuildContext context) {
     final url = imageUrl;
     if (url == null || url.isEmpty) return fallback;
     return CachedNetworkImage(
       cacheManager: locator<CacheManager>(),
       imageUrl: url,
+      memCacheWidth: _pixels(context),
       width: width,
       height: height,
       fit: BoxFit.cover,

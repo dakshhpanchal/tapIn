@@ -98,13 +98,13 @@ void main() {
       isTrue,
     );
 
-    await choose(tester, 'Sort', 'Oldest first');
+    await choose(tester, 'Sort', 'Oldest First');
     expect(
       top(tester, 'Heaviest 20 kg × 10') < top(tester, 'Heaviest 22.5 kg × 10'),
       isTrue,
     );
 
-    await choose(tester, 'Sort', 'Most reps first');
+    await choose(tester, 'Sort', 'Most Reps First');
     // 12 reps comes before 10, which comes before 8.
     expect(
       top(tester, 'Heaviest 20 kg × 12') < top(tester, 'Heaviest 22.5 kg × 10'),
@@ -116,7 +116,7 @@ void main() {
       isTrue,
     );
 
-    await choose(tester, 'Sort', 'Heaviest first');
+    await choose(tester, 'Sort', 'Heaviest First');
     expect(
       top(tester, 'Heaviest 22.5 kg × 10') < top(tester, 'Heaviest 20 kg × 12'),
       isTrue,
@@ -125,17 +125,17 @@ void main() {
 
   testWidgets('groups by month and by weight, with a count', (tester) async {
     await open(tester);
-    await choose(tester, 'Group', 'By month');
+    await choose(tester, 'Group', 'By Month');
     expect(find.text('October 2026 · 2'), findsOneWidget);
     expect(find.text('September 2026 · 2'), findsOneWidget);
     // Newest first, so October leads.
     expect(top(tester, 'October 2026') < top(tester, 'September 2026'), isTrue);
 
-    await choose(tester, 'Group', 'By weight');
+    await choose(tester, 'Group', 'By Weight');
     expect(find.text('22.5 kg · 2'), findsOneWidget);
     expect(find.text('20 kg · 2'), findsOneWidget);
 
-    await choose(tester, 'Group', 'No grouping');
+    await choose(tester, 'Group', 'No Grouping');
     expect(
       find.text('October 2026 · 2'),
       findsNothing,

@@ -15,6 +15,7 @@ import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
+import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
 import 'package:opennutritracker/hive_registrar.g.dart';
 
@@ -66,6 +67,8 @@ class HiveDBProvider extends ChangeNotifier {
   // list of what *this* person usually eats, unlike the shared custom-meal
   // and recipe libraries it may point into.
   static const favouriteMealBoxName = 'FavouriteMealBox';
+  // tapIn habits: one JSON string per habit, with its entries. Per-profile.
+  static const habitBoxName = 'HabitBox';
   // #471: registry of profiles. Global — shared across every profile so
   // the app can enumerate and switch profiles before any one of them is
   // active.
@@ -96,11 +99,37 @@ class HiveDBProvider extends ChangeNotifier {
     waterIntakeBoxName,
     fastingBoxName,
     favouriteMealBoxName,
+    habitBoxName,
   ];
 
   // Global boxes — opened once, never closed on a profile switch.
-  late final Box<MealDBO> cachedOffMealBox;
-  late final Box<int> cachedOffMealTimestampsBox;
+  Box<MealDBO>? _cachedOffMealBox;
+
+  /// The search cache, once [openSearchCache] has opened it.
+  Box<MealDBO> get cachedOffMealBox =>
+      _requireBox(_cachedOffMealBox, cachedOffMealBoxName);
+
+  Future<(Box<MealDBO>, Box<int>)>? _searchCache;
+
+  /// Where it is not, its rows are repaired as it is opened.
+  bool get searchCacheOpen => _cachedOffMealBox != null;
+
+  /// Opens the search cache, the first time it is asked for. Not part of
+  /// start-up: it can hold thousands of products, and no screen the app opens
+  /// on reads it.
+  Future<(Box<MealDBO>, Box<int>)> openSearchCache() =>
+      _searchCache ??= _openSearchCache();
+
+  Future<(Box<MealDBO>, Box<int>)> _openSearchCache() async {
+    final boxes = await (
+      _openEncryptedBox<MealDBO>(cachedOffMealBoxName, repair: true),
+      _openEncryptedBox<int>(cachedOffMealTimestampsBoxName, repair: true),
+    ).wait;
+    // As at start-up for the other boxes, before anything reads it (#1152).
+    await OffMicronutrientRepair.repairMealBox(boxes.$1);
+    _cachedOffMealBox = boxes.$1;
+    return boxes;
+  }
   late final Box<ProfileDBO> profileBox;
   // Backed by a getter so a scoped provider (cross-profile writes) can point
   // it at the real shared box without going through initHiveDB.
@@ -131,6 +160,11 @@ class HiveDBProvider extends ChangeNotifier {
   Box<WaterIntakeDBO>? _waterIntakeBox;
   Box<FastingSessionDBO>? _fastingBox;
   Box<FavouriteMealDBO>? _favouriteMealBox;
+  Box<String>? _habitBox;
+
+  /// Null while a profile switch is under way, and on providers whose
+  /// profile was never opened.
+  Box<String>? get habitBox => _switching ? null : _habitBox;
 
   late final HiveAesCipher _cipher;
   String _activeProfileId = '';
@@ -192,21 +226,21 @@ class HiveDBProvider extends ChangeNotifier {
       _adaptersRegistered = true;
     }
 
-    profileBox = await _openEncryptedBox(profileBoxName);
-    cachedOffMealBox = await _openEncryptedBox(cachedOffMealBoxName);
-    cachedOffMealTimestampsBox = await _openEncryptedBox(
-      cachedOffMealTimestampsBoxName,
-    );
-    _appConfigBox = await _openEncryptedBox(appConfigBoxName);
-    customMealBox = await _openEncryptedBox(customMealBoxName);
-    recipeBox = await _openEncryptedBox(recipeBoxName);
-    customActivityTemplateBox = await _openEncryptedBox(
-      customActivityTemplateBoxName,
-    );
-    gymExerciseBox = await _openEncryptedBox(gymExerciseBoxName);
-    gymSessionBox = await _openEncryptedBox(gymSessionBoxName);
-    gymRoutineBox = await _openEncryptedBox(gymRoutineBoxName);
-    gymMetaBox = await _openEncryptedBox(gymMetaBoxName);
+    // Side by side: each is a file of its own.
+    await Future.wait<void>([
+      _open<ProfileDBO>(profileBoxName, (b) => profileBox = b),
+      _open<ConfigDBO>(appConfigBoxName, (b) => _appConfigBox = b),
+      _open<MealDBO>(customMealBoxName, (b) => customMealBox = b),
+      _open<RecipeDBO>(recipeBoxName, (b) => recipeBox = b),
+      _open<CustomActivityTemplateDBO>(
+        customActivityTemplateBoxName,
+        (b) => customActivityTemplateBox = b,
+      ),
+      _open<String>(gymExerciseBoxName, (b) => gymExerciseBox = b),
+      _open<String>(gymSessionBoxName, (b) => gymSessionBox = b),
+      _open<String>(gymRoutineBoxName, (b) => gymRoutineBox = b),
+      _open<String>(gymMetaBoxName, (b) => gymMetaBox = b),
+    ]);
     gymBoxesOpen = true;
   }
 
@@ -240,26 +274,23 @@ class HiveDBProvider extends ChangeNotifier {
 
   Future<void> _openActiveProfileBoxes() async {
     final suffix = _activeBoxSuffix;
-    _configBox = await _openEncryptedBox(boxNameFor(configBoxName, suffix));
-    _intakeBox = await _openEncryptedBox(boxNameFor(intakeBoxName, suffix));
-    _userActivityBox = await _openEncryptedBox(
-      boxNameFor(userActivityBoxName, suffix),
-    );
-    _userBox = await _openEncryptedBox(boxNameFor(userBoxName, suffix));
-    _trackedDayBox = await _openEncryptedBox(
-      boxNameFor(trackedDayBoxName, suffix),
-    );
-    _weightLogBox = await _openEncryptedBox(
-      boxNameFor(weightLogBoxName, suffix),
-    );
-    _waterIntakeBox = await _openEncryptedBox(
-      boxNameFor(waterIntakeBoxName, suffix),
-    );
-    _fastingBox = await _openEncryptedBox(boxNameFor(fastingBoxName, suffix));
-    _favouriteMealBox = await _openEncryptedBox(
-      boxNameFor(favouriteMealBoxName, suffix),
-    );
+    String name(String base) => boxNameFor(base, suffix);
+    await Future.wait<void>([
+      _open<ConfigDBO>(name(configBoxName), (b) => _configBox = b),
+      _open<IntakeDBO>(name(intakeBoxName), (b) => _intakeBox = b),
+      _open<UserActivityDBO>(name(userActivityBoxName), (b) => _userActivityBox = b),
+      _open<UserDBO>(name(userBoxName), (b) => _userBox = b),
+      _open<TrackedDayDBO>(name(trackedDayBoxName), (b) => _trackedDayBox = b),
+      _open<WeightLogDBO>(name(weightLogBoxName), (b) => _weightLogBox = b),
+      _open<WaterIntakeDBO>(name(waterIntakeBoxName), (b) => _waterIntakeBox = b),
+      _open<FastingSessionDBO>(name(fastingBoxName), (b) => _fastingBox = b),
+      _open<FavouriteMealDBO>(name(favouriteMealBoxName), (b) => _favouriteMealBox = b),
+      _open<String>(name(habitBoxName), (b) => _habitBox = b),
+    ]);
   }
+
+  Future<void> _open<E>(String name, void Function(Box<E>) opened) async =>
+      opened(await _openEncryptedBox<E>(name));
 
   Future<void> _closeActiveProfileBoxes() async {
     await Future.wait([
@@ -272,6 +303,7 @@ class HiveDBProvider extends ChangeNotifier {
       if (_waterIntakeBox != null) _waterIntakeBox!.close(),
       if (_fastingBox != null) _fastingBox!.close(),
       if (_favouriteMealBox != null) _favouriteMealBox!.close(),
+      if (_habitBox != null) _habitBox!.close(),
     ]);
     _configBox = null;
     _intakeBox = null;
@@ -282,13 +314,17 @@ class HiveDBProvider extends ChangeNotifier {
     _waterIntakeBox = null;
     _fastingBox = null;
     _favouriteMealBox = null;
+    _habitBox = null;
   }
 
   /// Opens (or returns the already-open) box for an arbitrary profile
   /// suffix, using the shared encryption cipher. Used to read/write a
   /// profile other than the active one — e.g. copying a meal into another
   /// profile — without disturbing the active box-set.
-  Future<Box<E>> _openEncryptedBox<E>(String name) async {
+  Future<Box<E>> _openEncryptedBox<E>(
+    String name, {
+    bool repair = false,
+  }) async {
     try {
       return await Hive.openBox<E>(
         name,
@@ -297,7 +333,8 @@ class HiveDBProvider extends ChangeNotifier {
         // crashRecovery=true then truncates the file to "repair" it, which
         // silently wipes user data after a secure-storage key loss. Fail loud
         // instead so the data files remain intact for recovery.
-        crashRecovery: false,
+        // [repair] is for what can be fetched again.
+        crashRecovery: repair,
       );
     } on HiveError catch (error, stackTrace) {
       // Typical message: "Wrong checksum in hive file $path. ..."

@@ -1,3 +1,5 @@
+import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
+import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
@@ -386,7 +388,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             Semantics(
               identifier: 'meal-detail-edit',
               child: IconButton(
-                onPressed: () {
+                onPressed: () async {
+                  if (await _editRecipe()) return;
+                  if (!context.mounted) return;
                   Navigator.of(context).pushNamed(
                     NavigationOptions.editMealRoute,
                     arguments: EditMealScreenArguments(
@@ -520,6 +524,27 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         ),
       ],
     );
+  }
+
+  /// Opens a recipe in its own editor, where it is saved, and shows it as it
+  /// is after. False when this is not a recipe, or it has been deleted.
+  Future<bool> _editRecipe() async {
+    final id = meal.code;
+    if (meal.source != MealSourceEntity.recipe ||
+        id == null ||
+        !locator.isRegistered<RecipeRepository>()) {
+      return false;
+    }
+    final recipes = locator<RecipeRepository>();
+    final recipe = recipes.getRecipeById(id);
+    if (recipe == null) return false;
+    await Navigator.of(context).pushNamed(
+      NavigationOptions.recipeBuilderRoute,
+      arguments: RecipeBuilderArguments(existing: recipe),
+    );
+    final edited = recipes.getRecipeById(id);
+    if (mounted && edited != null) _onMealHydrated(edited.toMealEntity());
+    return true;
   }
 
   void onQuantityOrUnitChanged(String? quantityString, String? unit) {

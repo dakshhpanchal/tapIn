@@ -131,25 +131,25 @@ void main() {
     tester,
   ) async {
     await open(tester, const HistoryScreen());
-    expect(await checked(tester, 'Sort', 'Newest first'), isTrue);
-    await choose(tester, 'Sort', 'Oldest first');
-    await choose(tester, 'Group', 'By month');
+    expect(await checked(tester, 'Sort', 'Newest First'), isTrue);
+    await choose(tester, 'Sort', 'Oldest First');
+    await choose(tester, 'Group', 'By Month');
 
     await open(tester, const HistoryScreen());
-    expect(await checked(tester, 'Sort', 'Oldest first'), isTrue);
-    expect(await checked(tester, 'Sort', 'Newest first'), isFalse);
-    expect(await checked(tester, 'Group', 'By month'), isTrue);
+    expect(await checked(tester, 'Sort', 'Oldest First'), isTrue);
+    expect(await checked(tester, 'Sort', 'Newest First'), isFalse);
+    expect(await checked(tester, 'Group', 'By Month'), isTrue);
     expect(find.text('September 2026 · 4'), findsOneWidget);
   });
 
   testWidgets('Strength remembers its sort and group', (tester) async {
     await open(tester, const GymProgressScreen());
     await choose(tester, 'Sort', 'Name A-Z');
-    await choose(tester, 'Group', 'By progress');
+    await choose(tester, 'Group', 'By Progress');
 
     await open(tester, const GymProgressScreen());
     expect(await checked(tester, 'Sort', 'Name A-Z'), isTrue);
-    expect(await checked(tester, 'Group', 'By progress'), isTrue);
+    expect(await checked(tester, 'Group', 'By Progress'), isTrue);
   });
 
   testWidgets('an exercise list remembers its sort and group', (tester) async {
@@ -157,15 +157,15 @@ void main() {
       tester,
       const ExerciseProgressScreen(exerciseId: 'bench', name: 'Bench'),
     );
-    await choose(tester, 'Sort', 'Heaviest first');
-    await choose(tester, 'Group', 'By weight');
+    await choose(tester, 'Sort', 'Heaviest First');
+    await choose(tester, 'Group', 'By Weight');
 
     await open(
       tester,
       const ExerciseProgressScreen(exerciseId: 'bench', name: 'Bench'),
     );
-    expect(await checked(tester, 'Sort', 'Heaviest first'), isTrue);
-    expect(await checked(tester, 'Group', 'By weight'), isTrue);
+    expect(await checked(tester, 'Sort', 'Heaviest First'), isTrue);
+    expect(await checked(tester, 'Group', 'By Weight'), isTrue);
   });
 
   testWidgets('a saved name that no longer exists falls back to the default', (
@@ -173,6 +173,6 @@ void main() {
   ) async {
     await locator<HiveDBProvider>().gymMetaBox.put('gym_history_sort', 'gone');
     await open(tester, const HistoryScreen());
-    expect(await checked(tester, 'Sort', 'Newest first'), isTrue);
+    expect(await checked(tester, 'Sort', 'Newest First'), isTrue);
   });
 }

@@ -93,13 +93,13 @@ class RestDayTile extends StatelessWidget {
               color: mutedColor(context),
             ),
             const SizedBox(width: Dimens.spacing12),
-            Expanded(child: Text('Rest day', style: text.titleSmall)),
+            Expanded(child: Text('Rest Day', style: text.titleSmall)),
             Text(
               dateText(DateTime.parse(dayKey)),
               style: text.bodySmall?.copyWith(color: mutedColor(context)),
             ),
             IconButton(
-              tooltip: 'Remove rest day',
+              tooltip: 'Remove Rest Day',
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close_rounded, size: 18),
               onPressed: () => context.read<GymCubit>().setRestDay(

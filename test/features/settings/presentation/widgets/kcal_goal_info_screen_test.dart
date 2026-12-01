@@ -103,11 +103,11 @@ void main() {
     testWidgets('shows the hand-computed input values', (tester) async {
       await _pump(tester, maleBreakdown());
 
-      expect(find.text('30 years'), findsOneWidget);
+      expect(find.text('30 Years'), findsOneWidget);
       expect(find.text('180 cm'), findsOneWidget);
       expect(find.text('80.0 kg'), findsOneWidget);
       expect(find.text('Active'), findsWidgets);
-      expect(find.text('Lose weight'), findsOneWidget);
+      expect(find.text('Lose Weight'), findsOneWidget);
     });
 
     testWidgets('shows PAL and PA values from the IOM tables', (tester) async {

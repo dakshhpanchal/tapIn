@@ -115,5 +115,7 @@ class HomeLoadedState extends HomeState {
     waterIntakes,
     trackWater,
     showActivityTracking,
+    // Every load is shown: the entries compare by less than is drawn.
+    identityHashCode(this),
   ];
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:opennutritracker/core/utils/food_backend.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
@@ -7,6 +9,7 @@ import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
 import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -66,6 +69,16 @@ class _AddMealScreenState extends State<AddMealScreen> {
     _foodBloc = locator<FoodBloc>();
     _recentMealBloc = locator<RecentMealBloc>();
     _favouriteMealBloc = locator<FavouriteMealBloc>();
+    if (locator.isRegistered<CustomMealDataSource>()) {
+      _foodChanges = locator<CustomMealDataSource>().watch().listen(
+        (_) => _reload(),
+      );
+    }
+    if (locator.isRegistered<RecipeDataSource>()) {
+      _recipeChanges = locator<RecipeDataSource>().watch().listen(
+        (_) => _reload(),
+      );
+    }
     super.initState();
   }
 
@@ -78,8 +91,22 @@ class _AddMealScreenState extends State<AddMealScreen> {
     super.didChangeDependencies();
   }
 
+  StreamSubscription<void>? _foodChanges;
+  StreamSubscription<void>? _recipeChanges;
+
+  /// A food was saved or deleted on another screen: show it as it is now.
+  void _reload() {
+    final query = _searchStringListener.value;
+    _recentMealBloc.add(LoadRecentMealEvent(searchString: query));
+    if (query.trim().isEmpty) return;
+    _productsBloc.add(LoadProductsEvent(searchString: query));
+    _foodBloc.add(LoadFoodEvent(searchString: query));
+  }
+
   @override
   void dispose() {
+    unawaited(_foodChanges?.cancel());
+    unawaited(_recipeChanges?.cancel());
     _searchStringListener.dispose();
     _favouriteMealBloc.close();
     super.dispose();

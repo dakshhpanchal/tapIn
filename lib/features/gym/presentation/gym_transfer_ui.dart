@@ -38,7 +38,7 @@ Future<void> importWorkouts(BuildContext context) async {
   final go = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Import workouts'),
+      title: const Text('Import Workouts'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -84,7 +84,7 @@ Future<void> importWorkouts(BuildContext context) async {
               );
             }
           },
-          child: const Text('Copy format'),
+          child: const Text('Copy Format'),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -92,7 +92,7 @@ Future<void> importWorkouts(BuildContext context) async {
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Choose file'),
+          child: const Text('Choose File'),
         ),
       ],
     ),

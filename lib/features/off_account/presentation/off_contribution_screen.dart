@@ -276,7 +276,7 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
             const SizedBox(height: Dimens.spacing16),
             Text('Barcode ${widget.initial.barcode}'),
             const SizedBox(height: Dimens.spacing12),
-            _field('name', 'Product name', number: false, required: true),
+            _field('name', 'Product Name', number: false, required: true),
             _field('brands', 'Brand', number: false),
             _field('quantity', 'Package size (e.g. 500 g)', number: false),
             _field('serving', 'Serving size (e.g. 30 g)', number: false),
@@ -309,7 +309,7 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.cloud_upload_rounded),
-              label: const Text('Review and send'),
+              label: const Text('Review and Send'),
             ),
           ],
         ),

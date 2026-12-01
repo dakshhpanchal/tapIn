@@ -28,10 +28,31 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 /// data in them; only the Dart class name was generalised when FDC
 /// caching was added.
 class RemoteSearchCacheDataSource {
-  final Box<MealDBO> _cacheBox;
-  final Box<int> _timestampsBox;
+  Box<MealDBO>? _cache;
+  Box<int>? _timestamps;
+  final Future<(Box<MealDBO>, Box<int>)> Function()? _open;
 
-  RemoteSearchCacheDataSource(this._cacheBox, this._timestampsBox);
+  Box<MealDBO> get _cacheBox => _cache!;
+  Box<int> get _timestampsBox => _timestamps!;
+
+  RemoteSearchCacheDataSource(Box<MealDBO> cache, Box<int> timestamps)
+    : _cache = cache,
+      _timestamps = timestamps,
+      _open = null;
+
+  /// Opened when first used. Until it is, the synchronous readers find it
+  /// empty, and everything else waits for it.
+  RemoteSearchCacheDataSource.opening(
+    Future<(Box<MealDBO>, Box<int>)> Function() open,
+  ) : _open = open;
+
+  Future<void> ready() async {
+    final open = _open;
+    if (_timestamps != null || open == null) return;
+    final (cache, timestamps) = await open();
+    _cache = cache;
+    _timestamps = timestamps;
+  }
 
   /// Key in the timestamps box under which the language of the cached
   /// names is recorded. A product arrives with one already-localized name
@@ -63,6 +84,9 @@ class RemoteSearchCacheDataSource {
 
   /// Drops a cache written in another language and stamps the current one.
   Future<void> _ensureLanguage() async {
+    // No wait where it is open: [_languageReset], set by the caller of this,
+    // must not be there yet when it is looked at, or it would await itself.
+    if (_timestamps == null) await ready();
     if (_languageReset != null) await _languageReset;
     final current = _currentLanguage;
     if (_timestampsBox.get(_languageStampKey) == current) return;
@@ -80,6 +104,11 @@ class RemoteSearchCacheDataSource {
   /// For the synchronous readers: a foreign-language cache is reported as
   /// empty and cleared in the background, so a stale name is never served.
   bool _readable() {
+    if (_timestamps == null) {
+      // Failing to open, it stays empty.
+      ready().ignore();
+      return false;
+    }
     if (_inCurrentLanguage) return true;
     _languageReset ??= _ensureLanguage().whenComplete(
       () => _languageReset = null,
@@ -263,16 +292,18 @@ class RemoteSearchCacheDataSource {
   /// that was already in the cache, signalling continued interest.
   Future<void> touch(String code) async {
     if (code.isEmpty) return;
+    await ready();
     await _timestampsBox.put(code, DateTime.now().millisecondsSinceEpoch);
   }
 
-  int get count => _cacheBox.length;
+  int get count => _cache?.length ?? 0;
 
   /// On-disk size of the cache box plus the timestamps sidecar in bytes.
   /// Returns 0 when the box files haven't been flushed yet or the path
   /// can't be statted (e.g. in tests on an in-memory Hive). Used by
   /// Settings to show how much space the cache is occupying.
   Future<int> getStorageSizeBytes() async {
+    await ready();
     var total = 0;
     for (final path in [_cacheBox.path, _timestampsBox.path]) {
       if (path == null) continue;
@@ -290,6 +321,7 @@ class RemoteSearchCacheDataSource {
   ///
   /// Returns the number of entries removed. Call once at app startup.
   Future<int> pruneStale(Duration maxAge) async {
+    await ready();
     final cutoff = DateTime.now().subtract(maxAge).millisecondsSinceEpoch;
     final keysToDelete = <dynamic>[];
     final timestampKeysToDelete = <String>[];
@@ -318,6 +350,7 @@ class RemoteSearchCacheDataSource {
   }
 
   Future<void> clear() async {
+    await ready();
     await _cacheBox.clear();
     await _timestampsBox.clear();
   }

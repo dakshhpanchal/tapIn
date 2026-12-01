@@ -30,6 +30,7 @@ next to its CSV counterpart will not find one.
 | `custom_activity_templates.json` | Saved custom activities — name and typical kcal.         |
 | `goal_settings.json`             | The profile's goal settings. See [below](#goal_settingsjson). |
 | `user_favourites.json`           | The starred foods and meals, each with a meal snapshot. See [below](#user_favouritesjson). |
+| `user_habits.json`               | tapIn: the habits with everything logged for them. Optional. See [below](#user_habitsjson). |
 | `tracked_day_boundary.json`      | The day boundary the tracked days are keyed by. See [below](#tracked_day_boundaryjson--tracked_day_boundarycsv). |
 
 **CSV bundle**
@@ -348,6 +349,18 @@ importing the same zip twice leaves one entry per food; favourites the zip
 does not carry stay on the list. Where the file lists one food more than once
 (only a hand-edited file can), the last entry wins. Like every other file, it
 is parsed in full before anything on the device changes.
+
+### `user_habits.json`
+
+tapIn only, and optional: a bundle without it leaves the habits alone.
+`{"version": 1, "prefs": {...}, "habits": [...]}`. Each habit has its `id`,
+`name`, `question`, `description`, `color` (0 to 19), `type` (`yesNo` or
+`numerical`), frequency (`num` times in `den` days), `targetType`, `target`,
+`unit`, `position`, `archived`, an optional `reminder` (`h`, `m` and `d`, the
+weekdays as bits from Saturday) and `entries`: epoch day to a value, or to
+`[value, notes]`. A value is 0 for no, 2 for yes, 3 for skipped and -1 for a
+day with only a note; a numerical habit holds thousandths instead. On import a
+habit with a known `id` is replaced, its other days kept; none is removed.
 
 ## CSV schema
 

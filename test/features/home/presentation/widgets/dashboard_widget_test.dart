@@ -155,8 +155,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('2651'), findsWidgets); // logged, whole number
-      expect(find.textContaining('too much'), findsNothing);
-      expect(find.text('kcal left'), findsOneWidget);
+      expect(find.textContaining('Too Much'), findsNothing);
+      expect(find.text('kcal Left'), findsOneWidget);
       expect(find.text('455/430 g'), findsNothing);
       expect(find.text('453/430 g'), findsOneWidget);
       expect(find.text('55/53 g'), findsOneWidget); // 54.6 rounds up, not down
@@ -181,7 +181,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('kcal too much'), findsOneWidget);
+    expect(find.text('kcal Too Much'), findsOneWidget);
     expect(find.text('1'), findsWidgets);
   });
 }

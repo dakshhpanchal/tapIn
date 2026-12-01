@@ -112,7 +112,7 @@ class WorkoutLiveUpdate {
         'doneSets': summary.doneSets,
         'totalSets': summary.totalSets,
         'segments': summary.segments,
-        'channelName': 'Workout in progress',
+        'channelName': 'Workout in Progress',
         'channelDescription':
             'Shows your running workout and its timer while you train.',
       });

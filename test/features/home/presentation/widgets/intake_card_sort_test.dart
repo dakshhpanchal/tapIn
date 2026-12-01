@@ -77,9 +77,9 @@ Widget wrap(
 
 void main() {
   for (final (sort, label) in [
-    (DiarySortType.protein, '7.5 g protein'),
-    (DiarySortType.carbs, '30.0 g carbs'),
-    (DiarySortType.fat, '15.0 g fat'),
+    (DiarySortType.protein, '7.5 g Protein'),
+    (DiarySortType.carbs, '30.0 g Carbs'),
+    (DiarySortType.fat, '15.0 g Fat'),
   ]) {
     testWidgets('shows portion-scaled $sort with secondary energy', (
       tester,
@@ -100,26 +100,26 @@ void main() {
       await tester.pumpWidget(wrap(sort));
       await tester.pump();
       expect(find.text('300 kcal'), findsOneWidget);
-      expect(find.textContaining('g protein'), findsNothing);
-      expect(find.textContaining('g carbs'), findsNothing);
-      expect(find.textContaining('g fat'), findsNothing);
+      expect(find.textContaining('g Protein'), findsNothing);
+      expect(find.textContaining('g Carbs'), findsNothing);
+      expect(find.textContaining('g Fat'), findsNothing);
     });
   }
   testWidgets('updates macro when sort changes and keeps kJ', (tester) async {
     await tester.pumpWidget(wrap(DiarySortType.protein, kj: true));
     await tester.pump();
-    expect(find.text('7.5 g protein'), findsOneWidget);
+    expect(find.text('7.5 g Protein'), findsOneWidget);
     expect(find.text('1255 kJ'), findsOneWidget);
     await tester.pumpWidget(wrap(DiarySortType.fat, kj: true));
     await tester.pump();
-    expect(find.text('7.5 g protein'), findsNothing);
-    expect(find.text('15.0 g fat'), findsOneWidget);
+    expect(find.text('7.5 g Protein'), findsNothing);
+    expect(find.text('15.0 g Fat'), findsOneWidget);
     expect(find.text('1255 kJ'), findsOneWidget);
   });
   testWidgets('missing macros match the zero used for sorting', (tester) async {
     await tester.pumpWidget(wrap(DiarySortType.protein, missing: true));
     await tester.pump();
-    expect(find.text('0.0 g protein'), findsOneWidget);
+    expect(find.text('0.0 g Protein'), findsOneWidget);
   });
   testWidgets('German labels fit a narrow row at large text scale', (
     tester,
