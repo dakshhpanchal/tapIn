@@ -254,6 +254,9 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
             itemBuilder: (context, index) => _PickableMealCard(
               meal: state.recentMeals[index],
               onTap: widget.onMealSelected,
+              onRemoveFromRecents: () => _recentMealBloc.add(
+                RemoveRecentMealEvent(state.recentMeals[index]),
+              ),
             ),
           );
         }
@@ -297,7 +300,14 @@ class _PickableMealCard extends StatelessWidget {
   final MealEntity meal;
   final void Function(MealEntity meal) onTap;
 
-  const _PickableMealCard({required this.meal, required this.onTap});
+  /// Set on the Recently tab: adds a menu that takes the food off it.
+  final VoidCallback? onRemoveFromRecents;
+
+  const _PickableMealCard({
+    required this.meal,
+    required this.onTap,
+    this.onRemoveFromRecents,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +372,26 @@ class _PickableMealCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Dimens.spacing8),
+                if (onRemoveFromRecents != null)
+                  Semantics(
+                    identifier: 'ingredient-recent-menu',
+                    child: PopupMenuButton<String>(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).showMenuTooltip,
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: palette.textMuted,
+                      ),
+                      onSelected: (_) => onRemoveFromRecents!(),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(S.of(context).recentRemoveLabel),
+                        ),
+                      ],
+                    ),
+                  ),
                 Icon(Icons.add_circle_outline_rounded, color: accent, size: 24),
               ],
             ),

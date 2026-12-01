@@ -98,7 +98,7 @@ It installs next to OpenNutriTracker under its own app id, `com.tapin.app`, and 
 
 | | | |
 | :--: | :-- | :-- |
-| 🍎 | **Food logging** | Search Open Food Facts and the food databases built into the app, scan a barcode, or quick-add calories. Search shows your own foods first, then everything else. A quick add reads as "1 serving", and any food can be taken off Recents from its menu without touching your diary. |
+| 🍎 | **Food logging** | Search Open Food Facts and the food databases built into the app, scan a barcode, or quick-add calories. Search puts the word you typed and the foods you eat most first, forgives small typos, and prefers your country's databases and Open Food Facts. A quick add reads as "1 serving", and any food can be taken off Recents from its menu without touching your diary. |
 | 🌍 | **Foods by region** | Fruit, vegetables and dishes differ from place to place, so the app carries food databases for several countries and searches yours first: the Indian Food Composition Tables and INDB for India, CoFID for the UK, the Canadian Nutrient File, AFCD for Australia, and USDA everywhere. They work offline. See [Food databases by region](#food-databases-by-region). |
 | 🍽️ | **My foods** | Custom foods and recipes live together under one list. A recipe is a food made of ingredients, and a "New food" toggle covers both. Every food can have a photo, and a scanned product you edit is kept as your own version. Deleting a food or recipe never touches your diary. For a logged recipe you can change the ingredients of that one entry. |
 | 📓 | **Diary** | Breakfast, lunch, dinner and snacks on a calendar. Entries show the amount the way you logged it, such as "1.5 servings", not only grams. |

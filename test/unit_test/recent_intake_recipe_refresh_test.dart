@@ -107,13 +107,13 @@ void main() {
     expect(logged.meal.nutriments.energyKcal100, 90);
   });
 
-  test('a deleted recipe still offers its last snapshot', () async {
+  test('a deleted recipe is not offered, and its entry stays in the diary', () async {
     await recipeRepo.saveRecipe(soup());
     await log('lunch', soup().toMealEntity());
     await recipeRepo.deleteRecipe('soup-1');
 
-    final recent = await usecase.getRecentIntake();
-    expect(recent.single.meal.name, 'Soup');
+    expect(await usecase.getRecentIntake(), isEmpty);
+    expect((await intakeRepo.getIntakeById('lunch'))!.meal.name, 'Soup');
   });
 
   test('foods that are not recipes pass through unchanged', () async {

@@ -304,6 +304,18 @@ void main() {
     expect(r.where((m) => m.code == _brownBread.code), hasLength(1));
   });
 
+  test('a recipe that was deleted is not offered, however often eaten', () async {
+    final gone = _m(
+      'Garlic Bread',
+      code: 'gone',
+      source: MealSourceEntity.recipe,
+    );
+    await log(gone, 0, times: 10);
+    final r = await all('bread');
+    expect(r.map((m) => m.code), isNot(contains('gone')));
+    expect(intakes.values.where((i) => i.meal.code == 'gone'), hasLength(10));
+  });
+
   test('works offline', () async {
     shelf.offline = true;
     expect(await top('bread'), 'Brown Bread');

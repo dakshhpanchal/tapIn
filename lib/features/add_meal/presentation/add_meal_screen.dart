@@ -199,16 +199,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
     );
   }
 
-  /// A logged database product can be taken off too: it then ranks like any
-  /// other result instead of among the user's foods.
+  /// Anything logged can be taken off. One that is only in the diary then
+  /// leaves the results; any other ranks as if it had not been logged.
   VoidCallback? _removeActionFor(MealEntity meal, SearchContext search) {
     final key = HiddenRecents.keyOf(meal);
-    final loggedProduct =
-        (meal.source == MealSourceEntity.off ||
-            meal.source == MealSourceEntity.fdc) &&
-        search.habit.containsKey(key) &&
-        !_removed.contains(key);
-    return loggedProduct || _isOnlyLogged(meal)
+    final logged = search.habit.containsKey(key) && !_removed.contains(key);
+    return logged || _isOnlyLogged(meal)
         ? () => _removeFromRecents(meal)
         : null;
   }

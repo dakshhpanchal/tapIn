@@ -396,6 +396,12 @@ class SearchProductsUseCase {
       final own = {
         for (final m in [...customs, ...recipes]) FoodUsage.keyOf(m): m,
       };
+      // A recipe that was deleted is in the diary, but not a food to log.
+      used.removeWhere(
+        (key, food) =>
+            food.meal.source == MealSourceEntity.recipe &&
+            !own.containsKey(key),
+      );
       final opened = <String>{
         for (final dbo in _cachedOffMealDataSource.getAll())
           if ((dbo.detailed ?? false) &&

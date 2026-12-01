@@ -128,8 +128,8 @@ class GetIntakeUsecase {
   /// Recents are built from the meal snapshot each intake stored, which is
   /// right for the diary and wrong for re-logging: after a recipe is edited,
   /// its old name, nutrition and servings kept being offered (#1276). A
-  /// recipe that still exists is offered as it is now; a deleted one keeps
-  /// its last snapshot, and the intakes themselves are never rewritten.
+  /// recipe that still exists is offered as it is now, and a deleted one is
+  /// not offered at all. The intakes themselves are never touched.
   Future<List<IntakeEntity>> getRecentIntake() async {
     final all = await _intakeRepository.getRecentIntake();
     final hidden = _hiddenRecents;
@@ -139,7 +139,13 @@ class GetIntakeUsecase {
             for (final intake in all)
               if (!hidden.isHidden(intake.meal, intake.dateTime)) intake,
           ];
-    return recent.map((intake) {
+    final offered = recent.where(
+      (intake) =>
+          intake.meal.source != MealSourceEntity.recipe ||
+          intake.meal.code == null ||
+          _recipeRepository.getRecipeById(intake.meal.code!) != null,
+    );
+    return offered.map((intake) {
       final meal = intake.meal;
       if (meal.source != MealSourceEntity.recipe || meal.code == null) {
         return intake;
