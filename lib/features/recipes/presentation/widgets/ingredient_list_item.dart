@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
@@ -20,7 +22,6 @@ class IngredientListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
-    final accent = Theme.of(context).colorScheme.primary;
     final textTheme = Theme.of(context).textTheme;
 
     final meal = ingredient.snapshotMeal;
@@ -40,14 +41,15 @@ class IngredientListItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing8, vertical: Dimens.spacing12),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: Dimens.borderRadiusS,
+              ClipRRect(
+                borderRadius: Dimens.borderRadiusS,
+                child: MealPhoto(
+                  localImagePath: meal.localImagePath,
+                  imageUrl: meal.thumbnailImageUrl,
+                  width: 40,
+                  height: 40,
+                  fallback: FoodIcon(meal: meal, size: 40),
                 ),
-                child: Icon(Icons.eco_rounded, color: accent, size: 22),
               ),
               const SizedBox(width: Dimens.spacing12),
               Expanded(

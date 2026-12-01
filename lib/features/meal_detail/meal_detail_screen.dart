@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +24,6 @@ import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_detail_macro_nutrients.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_detail_nutriments_table.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_info_button.dart';
-import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_placeholder.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_title_expanded.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/off_disclaimer.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -417,7 +417,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       height: 250,
                       localImagePath: meal.localImagePath,
                       imageUrl: meal.mainImageUrl,
-                      fallback: const MealPlaceholder(),
+                      fallback: FoodIcon(meal: meal, size: 250),
                     ),
                   ),
                   onTap: () {

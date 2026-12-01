@@ -1,6 +1,7 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
@@ -103,7 +104,7 @@ class IntakeCard extends StatelessWidget {
             padding: const EdgeInsets.all(Dimens.spacing12),
             child: Row(
               children: [
-                _Thumbnail(intake: intake, palette: palette),
+                _Thumbnail(intake: intake),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
                   child: Column(
@@ -193,16 +194,15 @@ class IntakeCard extends StatelessWidget {
 /// fallback chip with a food icon — clipped to a rounded square.
 class _Thumbnail extends StatelessWidget {
   final IntakeEntity intake;
-  final AppPalette palette;
 
-  const _Thumbnail({required this.intake, required this.palette});
+  const _Thumbnail({required this.intake});
 
   @override
   Widget build(BuildContext context) {
     final content = MealPhoto(
       localImagePath: intake.meal.localImagePath,
       imageUrl: intake.meal.mainImageUrl,
-      fallback: _fallback(),
+      fallback: FoodIcon(meal: intake.meal),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(Dimens.radiusS),
@@ -213,9 +213,4 @@ class _Thumbnail extends StatelessWidget {
       ),
     );
   }
-
-  Widget _fallback() => Container(
-        color: palette.surfaceMuted,
-        child: Icon(Icons.restaurant_rounded, color: palette.textMuted, size: 24),
-      );
 }

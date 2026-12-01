@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -46,16 +47,6 @@ class MealLeadingThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final fallback = Container(
-      width: _size,
-      height: _size,
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.14),
-        borderRadius: Dimens.borderRadiusS,
-      ),
-      child: Icon(Icons.restaurant_rounded, color: accent, size: 24),
-    );
     return ClipRRect(
       borderRadius: Dimens.borderRadiusS,
       child: MealPhoto(
@@ -63,7 +54,7 @@ class MealLeadingThumbnail extends StatelessWidget {
         imageUrl: meal.thumbnailImageUrl,
         width: _size,
         height: _size,
-        fallback: fallback,
+        fallback: FoodIcon(meal: meal, size: _size),
       ),
     );
   }

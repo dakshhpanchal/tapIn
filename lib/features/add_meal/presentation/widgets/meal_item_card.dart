@@ -1,5 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -13,7 +14,6 @@ import 'package:opennutritracker/features/add_meal/data/dto/sp/sp_const.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/favourite_toggle_button.dart';
-import 'package:opennutritracker/features/add_meal/util/food_emoji_resolver.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -44,13 +44,6 @@ class MealItemCard extends StatelessWidget {
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final accent = Theme.of(context).colorScheme.primary;
     final isRecipe = mealEntity.source == MealSourceEntity.recipe;
-    // Colored emoji is reserved for FDC base-food items where the head
-    // noun reliably identifies the food ("Milk, fluid, nonfat..." → milk).
-    // OFF products are branded, so a head-noun match would often be
-    // misleading; they keep the outline icon as a placeholder.
-    final emoji = (mealEntity.thumbnailImageUrl == null && mealEntity.source == MealSourceEntity.fdc)
-        ? resolveFoodEmoji(mealEntity.name)
-        : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),
       child: AppCard(
@@ -58,7 +51,7 @@ class MealItemCard extends StatelessWidget {
         padding: const EdgeInsets.all(Dimens.spacing12),
         child: Row(
           children: [
-            _buildThumbnail(context, palette, accent, isRecipe, emoji),
+            _buildThumbnail(),
             const SizedBox(width: Dimens.spacing16),
             Expanded(
               child: Column(
@@ -139,32 +132,8 @@ class MealItemCard extends StatelessWidget {
     );
   }
 
-  Widget _buildThumbnail(
-    BuildContext context,
-    AppPalette palette,
-    Color accent,
-    bool isRecipe,
-    String? emoji,
-  ) {
+  Widget _buildThumbnail() {
     final radius = BorderRadius.circular(Dimens.radiusM);
-    final fallback = Container(
-      width: Dimens.mealThumb,
-      height: Dimens.mealThumb,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        color: isRecipe ? accent.withValues(alpha: 0.16) : palette.surfaceMuted,
-      ),
-      child: emoji != null
-          ? ExcludeSemantics(
-              child: Text(emoji, style: const TextStyle(fontSize: 30)),
-            )
-          : Icon(
-              isRecipe ? Icons.menu_book_rounded : Icons.restaurant_rounded,
-              size: 26,
-              color: isRecipe ? accent : palette.textMuted,
-            ),
-    );
     return ClipRRect(
       borderRadius: radius,
       child: MealPhoto(
@@ -172,7 +141,7 @@ class MealItemCard extends StatelessWidget {
         imageUrl: mealEntity.thumbnailImageUrl,
         width: Dimens.mealThumb,
         height: Dimens.mealThumb,
-        fallback: fallback,
+        fallback: FoodIcon(meal: mealEntity, size: Dimens.mealThumb),
       ),
     );
   }

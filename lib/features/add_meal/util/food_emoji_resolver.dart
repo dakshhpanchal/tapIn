@@ -6,7 +6,7 @@
 /// Lookup is name-only — no category fallback. USDA descriptions follow
 /// `Head noun, qualifier, qualifier, …`, so the first token is the
 /// real identity of the food ("Milk, fluid, nonfat..." → "milk").
-/// The only caller applies this to FDC base-food items; OFF products are
+/// `foodEmojiOf` decides which foods it applies to; OFF products are
 /// branded, so they keep their placeholder icon rather than risk a
 /// misleading head-noun match.
 ///
