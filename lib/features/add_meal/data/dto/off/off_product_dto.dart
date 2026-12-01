@@ -6,7 +6,18 @@ import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_nutr
 
 part 'off_product_dto.g.dart';
 
-String? _brandsFromJson(dynamic value) {
+String? _brandsFromJson(dynamic value) =>
+    _withoutLanguage(_brandsText(value));
+
+/// Search-a-licious writes some brands as tags: "xx:Amul" is Amul.
+String? _withoutLanguage(String? brands) => brands
+    ?.split(',')
+    .map((b) => b.trim().replaceFirst(RegExp(r'^[a-z]{2}:'), ''))
+    .where((b) => b.isNotEmpty)
+    .toSet()
+    .join(', ');
+
+String? _brandsText(dynamic value) {
   if (value == null) return null;
   if (value is List) {
     final parts = value
@@ -71,7 +82,27 @@ class OFFProductDTO {
   // Open Food Facts country tags (e.g. `en:united-kingdom`). Used to softly
   // boost products sold in the user's country up the search ranking. Only
   // present on Search-a-licious results.
+  @JsonKey(readValue: _tags)
   final List<String>? countries_tags;
+
+  // What the product is filed under (`en:milks`, `en:Full cream milk`).
+  @JsonKey(readValue: _tags)
+  final List<String>? categories_tags;
+
+  // How far the product's page has been filled in.
+  final List<String>? states_tags;
+
+  /// Its page has no nutrition yet, so there is none to look up.
+  bool get saysNoNutrition =>
+      states_tags?.contains('en:nutrition-facts-to-be-completed') ?? false;
+
+  // Search-a-licious calls these `countries` and `categories`; the main site
+  // uses those names for plain text and keeps the list under `_tags`.
+  static Object? _tags(Map json, String key) {
+    final plain = json[key.replaceFirst('_tags', '')];
+    final value = json[key] ?? (plain is List ? plain : null);
+    return value is List ? value.whereType<String>().toList() : null;
+  }
 
   final OFFProductNutrimentsDTO? nutriments;
 
@@ -122,6 +153,39 @@ class OFFProductDTO {
     return localeName;
   }
 
+  /// This search hit with what the index left out taken from [details].
+  OFFProductDTO filledFrom(OFFProductDTO details) => OFFProductDTO(
+    code: code,
+    product_name: product_name,
+    product_name_en: product_name_en,
+    product_name_fr: product_name_fr,
+    product_name_de: product_name_de,
+    product_name_cs: product_name_cs,
+    product_name_it: product_name_it,
+    product_name_sk: product_name_sk,
+    product_name_tr: product_name_tr,
+    product_name_uk: product_name_uk,
+    product_name_hu: product_name_hu,
+    product_name_es: product_name_es,
+    brands: brands,
+    image_front_thumb_url: image_front_thumb_url,
+    image_front_url: image_front_url,
+    image_ingredients_url: image_ingredients_url,
+    image_nutrition_url: image_nutrition_url,
+    image_url: image_url,
+    url: url,
+    quantity: quantity,
+    product_quantity: product_quantity,
+    serving_quantity: serving_quantity,
+    serving_size: serving_size,
+    serving_quantity_unit: serving_quantity_unit,
+    nutriments: nutriments ?? details.nutriments,
+    popularity_key: popularity_key,
+    countries_tags: countries_tags ?? details.countries_tags,
+    categories_tags: categories_tags ?? details.categories_tags,
+    states_tags: states_tags,
+  );
+
   OFFProductDTO({
     required this.code,
     required this.product_name,
@@ -150,6 +214,8 @@ class OFFProductDTO {
     required this.nutriments,
     this.popularity_key,
     this.countries_tags,
+    this.categories_tags,
+    this.states_tags,
   });
 
   factory OFFProductDTO.fromJson(Map<String, dynamic> json) =>

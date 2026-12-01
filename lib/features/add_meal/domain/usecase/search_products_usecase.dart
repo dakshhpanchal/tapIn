@@ -13,6 +13,7 @@ import 'package:opennutritracker/features/add_meal/data/local_food/local_food_so
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/search/food_usage.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_words.dart';
 import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 
 /// Output of a product/food search. [meals] is the deduplicated list shown
@@ -227,14 +228,15 @@ class SearchProductsUseCase {
   }
 
   Future<void> _cacheRemoteResults(List<MealEntity> remote) async {
-    if (remote.isEmpty) return;
+    final complete = remote.where((meal) => !isNotLookedUp(meal)).toList();
+    if (complete.isEmpty) return;
     // cacheFromSearch (vs cacheAll) preserves timestamps for entries
     // already in the cache. Important so that an item the user logged
     // earlier (its timestamp got bumped via the intent path) keeps that
     // newer timestamp even when a subsequent search re-includes it,
     // letting it remain at the top of the cache-sorted list.
     await _cachedOffMealDataSource
-        .cacheFromSearch(remote.map(MealDBO.fromMealEntity));
+        .cacheFromSearch(complete.map(MealDBO.fromMealEntity));
   }
 
   /// Run a remote search and fall back to an empty list when the source

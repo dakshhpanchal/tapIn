@@ -38,7 +38,15 @@ OFFProductDTO _$OFFProductDTOFromJson(Map<String, dynamic> json) =>
               json['nutriments'] as Map<String, dynamic>,
             ),
       popularity_key: json['popularity_key'] as num?,
-      countries_tags: (json['countries_tags'] as List<dynamic>?)
+      countries_tags:
+          (OFFProductDTO._tags(json, 'countries_tags') as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList(),
+      categories_tags:
+          (OFFProductDTO._tags(json, 'categories_tags') as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList(),
+      states_tags: (json['states_tags'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
     );
@@ -71,5 +79,7 @@ Map<String, dynamic> _$OFFProductDTOToJson(OFFProductDTO instance) =>
       'serving_quantity_unit': instance.serving_quantity_unit,
       'popularity_key': instance.popularity_key,
       'countries_tags': instance.countries_tags,
+      'categories_tags': instance.categories_tags,
+      'states_tags': instance.states_tags,
       'nutriments': instance.nutriments,
     };

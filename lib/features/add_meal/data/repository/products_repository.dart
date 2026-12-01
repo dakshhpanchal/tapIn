@@ -1,8 +1,13 @@
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/utils/off_country.dart';
 import 'package:opennutritracker/features/add_meal/data/data_sources/off_data_source.dart';
+import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_dto.dart';
+import 'package:opennutritracker/features/add_meal/data/local_food/food_region.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_words.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 import 'package:opennutritracker/features/add_meal/data/data_sources/sp_food_data_source.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_portion_entity.dart';
@@ -31,12 +36,41 @@ class ProductsRepository {
   final OFFDataSource _offDataSource;
   final SpFoodDataSource _spBackendDataSource;
 
-  ProductsRepository(this._offDataSource, this._spBackendDataSource);
+  /// The user's country, as an ISO code.
+  final String? Function() _region;
+
+  ProductsRepository(
+    this._offDataSource,
+    this._spBackendDataSource, {
+    String? Function()? region,
+  }) : _region = region ?? FoodRegion.current;
 
   Future<List<MealEntity>> getOFFProductsByString(String searchString) async {
-    final offWordResponse = await _offDataSource.fetchSearchWordResults(
-      searchString,
-    );
+    final (worldwide, here) = await (
+      _offDataSource.fetchSearchWordResults(searchString),
+      _offDataSource.fetchExpression(countryQuery(searchString, _countryTag)),
+    ).wait;
+    final local = {for (final p in here) p.code};
+    var products = [
+      ...here,
+      for (final p in worldwide.products)
+        if (!local.contains(p.code)) p,
+    ];
+    Future<void> widen(String? expression) async {
+      final codes = {for (final p in products) p.code};
+      products = [
+        ...products,
+        for (final p in await _offDataSource.fetchExpression(expression))
+          if (codes.add(p.code)) p,
+      ];
+    }
+
+    // What a product is need not be in its name: Amul Gold is filed under
+    // "Full cream milk". And when hardly any has every word, those with most
+    // of them are better than nothing.
+    if (products.length < _someResults) await widen(labelQuery(searchString));
+    if (products.length < _fewResults) await widen(relaxedQuery(searchString));
+    products = await _fillIn(products, searchString);
 
     // The API returns hits in relevance order. Keep that as the relevance
     // signal, drop items without nutriments or that fail plausibility, then
@@ -46,21 +80,82 @@ class ProductsRepository {
     // The country boost follows the device on purpose, not the language
     // picked in the app: a German speaker in Austria wants Austrian
     // products ranked up. Food-name language is AppLocale's job (#1214).
-    final userCountryTag = OffCountry.fromLocale(Platform.localeName);
     final candidates = <_RankedOffProduct>[];
-    for (var i = 0; i < offWordResponse.products.length; i++) {
-      final dto = offWordResponse.products[i];
-      if (dto.nutriments == null) continue;
+    for (var i = 0; i < products.length; i++) {
+      final dto = products[i];
       final meal = MealEntity.fromOFFProduct(dto);
+      if (dto.nutriments == null) markNotLookedUp(meal);
+      setLabels(meal, dto.categories_tags);
       if (!_keepIfConsistent(meal)) continue;
-      final inUserCountry = userCountryTag != null &&
-          (dto.countries_tags?.contains(userCountryTag) ?? false);
+      final inUserCountry = _soldInUserCountry(dto);
+      if (inUserCountry) markSoldHere(meal);
       candidates.add(
         _RankedOffProduct(meal, dto.popularity_key ?? 0, i, inUserCountry),
       );
     }
 
     return _fuseRelevanceAndPopularity(candidates);
+  }
+
+  /// Below this many matches the labels are searched as well.
+  static const _someResults = 10;
+
+  /// Below this many matches a word may be missing.
+  static const _fewResults = 3;
+
+  /// How many of the best matches are looked up for their nutrition.
+  static const _detailsLimit = 50;
+
+  /// The region chosen in Settings, else the phone's: the language the app is
+  /// in says nothing about where its user shops.
+  String? get _countryTag =>
+      OffCountry.fromRegion(_region()) ??
+      OffCountry.fromLocale(Platform.localeName);
+
+  bool _soldInUserCountry(OFFProductDTO dto) =>
+      dto.countries_tags?.contains(_countryTag) ?? false;
+
+  MealEntity _labelled(OFFProductDTO dto) {
+    final meal = MealEntity.fromOFFProduct(dto);
+    setLabels(meal, dto.categories_tags);
+    if (_soldInUserCountry(dto)) markSoldHere(meal);
+    return meal;
+  }
+
+  /// Gives search hits the nutrition and countries the search index leaves
+  /// out, and drops the products that really have no nutrition. One that could
+  /// not be looked up is kept without if it is among the best: opening it
+  /// fetches the whole product, and it cannot be logged before that.
+  Future<List<OFFProductDTO>> _fillIn(
+    List<OFFProductDTO> found,
+    String query,
+  ) async {
+    final products = [
+      for (final p in found)
+        if (p.nutriments != null || !p.saysNoNutrition) p,
+    ];
+    const noHabits = SearchContext();
+    final lacking = [
+      for (final p in products)
+        if (p.code != null && p.nutriments == null)
+          (
+            code: p.code!,
+            score: scoreForSearch(_labelled(p), query, noHabits),
+          ),
+    ];
+    mergeSort(lacking, compare: (a, b) => b.score.compareTo(a.score));
+    final codes = [for (final p in lacking.take(_detailsLimit)) p.code];
+    final details = await _offDataSource.fetchDetails(codes);
+    final filled = <OFFProductDTO>[];
+    for (final p in products) {
+      final page = details[p.code];
+      final product = page == null ? p : p.filledFrom(page);
+      final known = p.nutriments != null || page != null;
+      final hasEnergy =
+          MealEntity.fromOFFProduct(product).nutriments.energyKcal100 != null;
+      if (known ? hasEnergy : codes.contains(p.code)) filled.add(product);
+    }
+    return filled;
   }
 
   /// Re-orders the relevance-ordered candidate pool by reciprocal-rank fusion

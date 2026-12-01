@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/utils/off_const.dart';
 import 'package:opennutritracker/core/utils/ont_http_client.dart';
 import 'package:opennutritracker/core/utils/retry_util.dart';
 import 'package:opennutritracker/core/utils/supported_language.dart';
+import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_dto.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_response_dto.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_word_response_dto.dart';
 import 'package:opennutritracker/features/scanner/data/off_unavailable_exception.dart';
@@ -93,6 +94,114 @@ class OFFDataSource {
       return Future.error(exception);
     }
   }
+
+  /// The products a search expression finds, for when the words alone find
+  /// few. Only Search-a-licious understands one, so nothing is asked while it
+  /// is down.
+  Future<List<OFFProductDTO>> fetchExpression(String? expression) async {
+    final skipUntil = _skipSalUntil;
+    if (expression == null ||
+        (skipUntil != null && _now().isBefore(skipUntil))) {
+      return const [];
+    }
+    try {
+      final result = await _fetchWordResults(
+        OFFConst.getOffWordSearchUrl(expression, langs: _searchLangs()),
+      );
+      return result.products;
+    } catch (error) {
+      log.warning('Widened Open Food Facts search failed: $error');
+      return const [];
+    }
+  }
+
+  /// The nutrition and countries of [codes], best match first, by code. Open
+  /// Food Facts' search index carries neither for most products, though their
+  /// pages do. A code missing from the answer could not be looked up.
+  ///
+  /// One request answers for all of them, but the main site turns that kind
+  /// away in patches. Its product pages hold up, so then the first few are
+  /// read one by one: few enough to stay well inside what it allows.
+  Future<Map<String, OFFProductDTO>> fetchDetails(List<String> codes) async {
+    final unknown = [
+      for (final c in codes)
+        if (!_details.containsKey(c)) c,
+    ];
+    if (unknown.isNotEmpty && !await _fetchDetailsTogether(unknown)) {
+      final few = unknown.take(_singleLookups).toList();
+      final deadline = _now().add(_detailsTimeout);
+      for (var i = 0; i < few.length; i += _atOnce) {
+        if (_now().isAfter(deadline)) break;
+        final answers = await Future.wait(
+          few.skip(i).take(_atOnce).map(_fetchDetail),
+        );
+        // Not one answer: the site is down, so the rest would fail as well.
+        if (!answers.contains(true)) break;
+      }
+    }
+    while (_details.length > _detailsMax) {
+      _details.remove(_details.keys.first);
+    }
+    return {for (final c in codes) c: ?_details[c]};
+  }
+
+  Future<bool> _fetchDetailsTogether(List<String> codes) async {
+    final skipUntil = _skipTogetherUntil;
+    if (skipUntil != null && _now().isBefore(skipUntil)) return false;
+    final body = await _getJson(OFFConst.getOffDetailsUri(codes));
+    final products = body?['products'];
+    if (products is! List) {
+      _skipTogetherUntil = _now().add(_salCooldown);
+      return false;
+    }
+    for (final p in products) {
+      _remember(p);
+    }
+    return true;
+  }
+
+  Future<bool> _fetchDetail(String code) async {
+    final body = await _getJson(OFFConst.getOffDetailUri(code));
+    if (body == null) return false;
+    _remember(body['product']);
+    return true;
+  }
+
+  void _remember(Object? json) {
+    if (json is! Map<String, dynamic>) return;
+    try {
+      final dto = OFFProductDTO.fromJson(json);
+      if (dto.code case final code?) _details[code] = dto;
+    } catch (error) {
+      log.warning('Unreadable Open Food Facts product: $error');
+    }
+  }
+
+  Future<Map<String, dynamic>?> _getJson(Uri uri) async {
+    try {
+      final client = ONTHttpClient(
+        await AppConst.getUserAgentString(),
+        _clientFactory(),
+      );
+      final response = await client.get(uri).timeout(_detailsTimeout);
+      if (response.statusCode == OFFConst.offHttpSuccessCode) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      log.warning('Open Food Facts details: HTTP ${response.statusCode}');
+    } catch (error) {
+      log.warning('Open Food Facts details failed: $error');
+    }
+    return null;
+  }
+
+  static const _detailsTimeout = Duration(seconds: 5);
+  static const _singleLookups = 10;
+  static const _atOnce = 5;
+  static const _detailsMax = 1000;
+
+  /// What was looked up this session.
+  final Map<String, OFFProductDTO> _details = {};
+  DateTime? _skipTogetherUntil;
 
   Future<OFFWordResponseDTO> _fetchWordResults(Uri searchUrl) async {
     final userAgentString = await AppConst.getUserAgentString();

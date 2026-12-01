@@ -1,4 +1,5 @@
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_words.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/util/meal_relevance_ranker.dart';
@@ -130,7 +131,15 @@ class ResolveParsedMealsUseCase {
     // mergeAndRankMeals still does the work only it does: dedup across
     // sources, near-duplicate collapsing, and keeping the user's own
     // content in a tier above remote results.
-    final merged = mergeAndRankMeals(results[0], results[1], query);
+    final merged = mergeAndRankMeals(
+      // Picked without being opened, so its nutrition has to be there already.
+      [
+        for (final meal in results[0])
+          if (!isNotLookedUp(meal)) meal,
+      ],
+      results[1],
+      query,
+    );
 
     // Then re-order within those tiers with the inflection-tolerant score.
     // The shared ranker scores `eggs` against `Egg` at exactly 0.0, and

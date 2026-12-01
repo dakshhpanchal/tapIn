@@ -86,6 +86,10 @@ class OFFConst {
   static const _offNutrimentsTag = "nutriments";
   static const _offPopularityKeyTag = "popularity_key";
   static const _offCountriesTagsTag = "countries_tags";
+  // The same under the names the search index has for them; the main site
+  // is asked for the `_tags` ones.
+  static const _salTags = ["countries", "categories", "states_tags"];
+  static const _offCategoriesTagsTag = "categories_tags";
 
   // Search-a-licious only indexes a thin projection of each product: the
   // serving_* and product_quantity fields are absent from its index, so they
@@ -106,6 +110,8 @@ class OFFConst {
     _offNutrimentsTag,
     _offPopularityKeyTag,
     _offCountriesTagsTag,
+    _offCategoriesTagsTag,
+    ..._salTags,
   ];
 
   // The v2 product endpoint carries the full record, including the serving
@@ -161,6 +167,28 @@ class OFFConst {
 
     return Uri.https(_offBaseUrl, _offLegacySearchPath, queryParameters);
   }
+
+  /// What the search index leaves out, for many products in one request.
+  static Uri getOffDetailsUri(Iterable<String> codes) =>
+      Uri.https(_offBaseUrl, '/api/v2/search', {
+        'code': codes.join(','),
+        _salPageSizeTag: '${codes.length}',
+        _offFieldsTag: _joinFields([
+          _offCodeTag,
+          _offNutrimentsTag,
+          _offCountriesTagsTag,
+        ]),
+      });
+
+  /// [getOffDetailsUri] for one product, from its own page.
+  static Uri getOffDetailUri(String code) =>
+      Uri.https(_offBaseUrl, '$_offProductSearchTag/$code', {
+        _offFieldsTag: _joinFields([
+          _offCodeTag,
+          _offNutrimentsTag,
+          _offCountriesTagsTag,
+        ]),
+      });
 
   static Uri getOffBarcodeSearchUri(String barcode) {
     final queryParameters = {

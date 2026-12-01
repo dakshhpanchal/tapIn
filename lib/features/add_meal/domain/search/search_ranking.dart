@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_words.dart';
 import 'package:opennutritracker/features/add_meal/util/meal_relevance_ranker.dart';
 
 /// What is known about the user when ordering search results.
@@ -54,21 +55,15 @@ enum WordMatch {
   /// Every word starts one in the name: "jam" in "Jamun", "bre" in "Bread".
   prefix(50),
 
+  /// Every word is one in the name or in what the product is filed under.
+  label(80),
+
   /// Every word is one in the name.
   word(100);
 
   const WordMatch(this.points);
   final double points;
 }
-
-final _separators = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
-
-List<String> _words(String? text) => (text ?? '')
-    .toLowerCase()
-    .replaceAll(RegExp("['’]"), '')
-    .split(_separators)
-    .where((w) => w.isNotEmpty)
-    .toList();
 
 /// "jams" and "jam", "tomatoes" and "tomato" are the same word.
 String _singular(String w) {
@@ -103,8 +98,9 @@ bool _oneLetterOff(String a, String b) {
 
 /// How [query] is found in [meal]: as good as its worst word.
 WordMatch matchWords(MealEntity meal, String query) {
-  final wanted = _words(query);
-  final have = [..._words(meal.name), ..._words(meal.brands)];
+  final wanted = foodWords(query);
+  final have = [...foodWords(meal.name), ...foodWords(meal.brands)];
+  final labels = labelsOf(meal).map(_singular).toSet();
   if (wanted.isEmpty || have.isEmpty) return WordMatch.none;
   var worst = WordMatch.word;
   for (final w in wanted) {
@@ -124,6 +120,9 @@ WordMatch matchWords(MealEntity meal, String query) {
       }
       if (m.points > best.points) best = m;
       if (best == WordMatch.word) break;
+    }
+    if (best.points < WordMatch.label.points && labels.contains(_singular(w))) {
+      best = WordMatch.label;
     }
     if (best.points < worst.points) worst = best;
   }
@@ -166,10 +165,10 @@ List<MealEntity> rankForSearch(
   return [
     for (final s in scored)
       if (s.meal.source != MealSourceEntity.off ||
-          _words(s.meal.name).isEmpty ||
+          foodWords(s.meal.name).isEmpty ||
           names.add(
-                '${_words(s.meal.name).join(' ')}|'
-                '${_words(s.meal.brands).join(' ')}',
+                '${foodWords(s.meal.name).join(' ')}|'
+                '${foodWords(s.meal.brands).join(' ')}',
               ) ||
           s.used)
         s.meal,
@@ -180,7 +179,10 @@ List<MealEntity> rankForSearch(
 /// 0..1. In English the last word is the thing: Brown Bread is bread, and a
 /// Butter icing is not butter. After a comma come only details.
 double _closeness(MealEntity meal, String query) {
-  String norm(String s) => _words(s).map(_singular).join(' ');
+  // How much is in the pack says nothing about what it is.
+  String norm(String s) => foodWords(
+    s,
+  ).where((w) => !packSize.hasMatch(w)).map(_singular).join(' ');
   final wanted = norm(query);
   final name = meal.name ?? '';
   if (wanted.isEmpty || name.isEmpty) return 0;
@@ -205,7 +207,13 @@ double _closeness(MealEntity meal, String query) {
     if (i > 0) continue;
     final mixed = RegExp(r'\b(with|and|in|for)\b').hasMatch(part);
     if (part.endsWith(' $wanted')) best = math.max(best, mixed ? 0.3 : 0.9);
-    if (part.startsWith('$wanted ')) best = math.max(best, 0.35);
+    if (part.startsWith('$wanted ')) {
+      // One word at the front is often only an ingredient ("Butter icing");
+      // with the brand it is the product ("Amul Gold Milky Milk").
+      final branded = wanted.contains(' ') &&
+          wanted.split(' ').any(brand.contains);
+      best = math.max(best, branded ? 0.8 : 0.35);
+    }
   }
   if (best > 0) return best;
   return 0.6 * scoreMealRelevance(meal, query);
@@ -215,7 +223,7 @@ double _closeness(MealEntity meal, String query) {
 /// who types "egg" means a duck's.
 double _everyday(MealEntity meal, String query) {
   if (meal.source != MealSourceEntity.fdc) return 0;
-  final words = _words(meal.name).toSet().difference(_words(query).toSet());
+  final words = foodWords(meal.name).toSet().difference(foodWords(query).toSet());
   const unusual = {'duck', 'quail', 'quial', 'turkey', 'country', 'yolk'};
   return (words.contains('whole') ? 1 : 0) -
       (words.any(unusual.contains) ? 2 : 0);
@@ -234,9 +242,9 @@ double scoreForSearch(MealEntity meal, String query, SearchContext context) {
   // one is the food; the start of one ("jam" in "jamun") is a guess.
   final others = context.otherNames[key];
   if (match != WordMatch.word && others != null) {
-    final wanted = _words(query).join(' ');
+    final wanted = foodWords(query).join(' ');
     for (final other in others.split(RegExp('[;,]'))) {
-      final name = _words(other).join(' ');
+      final name = foodWords(other).join(' ');
       if (name == wanted) {
         match = WordMatch.word;
         closeness = 0.95;
@@ -246,6 +254,15 @@ double scoreForSearch(MealEntity meal, String query, SearchContext context) {
         match = WordMatch.inside;
       }
     }
+  }
+  // Some of the words: more of them is better, and all of them always wins.
+  var points = match.points;
+  if (match == WordMatch.none) {
+    final words = foodWords(query);
+    final found = words
+        .where((w) => matchWords(meal, w).points >= WordMatch.prefix.points)
+        .length;
+    points = words.isEmpty ? 0 : 12 * found / words.length;
   }
   final double use;
   if (habit != null) {
@@ -258,15 +275,24 @@ double scoreForSearch(MealEntity meal, String query, SearchContext context) {
     use = 0;
   }
   // Habits cannot rescue a food that does not say what was typed.
-  final trust = match == WordMatch.word || match == WordMatch.prefix ? 1 : 0.4;
-  final source = _isOwn(meal) || regional
+  final trust = match.points >= WordMatch.prefix.points ? 1 : 0.4;
+  // The country's own tables first, then what its shops sell. A dish that
+  // only has the food in it does not come before the food in a packet.
+  final source = regional
+      ? (closeness >= 0.9 ? 24.0 : 12.0)
+      : _isOwn(meal)
       ? 12.0
       : meal.source == MealSourceEntity.off
-      ? 10.0
+      ? (isSoldHere(meal) ? 22.0 : 10.0)
       : 0.0;
-  return match.points +
+  return points +
       use * trust +
       source +
       20 * closeness +
-      _everyday(meal, query);
+      _everyday(meal, query) -
+      // Its numbers are not known yet: after one just like it whose are.
+      (meal.source == MealSourceEntity.off &&
+              meal.nutriments.energyKcal100 == null
+          ? 4
+          : 0);
 }

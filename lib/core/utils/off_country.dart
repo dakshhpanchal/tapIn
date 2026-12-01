@@ -45,6 +45,10 @@ class OffCountry {
     'ZA': 'en:south-africa',
   };
 
+  /// The tag of an ISO country code, or null when it has none here.
+  static String? fromRegion(String? region) =>
+      _isoToOffTag[region?.toUpperCase()];
+
   /// Maps a platform locale (`Platform.localeName`) to an OFF country tag.
   /// Handles forms like `en_GB`, `en-GB`, `en_GB.UTF-8`, `en` and `C`.
   static String? fromLocale(String localeName) {
