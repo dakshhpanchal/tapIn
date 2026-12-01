@@ -40,6 +40,7 @@ class IntakeDataSource {
           type: dbo.type,
           meal: dbo.meal,
           dateTime: dbo.dateTime,
+          ingredients: dbo.ingredients,
         ),
       ),
       (dbo) => isBlankId(dbo.id) ? null : dbo.id,
@@ -94,6 +95,8 @@ class IntakeDataSource {
     }
     for (final copy in copies) {
       copy.value.amount = fields['amount'] ?? copy.value.amount;
+      copy.value.meal = fields['meal'] ?? copy.value.meal;
+      copy.value.ingredients = fields['ingredients'] ?? copy.value.ingredients;
     }
     await _intakeBox.putAll({for (final copy in copies) copy.key: copy.value});
     return _intakeBox.get(copies.first.key);
@@ -286,6 +289,7 @@ class IntakeDataSource {
         type: dbo.type,
         meal: rewrite(dbo.meal),
         dateTime: dbo.dateTime,
+        ingredients: dbo.ingredients,
       );
       await box.put(entry.key, updated);
       undo?.add(() => box.put(entry.key, dbo));

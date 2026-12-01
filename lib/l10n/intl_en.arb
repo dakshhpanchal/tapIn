@@ -383,8 +383,6 @@
       }
     }
   },
-  "customMealsDeleteConfirmContent": "All diary entries in this profile that use this food will also be removed.",
-  "customMealsDeleteConfirmTitle": "Delete custom meal?",
   "customMealsEmptyLabel": "No custom meals saved yet.",
   "dailyKcalAdjustmentLabel": "Daily kcal adjustment:",
   "dailyKjAdjustmentLabel": "Daily kJ adjustment:",
@@ -447,6 +445,9 @@
   "duplicateMealDialogContent": "This food has already been added to this meal today. Add it again?",
   "duplicateRecipeLabel": "Duplicate",
   "duplicateRecipeNameSuffix": "(copy)",
+  "editIngredientsAction": "Edit ingredients",
+  "editIngredientsEntryHint": "Changes only this entry. The recipe stays as it is.",
+  "editIngredientsRecipeChangedHint": "The recipe was edited after you logged this, so these are its current ingredients.",
   "editItemDialogTitle": "Edit item",
   "editMealLabel": "Edit meal",
   "editRecipeTitle": "Edit recipe",
@@ -1047,6 +1048,7 @@
   "recipesFilterAllLabel": "All",
   "newFoodLabel": "New food",
   "foodModeNutritionLabel": "Nutrition values",
+  "foodDeleteKeepsDiaryHint": "Your diary entries are kept.",
   "foodModeIngredientsLabel": "From ingredients",
   "myFoodsLabel": "My foods",
   "myFoodsEmptyLabel": "No foods yet. Tap + to create a recipe or a food.",
@@ -1268,30 +1270,6 @@
   "hoursLabel": "hours",
   "dialogCloseLabel": "Close",
   "customMealsRowMoreTooltip": "More actions",
-  "customMealsMergeAction": "Merge with another custom food",
-  "customMealsMergePickerTitle": "Pick the custom food to merge with",
-  "customMealsMergeChooseSurvivorTitle": "Which one stays?",
-  "customMealsMergeContinueAction": "Continue",
-  "customMealsMergeConfirmTitle": "Merge custom foods?",
-  "customMealsMergeConfirmContent": "This will replace all entries logged with {loser} so they show {winner} instead, and remove {loser} from your custom foods. This can't be undone.",
-  "@customMealsMergeConfirmContent": {
-    "placeholders": {
-      "loser": { "type": "String" },
-      "winner": { "type": "String" }
-    }
-  },
-  "customMealsMergeConfirmAction": "Merge",
-  "customMealsMergeSuccessSnackbarOne": "Merged — {winner} now has 1 logged entry.",
-  "@customMealsMergeSuccessSnackbarOne": {
-    "placeholders": { "winner": { "type": "String" } }
-  },
-  "customMealsMergeSuccessSnackbarOther": "Merged — {winner} now has {count} logged entries.",
-  "@customMealsMergeSuccessSnackbarOther": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "winner": { "type": "String" }
-    }
-  },
   "fastingHomeChipBody": "Fasting · {remaining} left",
   "@fastingHomeChipBody": {
     "placeholders": {

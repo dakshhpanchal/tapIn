@@ -217,29 +217,32 @@ class CalendarDayBloc extends Bloc<CalendarDayEvent, CalendarDayState> {
         fields,
       );
       assert(newIntake != null);
-      if (oldIntake!.amount > newIntake!.amount) {
-        await _addTrackedDayUsecase.removeDayCaloriesTracked(
-          day,
-          oldIntake.totalKcal - newIntake.totalKcal,
-        );
-        await _addTrackedDayUsecase.removeDayMacrosTracked(
-          day,
-          carbsTracked: oldIntake.totalCarbsGram - newIntake.totalCarbsGram,
-          fatTracked: oldIntake.totalFatsGram - newIntake.totalFatsGram,
-          proteinTracked:
-              oldIntake.totalProteinsGram - newIntake.totalProteinsGram,
-        );
-      } else if (newIntake.amount > oldIntake.amount) {
-        await _addTrackedDayUsecase.addDayCaloriesTracked(
-          day,
-          newIntake.totalKcal - oldIntake.totalKcal,
-        );
+      // Each total moves by its own difference: changed ingredients can raise
+      // one and lower another, whatever the amount did.
+      final kcal = newIntake!.totalKcal - oldIntake!.totalKcal;
+      if (kcal > 0) {
+        await _addTrackedDayUsecase.addDayCaloriesTracked(day, kcal);
+      } else if (kcal < 0) {
+        await _addTrackedDayUsecase.removeDayCaloriesTracked(day, -kcal);
+      }
+      double up(double d) => d > 0 ? d : 0;
+      final carbs = newIntake.totalCarbsGram - oldIntake.totalCarbsGram;
+      final fat = newIntake.totalFatsGram - oldIntake.totalFatsGram;
+      final protein = newIntake.totalProteinsGram - oldIntake.totalProteinsGram;
+      if (carbs > 0 || fat > 0 || protein > 0) {
         await _addTrackedDayUsecase.addDayMacrosTracked(
           day,
-          carbsTracked: newIntake.totalCarbsGram - oldIntake.totalCarbsGram,
-          fatTracked: newIntake.totalFatsGram - oldIntake.totalFatsGram,
-          proteinTracked:
-              newIntake.totalProteinsGram - oldIntake.totalProteinsGram,
+          carbsTracked: up(carbs),
+          fatTracked: up(fat),
+          proteinTracked: up(protein),
+        );
+      }
+      if (carbs < 0 || fat < 0 || protein < 0) {
+        await _addTrackedDayUsecase.removeDayMacrosTracked(
+          day,
+          carbsTracked: up(-carbs),
+          fatTracked: up(-fat),
+          proteinTracked: up(-protein),
         );
       }
     });

@@ -2,6 +2,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:opennutritracker/core/data/dbo/intake_type_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/recipe_ingredient_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 
 part 'intake_dbo.g.dart';
@@ -24,6 +25,12 @@ class IntakeDBO extends HiveObject {
   @HiveField(5)
   DateTime dateTime;
 
+  /// The ingredients of this one entry, when they were changed from the
+  /// recipe's. They make up the batch of `meal.mealQuantity` grams that
+  /// [amount] is taken from. Null for every other entry.
+  @HiveField(6)
+  List<RecipeIngredientDBO>? ingredients;
+
   IntakeDBO({
     required this.id,
     required this.unit,
@@ -31,6 +38,7 @@ class IntakeDBO extends HiveObject {
     required this.type,
     required this.meal,
     required this.dateTime,
+    this.ingredients,
   });
 
   factory IntakeDBO.fromIntakeEntity(IntakeEntity entity) {
@@ -41,6 +49,7 @@ class IntakeDBO extends HiveObject {
       type: IntakeTypeDBO.fromIntakeTypeEntity(entity.type),
       meal: MealDBO.fromMealEntity(entity.meal),
       dateTime: entity.dateTime,
+      ingredients: entity.ingredients?.map((i) => i.toDBO()).toList(),
     );
   }
 

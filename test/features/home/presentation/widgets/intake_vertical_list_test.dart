@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -40,8 +41,9 @@ class _FakeMealDetailBloc extends Fake implements MealDetailBloc {
     String amountText,
     IntakeTypeEntity type,
     MealEntity meal,
-    DateTime day,
-  ) => withTrackedDayLock(() async {
+    DateTime day, {
+    List<RecipeIngredientEntity>? ingredients,
+  }) => withTrackedDayLock(() async {
     await _addGate?.future;
     _dropLog.add('add');
   });

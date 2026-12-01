@@ -19,6 +19,9 @@ class RecipeListItem extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool isSelected;
 
+  /// Replaces the arrow, for a list whose rows have a menu.
+  final Widget? trailing;
+
   static const double _thumbSize = 52;
 
   const RecipeListItem({
@@ -27,6 +30,7 @@ class RecipeListItem extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.isSelected = false,
+    this.trailing,
   });
 
   @override
@@ -89,7 +93,12 @@ class RecipeListItem extends StatelessWidget {
               const SizedBox(width: Dimens.spacing8),
               isSelected
                   ? Icon(Icons.check_circle_rounded, color: accent, size: 24)
-                  : Icon(Icons.chevron_right_rounded, color: palette.textMuted, size: 24),
+                  : trailing ??
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: palette.textMuted,
+                          size: 24,
+                        ),
             ],
             ),
           ),

@@ -23,13 +23,14 @@ class IntakeDBOAdapter extends TypeAdapter<IntakeDBO> {
       type: fields[3] as IntakeTypeDBO,
       meal: fields[4] as MealDBO,
       dateTime: fields[5] as DateTime,
+      ingredients: (fields[6] as List?)?.cast<RecipeIngredientDBO>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, IntakeDBO obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -41,7 +42,9 @@ class IntakeDBOAdapter extends TypeAdapter<IntakeDBO> {
       ..writeByte(4)
       ..write(obj.meal)
       ..writeByte(5)
-      ..write(obj.dateTime);
+      ..write(obj.dateTime)
+      ..writeByte(6)
+      ..write(obj.ingredients);
   }
 
   @override
@@ -66,6 +69,9 @@ IntakeDBO _$IntakeDBOFromJson(Map<String, dynamic> json) => IntakeDBO(
   type: $enumDecode(_$IntakeTypeDBOEnumMap, json['type']),
   meal: MealDBO.fromJson(json['meal'] as Map<String, dynamic>),
   dateTime: DateTime.parse(json['dateTime'] as String),
+  ingredients: (json['ingredients'] as List<dynamic>?)
+      ?.map((e) => RecipeIngredientDBO.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$IntakeDBOToJson(IntakeDBO instance) => <String, dynamic>{
@@ -75,6 +81,7 @@ Map<String, dynamic> _$IntakeDBOToJson(IntakeDBO instance) => <String, dynamic>{
   'type': _$IntakeTypeDBOEnumMap[instance.type]!,
   'meal': instance.meal,
   'dateTime': instance.dateTime.toIso8601String(),
+  'ingredients': instance.ingredients,
 };
 
 const _$IntakeTypeDBOEnumMap = {

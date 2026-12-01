@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/presentation/widgets/share_qr_dialog.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -137,6 +138,18 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(Dimens.spacing16),
         children: [
+          if (recipe.imagePath != null) ...[
+            ClipRRect(
+              borderRadius: Dimens.borderRadiusL,
+              child: MealPhoto(
+                localImagePath: recipe.imagePath,
+                width: double.infinity,
+                height: 200,
+                fallback: const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: Dimens.spacing16),
+          ],
           if (recipe.description != null && recipe.description!.isNotEmpty) ...[
             Text(
               recipe.description!,

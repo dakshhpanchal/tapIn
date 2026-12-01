@@ -11,15 +11,12 @@ import 'package:opennutritracker/core/presentation/widgets/user_image_picker_til
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
-import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_builder_bloc.dart';
-import 'package:opennutritracker/features/recipes/presentation/widgets/food_search_tab_view.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
+import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_picker.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_quantity_dialog.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
-import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class RecipeBuilderArguments {
@@ -340,43 +337,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   }
 
   Future<void> _onAddIngredient(BuildContext context) async {
-    final selectedMeal = await Navigator.of(context).push<MealEntity>(
-      MaterialPageRoute(
-        builder: (searchContext) => Scaffold(
-          appBar: AppBar(
-            title: Text(S.of(context).recipeAddIngredientLabel),
-          ),
-          body: FoodSearchTabView(
-            onMealSelected: (meal) => Navigator.of(searchContext).pop(meal),
-            onCreateCustomPressed: () async {
-              final created = await openNewFood(
-                searchContext,
-                NewFoodMode.nutrition,
-                showModeSwitch: false,
-              );
-              if (created is MealEntity && searchContext.mounted) {
-                Navigator.of(searchContext).pop(created);
-              }
-            },
-            onBarcodePressed: () async {
-              // Push the scanner in pick-mode — it pops a MealEntity back to
-              // us instead of routing into the meal-detail logging flow. We
-              // then thread the scanned meal through the same code path the
-              // tap-to-pick handler uses, so the quantity dialog runs
-              // identically whether the user typed or scanned.
-              final scannedMeal = await Navigator.of(searchContext)
-                  .pushNamed(
-                    NavigationOptions.scannerRoute,
-                    arguments: ScannerScreenArguments.pick(),
-                  );
-              if (scannedMeal is MealEntity && searchContext.mounted) {
-                Navigator.of(searchContext).pop(scannedMeal);
-              }
-            },
-          ),
-        ),
-      ),
-    );
+    final selectedMeal = await pickIngredient(context);
     if (selectedMeal == null || !context.mounted) return;
     final selection = await showIngredientQuantityDialog(
       context,

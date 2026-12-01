@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
+import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 
 class IntakeEntity extends Equatable {
@@ -12,6 +13,9 @@ class IntakeEntity extends Equatable {
 
   final MealEntity meal;
 
+  /// Set when this entry's ingredients were changed from the recipe's.
+  final List<RecipeIngredientEntity>? ingredients;
+
   const IntakeEntity({
     required this.id,
     required this.unit,
@@ -19,6 +23,7 @@ class IntakeEntity extends Equatable {
     required this.type,
     required this.meal,
     required this.dateTime,
+    this.ingredients,
   });
 
   factory IntakeEntity.fromIntakeDBO(IntakeDBO intakeDBO) {
@@ -29,6 +34,9 @@ class IntakeEntity extends Equatable {
       type: IntakeTypeEntity.fromIntakeTypeDBO(intakeDBO.type),
       meal: MealEntity.fromMealDBO(intakeDBO.meal),
       dateTime: intakeDBO.dateTime,
+      ingredients: intakeDBO.ingredients
+          ?.map(RecipeIngredientEntity.fromDBO)
+          .toList(),
     );
   }
 

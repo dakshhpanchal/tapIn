@@ -474,17 +474,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     IntakeEntity intakeEntity,
     bool usesImperialUnits,
   ) async {
-    final changeIntakeAmount = await showDialog<double>(
-      context: context,
-      builder: (context) => EditDialog(
-        intakeEntity: intakeEntity,
-        usesImperialUnits: usesImperialUnits,
-      ),
+    final changes = await showEditIntake(
+      context,
+      intakeEntity,
+      usesImperialUnits,
     );
-    if (changeIntakeAmount != null) {
-      await _homeBloc.updateIntakeItem(intakeEntity.id, {
-        'amount': changeIntakeAmount,
-      });
+    if (changes != null) {
+      await _homeBloc.updateIntakeItem(intakeEntity.id, changes);
       _homeBloc.add(const LoadItemsEvent());
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -24,6 +24,7 @@ import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/extensions.dart';
 import 'package:opennutritracker/core/utils/food_name_validator.dart';
+import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/navigation_predicates.dart';
@@ -294,7 +295,9 @@ class _EditMealScreenState extends State<EditMealScreen> {
               return _getLoadingContent();
             } else if (state is EditMealLoadedState) {
               if (!_formModeHydrated) {
-                _formMode = state.formMode;
+                _formMode = _fitsSimpleForm(_mealEntity)
+                    ? state.formMode
+                    : CustomMealFormMode.advanced;
                 _formModeHydrated = true;
               }
               return _getLoadedContent(state.usesImperialUnits, usesKj);
@@ -305,6 +308,18 @@ class _EditMealScreenState extends State<EditMealScreen> {
       ))),
     );
   }
+
+  /// The simple form saves every food as one 100 g/ml serving, so only a new
+  /// food or one saved by it may open in it. Anything else (a scanned
+  /// product, a food with its own serving) would lose its sizes.
+  static bool _fitsSimpleForm(MealEntity meal) =>
+      meal.source == MealSourceEntity.custom &&
+      (meal.mealQuantity == null ||
+          double.tryParse(meal.mealQuantity!) == 100) &&
+      (meal.servingQuantity == null || meal.servingQuantity == 100) &&
+      (meal.mealUnit == null ||
+          meal.mealUnit == 'gml' ||
+          meal.mealUnit == 'g/ml');
 
   /// Re-interpret whatever the user has typed in the energy field when
   /// the active energy unit changes mid-edit. The current text is
@@ -365,21 +380,19 @@ class _EditMealScreenState extends State<EditMealScreen> {
         // Custom meals get the same picker tile recipes use — a single
         // tappable circle with an overlay camera icon, "Add a photo"
         // text beneath, and a bottom-sheet for the action choice.
-        // OFF / FDC entries keep the existing remote-image avatar:
-        // they cannot have a user-attached photo, so showing the
-        // picker affordance would be misleading.
-        if (_mealEntity.source == MealSourceEntity.custom)
-          Center(
-            child: UserImagePickerTile(
-              kind: UserImageKind.meal,
-              imagePath: _localImagePath,
-              onPickFromGallery: () => _onPickMealImage(ImageSource.gallery),
-              onTakePhoto: () => _onPickMealImage(ImageSource.camera),
-              onRemove: _onRemoveMealImage,
-            ),
-          )
-        else
+        // Every food can have a photo. A product's own picture is shown
+        // above the picker until the user adds one.
+        if (_localImagePath == null && _mealEntity.mainImageUrl != null)
           Center(child: _buildRemoteMealImage()),
+        Center(
+          child: UserImagePickerTile(
+            kind: UserImageKind.meal,
+            imagePath: _localImagePath,
+            onPickFromGallery: () => _onPickMealImage(ImageSource.gallery),
+            onTakePhoto: () => _onPickMealImage(ImageSource.camera),
+            onRemove: _onRemoveMealImage,
+          ),
+        ),
         const SizedBox(height: 24),
         // Simple / Advanced toggle (#232). The reporter wanted to log a
         // homemade meal as "name + per-serving macros" without the per-100g
@@ -608,7 +621,8 @@ class _EditMealScreenState extends State<EditMealScreen> {
           const SizedBox(height: 16),
           _buildMicroField(_vitaminB12TextController, S.of(context).vitaminB12Label, 'µg', perQtyHelper),
         ],
-        if (!_editOnly) ...[
+        // A recipe is changed in its own editor; here it is for this entry.
+        if (!_editOnly && _mealEntity.source != MealSourceEntity.recipe) ...[
           const SizedBox(height: 24),
           _SaveForLaterField(
             value: _saveForLater,
@@ -711,7 +725,10 @@ class _EditMealScreenState extends State<EditMealScreen> {
     _vitaminB12TextController,
   ];
 
-  String _formSnapshot() => _allControllers.map((c) => c.text).join('\u0001');
+  String _formSnapshot() => [
+    ..._allControllers.map((c) => c.text),
+    _localImagePath ?? '',
+  ].join('\u0001');
 
   /// Asks before leaving a form with typed-in changes, so a stray back
   /// gesture does not throw the food away.
@@ -766,7 +783,9 @@ class _EditMealScreenState extends State<EditMealScreen> {
       // Empty is fine — the field is optional. 8-14 digits required;
       // EAN-13 check digit must verify for codes of that exact length.
       final rawBarcode = _barcodeTextController.text.trim();
-      if (rawBarcode.isNotEmpty) {
+      // The code the food came with was read by the scanner: only a changed
+      // one can be a typo.
+      if (rawBarcode.isNotEmpty && rawBarcode != _mealEntity.code) {
         if (!isBarcodeFormatValid(rawBarcode)) {
           ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(S.of(context).customMealBarcodeInvalid)));
@@ -779,7 +798,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
         }
       }
 
-      final MealEntity newMealEntity;
+      MealEntity newMealEntity;
       if (_formMode == CustomMealFormMode.simple) {
         // Simple mode (#232): the user typed totals for one serving. Convert
         // kJ → kcal if needed, then store using baseQuantity="100" so the
@@ -989,6 +1008,14 @@ class _EditMealScreenState extends State<EditMealScreen> {
       // (#249) when the user has turned off "Save for next time" — the
       // intake itself is still logged below, but no template is kept.
       final shouldPersistTemplate = _editOnly || _saveForLater;
+      // A scanned or searched product cannot be changed in its database, so
+      // keeping the edit means keeping the user's own version of it. The
+      // scanner looks there first, so the next scan finds it.
+      if (shouldPersistTemplate &&
+          (newMealEntity.source == MealSourceEntity.off ||
+              newMealEntity.source == MealSourceEntity.fdc)) {
+        newMealEntity = newMealEntity.asOwnFood();
+      }
       if (newMealEntity.source == MealSourceEntity.custom &&
           shouldPersistTemplate) {
         await _editMealBloc.saveCustomMeal(
@@ -1059,6 +1086,8 @@ class _EditMealScreenState extends State<EditMealScreen> {
     );
   }
 
+  late final String _newPhotoId = IdGenerator.getUniqueID();
+
   Future<void> _onPickMealImage(ImageSource source) async {
     // For custom meals the entity's `code` is a stable UUID seeded at
     // MealEntity.empty() time; we use it as the photo's filename so a
@@ -1066,8 +1095,11 @@ class _EditMealScreenState extends State<EditMealScreen> {
     // user has typed a real barcode into the code field, fall back to
     // the entity's original code rather than the in-progress text — the
     // photo identity is the meal, not the barcode.
-    final ownerId = _mealEntity.code;
-    if (ownerId == null) return;
+    // Database codes can hold characters a file name should not ("usda:12").
+    final ownerId = (_mealEntity.code ?? _newPhotoId).replaceAll(
+      RegExp(r'[^A-Za-z0-9._-]'),
+      '_',
+    );
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: source);

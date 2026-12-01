@@ -136,7 +136,9 @@ class _Intakes extends Fake implements MealDetailBloc {
   Completer<void>? firstWrite;
   @override
   Future<void> addIntake(BuildContext context, String unit, String amountText,
-      IntakeTypeEntity type, MealEntity meal, DateTime day) async {
+      IntakeTypeEntity type, MealEntity meal, DateTime day, {
+    List<RecipeIngredientEntity>? ingredients,
+  }) async {
     meals.add(meal);
     amounts.add(amountText);
     units.add(unit);

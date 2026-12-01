@@ -33,9 +33,13 @@ class HiddenRecents {
   }
 
   /// Takes [meal] off Recents as of [at] (now by default).
-  Future<void> hide(MealEntity meal, {DateTime? at}) async {
+  Future<void> hide(MealEntity meal, {DateTime? at}) =>
+      hideKey(keyOf(meal), at: at);
+
+  /// [hide] for a food known only by its key, such as one being deleted.
+  Future<void> hideKey(String key, {DateTime? at}) async {
     final all = _read();
-    all[keyOf(meal)] = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    all[key] = (at ?? DateTime.now()).millisecondsSinceEpoch;
     await _write(all);
   }
 

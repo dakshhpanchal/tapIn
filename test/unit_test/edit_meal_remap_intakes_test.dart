@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/intake_data_source.dart';
-import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/tracked_day_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_type_dbo.dart';
@@ -14,13 +13,10 @@ import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
-import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/delete_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/merge_custom_meals_usecase.dart';
+import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -34,8 +30,8 @@ import '../helpers/hive_test_setup.dart';
 /// Diary entries know a custom meal by its identity — its barcode, or its
 /// name when it has none — as it was when they were logged. An edit that
 /// changes that identity moves the entries already logged to the new one,
-/// in every profile, so they stay linked to the meal and deleting it
-/// removes them too (#1417).
+/// in every profile, so they stay linked to the meal (#1417).
+/// Deleting the meal leaves them in the diary.
 void main() {
   final day = DateTime(2026, 10, 1);
 
@@ -225,8 +221,7 @@ void main() {
     expect(db.closedScopedBoxes, [(HiveDBProvider.intakeBoxName, '_partner')]);
   });
 
-  test('deleting the edited meal removes the entries logged before the '
-      'edit, and their calories', () async {
+  test('deleting a meal keeps every diary entry and the day totals', () async {
     final oats = customMeal(code: 'uuid-oats', name: 'Oats', kcal: 370);
     await customMealBox.add(MealDBO.fromMealEntity(oats));
     await intakeBox.addAll([intakeOf('o1', oats), intakeOf('o2', oats)]);
@@ -241,22 +236,11 @@ void main() {
     // The move leaves the day's totals as they were.
     expect(trackedDayBox.values.single.caloriesTracked, 740);
 
-    final intakeRepository = IntakeRepository(IntakeDataSource(db));
+    final hidden = HiddenRecents(await Hive.openBox<String>('remap_hidden'));
     final customMealsBloc = CustomMealsBloc(
       CustomMealDataSource(db),
-      GetIntakeUsecase(
-        intakeRepository,
-        RecipeRepository(RecipeDataSource(db)),
-      ),
-      DeleteIntakeUsecase(intakeRepository),
-      addTrackedDay,
-      MergeCustomMealsUseCase(
-        CustomMealDataSource(db),
-        intakeRepository,
-        addTrackedDay,
-        favourites,
-      ),
       favourites,
+      hiddenRecents: hidden,
     );
     addTearDown(customMealsBloc.close);
     customMealsBloc.add(DeleteCustomMealEvent('4006381333931'));
@@ -265,8 +249,18 @@ void main() {
     );
 
     expect(customMealBox.isEmpty, isTrue);
-    expect(intakeBox.isEmpty, isTrue);
-    expect(trackedDayBox.values.single.caloriesTracked, 0);
+    expect(intakeBox.values.map((i) => i.id), ['o1', 'o2']);
+    for (final entry in intakeBox.values) {
+      expect(entry.meal.name, 'Oats');
+      expect(entry.meal.nutriments.energyKcal100, 370);
+    }
+    expect(trackedDayBox.values.single.caloriesTracked, 740);
+    // Not offered again by Recents or search, until it is logged again.
+    expect(hidden.isHidden(edited, day), isTrue);
+    expect(
+      hidden.isHidden(edited, DateTime.now().add(const Duration(days: 1))),
+      isFalse,
+    );
   });
 
   test('an edit that keeps the barcode leaves past entries alone', () async {

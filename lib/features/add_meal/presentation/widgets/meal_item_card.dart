@@ -1,14 +1,12 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_value_unit_text.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/off_const.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/sp/sp_const.dart';
@@ -149,19 +147,7 @@ class MealItemCard extends StatelessWidget {
     String? emoji,
   ) {
     final radius = BorderRadius.circular(Dimens.radiusM);
-    if (mealEntity.thumbnailImageUrl != null) {
-      return ClipRRect(
-        borderRadius: radius,
-        child: CachedNetworkImage(
-          cacheManager: locator<CacheManager>(),
-          fit: BoxFit.cover,
-          width: Dimens.mealThumb,
-          height: Dimens.mealThumb,
-          imageUrl: mealEntity.thumbnailImageUrl ?? "",
-        ),
-      );
-    }
-    return Container(
+    final fallback = Container(
       width: Dimens.mealThumb,
       height: Dimens.mealThumb,
       alignment: Alignment.center,
@@ -178,6 +164,16 @@ class MealItemCard extends StatelessWidget {
               size: 26,
               color: isRecipe ? accent : palette.textMuted,
             ),
+    );
+    return ClipRRect(
+      borderRadius: radius,
+      child: MealPhoto(
+        localImagePath: mealEntity.localImagePath,
+        imageUrl: mealEntity.thumbnailImageUrl,
+        width: Dimens.mealThumb,
+        height: Dimens.mealThumb,
+        fallback: fallback,
+      ),
     );
   }
 

@@ -144,6 +144,7 @@ class SendIntakeToProfilesUsecase {
         type: intake.type,
         meal: intake.meal,
         dateTime: intake.dateTime,
+        ingredients: intake.ingredients,
       );
       await intakeRepository.addIntake(copy);
 

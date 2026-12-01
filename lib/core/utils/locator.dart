@@ -47,7 +47,6 @@ import 'package:opennutritracker/core/domain/usecase/delete_profile_usecase.dart
 import 'package:opennutritracker/core/domain/usecase/delete_custom_activity_template_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_recipe_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/merge_custom_meals_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_user_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_weight_log_usecase.dart';
@@ -357,10 +356,7 @@ Future<void> initLocator() async {
         CustomMealsBloc(
           locator(),
           locator(),
-          locator(),
-          locator(),
-          locator(),
-          locator(),
+          hiddenRecents: locator<HiddenRecents>(),
         ),
   );
 
@@ -660,10 +656,11 @@ Future<void> initLocator() async {
   locator.registerLazySingleton(() => GetAllRecipesUseCase(locator()));
   locator.registerLazySingleton(() => GetRecipeByIdUseCase(locator()));
   locator.registerLazySingleton(
-    () => DeleteRecipeUseCase(locator(), locator()),
-  );
-  locator.registerLazySingleton(
-    () => MergeCustomMealsUseCase(locator(), locator(), locator(), locator()),
+    () => DeleteRecipeUseCase(
+      locator(),
+      locator(),
+      hiddenRecents: locator<HiddenRecents>(),
+    ),
   );
 
   // Repositories

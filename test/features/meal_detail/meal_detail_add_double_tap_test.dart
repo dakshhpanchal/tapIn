@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -86,8 +87,9 @@ class _GatedMealDetailBloc extends MealDetailBloc {
     String amountText,
     IntakeTypeEntity type,
     MealEntity meal,
-    DateTime day,
-  ) {
+    DateTime day, {
+    List<RecipeIngredientEntity>? ingredients,
+  }) {
     saves++;
     return save.future;
   }

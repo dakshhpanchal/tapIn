@@ -339,37 +339,32 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     IntakeEntity oldIntakeObject,
     IntakeEntity newIntakeObject,
   ) async {
-    if (oldIntakeObject.amount > newIntakeObject.amount) {
-      // Amounts shrunk
-      await _addTrackedDayUseCase.removeDayCaloriesTracked(
-        dateTime,
-        oldIntakeObject.totalKcal - newIntakeObject.totalKcal,
-      );
-      await _addTrackedDayUseCase.removeDayMacrosTracked(
-        dateTime,
-        carbsTracked:
-            oldIntakeObject.totalCarbsGram - newIntakeObject.totalCarbsGram,
-        fatTracked:
-            oldIntakeObject.totalFatsGram - newIntakeObject.totalFatsGram,
-        proteinTracked:
-            oldIntakeObject.totalProteinsGram -
-            newIntakeObject.totalProteinsGram,
-      );
-    } else if (newIntakeObject.amount > oldIntakeObject.amount) {
-      // Amounts gained
-      await _addTrackedDayUseCase.addDayCaloriesTracked(
-        dateTime,
-        newIntakeObject.totalKcal - oldIntakeObject.totalKcal,
-      );
+    // Each total moves by its own difference: changed ingredients can raise
+    // one and lower another, whatever the amount did.
+    final kcal = newIntakeObject.totalKcal - oldIntakeObject.totalKcal;
+    if (kcal > 0) {
+      await _addTrackedDayUseCase.addDayCaloriesTracked(dateTime, kcal);
+    } else if (kcal < 0) {
+      await _addTrackedDayUseCase.removeDayCaloriesTracked(dateTime, -kcal);
+    }
+    double up(double d) => d > 0 ? d : 0;
+    final carbs = newIntakeObject.totalCarbsGram - oldIntakeObject.totalCarbsGram;
+    final fat = newIntakeObject.totalFatsGram - oldIntakeObject.totalFatsGram;
+    final protein = newIntakeObject.totalProteinsGram - oldIntakeObject.totalProteinsGram;
+    if (carbs > 0 || fat > 0 || protein > 0) {
       await _addTrackedDayUseCase.addDayMacrosTracked(
         dateTime,
-        carbsTracked:
-            newIntakeObject.totalCarbsGram - oldIntakeObject.totalCarbsGram,
-        fatTracked:
-            newIntakeObject.totalFatsGram - oldIntakeObject.totalFatsGram,
-        proteinTracked:
-            newIntakeObject.totalProteinsGram -
-            oldIntakeObject.totalProteinsGram,
+        carbsTracked: up(carbs),
+        fatTracked: up(fat),
+        proteinTracked: up(protein),
+      );
+    }
+    if (carbs < 0 || fat < 0 || protein < 0) {
+      await _addTrackedDayUseCase.removeDayMacrosTracked(
+        dateTime,
+        carbsTracked: up(-carbs),
+        fatTracked: up(-fat),
+        proteinTracked: up(-protein),
       );
     }
   }

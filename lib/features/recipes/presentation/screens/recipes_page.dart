@@ -10,6 +10,7 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/custom_meals_tab.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
@@ -125,15 +126,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
           BlocProvider<RecipesBloc>.value(value: _bloc),
           BlocProvider<CustomMealsBloc>.value(value: _customMealsBloc),
         ],
-        child: BlocListener<CustomMealsBloc, CustomMealsState>(
-          listenWhen: (prev, curr) => curr is CustomMealsMergedState,
-          listener: (context, state) {
-            if (state is CustomMealsMergedState) {
-              showCustomMealsMergedSnackbar(context, state);
-            }
-          },
-          child: _buildList(),
-        ),
+        child: _buildList(),
       ),
     );
   }
@@ -179,7 +172,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
                     a.name.toLowerCase().compareTo(b.name.toLowerCase()),
               );
             if (rows.isEmpty) return _buildEmptyState(context);
-            return _buildContent(context, rows, recipes, meals);
+            return _buildContent(context, rows, recipes);
           },
         );
       },
@@ -190,7 +183,6 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
     BuildContext context,
     List<_FoodRow> rows,
     List<RecipeEntity> recipes,
-    List<MealEntity> meals,
   ) {
     final q = _searchQuery.trim().toLowerCase();
     // Tags exist on recipes only; the chip row is skipped when none have any.
@@ -302,7 +294,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
                   ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) =>
-                      _buildRow(context, filtered[index], meals, palette),
+                      _buildRow(context, filtered[index], palette),
                 ),
         ),
       ],
@@ -312,7 +304,6 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
   Widget _buildRow(
     BuildContext context,
     _FoodRow row,
-    List<MealEntity> allMeals,
     AppPalette palette,
   ) {
     final isSelected = _selectedKeys.contains(row.key);
@@ -325,6 +316,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
       return RecipeListItem(
         recipe: recipe,
         isSelected: isSelected,
+        trailing: _rowMenu(context, row, palette),
         onTap: () async {
           if (_selectionMode) return toggleSelected();
           await Navigator.of(context).pushNamed(
@@ -394,38 +386,58 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
                 ),
                 if (isSelected)
                   Icon(Icons.check_circle_rounded, color: accent, size: 24)
-                else if (allMeals.length >= 2)
-                  Semantics(
-                    identifier: 'custom-foods-merge-open',
-                    child: PopupMenuButton<String>(
-                      icon: Icon(
-                        Icons.more_vert_rounded,
-                        color: palette.textMuted,
-                      ),
-                      tooltip: S.of(context).customMealsRowMoreTooltip,
-                      onSelected: (value) {
-                        if (value == 'merge') {
-                          CustomMealsTab.startMerge(context, meal, allMeals);
-                        }
-                      },
-                      itemBuilder: (ctx) => [
-                        PopupMenuItem<String>(
-                          value: 'merge',
-                          child: Text(S.of(context).customMealsMergeAction),
-                        ),
-                      ],
-                    ),
-                  )
                 else
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.textMuted,
-                    size: 24,
-                  ),
+                  _rowMenu(context, row, palette),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// The same menu on every row, whether it is a food or a recipe.
+  Widget _rowMenu(
+    BuildContext context,
+    _FoodRow row,
+    AppPalette palette,
+  ) {
+    final s = S.of(context);
+    final meal = row.meal;
+    return Semantics(
+      identifier: 'my-foods-row-menu',
+      child: PopupMenuButton<String>(
+        icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
+        tooltip: s.customMealsRowMoreTooltip,
+        onSelected: (value) async {
+          switch (value) {
+            case 'edit':
+              if (meal != null) {
+                await CustomMealsTab.openEditMeal(
+                  context,
+                  meal,
+                  _usesImperialUnits,
+                );
+              } else {
+                await Navigator.of(context).pushNamed(
+                  NavigationOptions.recipeBuilderRoute,
+                  arguments: RecipeBuilderArguments(existing: row.recipe),
+                );
+              }
+              if (mounted) _reload();
+            case 'delete':
+              await _deleteRows({row.key});
+          }
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'edit',
+            child: Text(
+              meal != null ? s.editMealLabel : s.editRecipeTitle,
+            ),
+          ),
+          PopupMenuItem(value: 'delete', child: Text(s.dialogDeleteLabel)),
+        ],
       ),
     );
   }
@@ -469,27 +481,21 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
           IconButton(
             tooltip: s.dialogDeleteLabel,
             icon: Icon(Icons.delete_outline_rounded, color: accent),
-            onPressed: _onBulkDelete,
+            onPressed: () => _deleteRows({..._selectedKeys}),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _onBulkDelete() async {
+  Future<void> _deleteRows(Set<String> keys) async {
     final s = S.of(context);
-    final count = _selectedKeys.length;
+    final count = keys.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.deleteSelectedRecipesConfirmTitle(count)),
-        // Deleting a saved food also removes its diary entries; deleting a
-        // recipe keeps them. Say the stronger one when both are selected.
-        content: Text(
-          _selectedKeys.any((k) => !k.startsWith('r:'))
-              ? s.customMealsDeleteConfirmContent
-              : s.recipeDeleteConfirmContent,
-        ),
+        content: Text(s.foodDeleteKeepsDiaryHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -504,7 +510,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
     );
     if (confirmed != true) return;
     final deleteRecipe = locator<DeleteRecipeUseCase>();
-    for (final key in _selectedKeys) {
+    for (final key in keys) {
       if (key.startsWith('r:')) {
         await deleteRecipe.delete(key.substring(2));
       } else {

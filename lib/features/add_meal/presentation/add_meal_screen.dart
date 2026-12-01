@@ -6,6 +6,8 @@ import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -181,8 +183,37 @@ class _AddMealScreenState extends State<AddMealScreen> {
     _onFoodRefreshButtonPressed();
   }
 
+  /// Logged foods taken off here, so the search results drop them at once
+  /// instead of on the next search.
+  final Set<String> _removed = {};
+
+  /// Search also offers foods that are only in the diary (a Quick add, or one
+  /// deleted from My foods). Those can be taken off; a saved food cannot,
+  /// since it is there because it is in My foods.
+  bool _isOnlyLogged(MealEntity meal) {
+    if (meal.source != MealSourceEntity.custom) return false;
+    if (!locator.isRegistered<CustomMealDataSource>()) return false;
+    final key = HiddenRecents.keyOf(meal);
+    return !locator<CustomMealDataSource>().getAllCustomMeals().any(
+      (dbo) => (dbo.code ?? dbo.name ?? '') == key,
+    );
+  }
+
+  VoidCallback? _removeActionFor(MealEntity meal) =>
+      _isOnlyLogged(meal) ? () => _removeFromRecents(meal) : null;
+
+  List<MealEntity> _withoutRemoved(List<MealEntity> meals) => _removed.isEmpty
+      ? meals
+      : [
+          for (final meal in meals)
+            if (!_removed.contains(HiddenRecents.keyOf(meal)) ||
+                !_isOnlyLogged(meal))
+              meal,
+        ];
+
   /// Takes a food off Recents (the diary is untouched) and offers Undo.
   void _removeFromRecents(MealEntity meal) {
+    setState(() => _removed.add(HiddenRecents.keyOf(meal)));
     _recentMealBloc.add(RemoveRecentMealEvent(meal));
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -191,7 +222,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
         content: Text(S.of(context).recentRemovedSnack),
         action: SnackBarAction(
           label: S.of(context).undoLabel,
-          onPressed: () => _recentMealBloc.add(RestoreRecentMealEvent(meal)),
+          onPressed: () {
+            _recentMealBloc.add(RestoreRecentMealEvent(meal));
+            if (!mounted) return;
+            setState(() => _removed.remove(HiddenRecents.keyOf(meal)));
+          },
         ),
       ),
     );
@@ -433,10 +468,10 @@ class _AddMealScreenState extends State<AddMealScreen> {
                                 ? _onProductsRefreshButtonPressed
                                 : _onFoodRefreshButtonPressed);
                       final products = ps is ProductsLoadedState
-                          ? ps.products
+                          ? _withoutRemoved(ps.products)
                           : const <MealEntity>[];
                       final foods = fs is FoodLoadedState
-                          ? fs.food
+                          ? _withoutRemoved(fs.food)
                           : const <MealEntity>[];
                       final merged = mergeAndRankMeals(products, foods, query);
                       final imperial = ps is ProductsLoadedState
@@ -517,6 +552,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
                                   mealEntity: merged[index],
                                   addMealType: _mealType,
                                   usesImperialUnits: imperial,
+                                  onRemoveFromRecents: _removeActionFor(
+                                    merged[index],
+                                  ),
                                 ),
                               ),
                             ),
@@ -544,7 +582,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 } else if (state is ProductsLoadingState) {
                   return _pendingSpinner;
                 } else if (state is ProductsLoadedState) {
-                  if (state.products.isEmpty) {
+                  final products = _withoutRemoved(state.products);
+                  if (products.isEmpty) {
                     return Flexible(
                       child: _productsPending(state, query)
                           ? _pendingSpinner
@@ -563,15 +602,18 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       container: true,
                       child: ListView.builder(
                         itemCount:
-                            state.products.length +
+                            products.length +
                             (state.remoteSourceEmpty ? 1 : 0),
                         itemBuilder: (context, index) {
-                          if (index == state.products.length) {
+                          if (index == products.length) {
                             return const NoResultsWidget();
                           }
                           return MealItemCard(
                             day: _day,
-                            mealEntity: state.products[index],
+                            mealEntity: products[index],
+                            onRemoveFromRecents: _removeActionFor(
+                              products[index],
+                            ),
                             addMealType: _mealType,
                             usesImperialUnits: state.usesImperialUnits,
                           );
@@ -604,7 +646,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 } else if (state is FoodLoadingState) {
                   return _pendingSpinner;
                 } else if (state is FoodLoadedState) {
-                  if (state.food.isEmpty) {
+                  final foods = _withoutRemoved(state.food);
+                  if (foods.isEmpty) {
                     return Flexible(
                       child: _foodPending(state, query)
                           ? _pendingSpinner
@@ -623,14 +666,17 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       container: true,
                       child: ListView.builder(
                         itemCount:
-                          state.food.length + (state.remoteSourceEmpty ? 1 : 0),
+                          foods.length + (state.remoteSourceEmpty ? 1 : 0),
                         itemBuilder: (context, index) {
-                          if (index == state.food.length) {
+                          if (index == foods.length) {
                             return const NoResultsWidget();
                           }
                           return MealItemCard(
                             day: _day,
-                            mealEntity: state.food[index],
+                            mealEntity: foods[index],
+                            onRemoveFromRecents: _removeActionFor(
+                              foods[index],
+                            ),
                             addMealType: _mealType,
                             usesImperialUnits: state.usesImperialUnits,
                           );

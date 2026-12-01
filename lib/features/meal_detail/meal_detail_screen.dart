@@ -1,12 +1,11 @@
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_value_unit_text.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/presentation/widgets/image_full_screen.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -413,29 +412,33 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 child: GestureDetector(
                   child: Hero(
                     tag: ImageFullScreen.fullScreenHeroTag,
-                    child: CachedNetworkImage(
+                    child: MealPhoto(
                       width: 250,
                       height: 250,
-                      cacheManager: locator<CacheManager>(),
-                      imageUrl: meal.mainImageUrl ?? "",
-                      fit: BoxFit.cover,
-                      placeholder: (context, string) => const MealPlaceholder(),
-                      errorWidget: (context, url, error) =>
-                          const MealPlaceholder(),
+                      localImagePath: meal.localImagePath,
+                      imageUrl: meal.mainImageUrl,
+                      fallback: const MealPlaceholder(),
                     ),
                   ),
                   onTap: () {
+                    // Nothing to enlarge without a picture.
+                    if (meal.mainImageUrl == null &&
+                        meal.localImagePath == null) {
+                      return;
+                    }
                     Navigator.of(context).pushNamed(
                       NavigationOptions.imageFullScreenRoute,
                       arguments: ImageFullScreenArguments(
                         meal.mainImageUrl ?? "",
+                        localImagePath: meal.localImagePath,
                       ),
                     );
                   },
                 ),
               ),
             ),
-            UnsplashCreditLine(imageUrl: meal.mainImageUrl),
+            if (meal.localImagePath == null)
+              UnsplashCreditLine(imageUrl: meal.mainImageUrl),
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(

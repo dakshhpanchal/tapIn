@@ -1,11 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/recipes/domain/entity/entry_ingredients.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/entry_ingredients_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
+/// Edits a logged entry: its amount or, for a recipe, its ingredients.
+/// Returns the fields to update, or null when nothing was changed.
+Future<Map<String, dynamic>?> showEditIntake(
+  BuildContext context,
+  IntakeEntity intake,
+  bool usesImperialUnits,
+) async {
+  final editable = EntryIngredients.of(
+    intake,
+    intake.meal.source == MealSourceEntity.recipe && intake.meal.code != null
+        ? locator<RecipeRepository>().getRecipeById(intake.meal.code!)
+        : null,
+  );
+  final navigator = Navigator.of(context);
+  final result = await showDialog<Object>(
+    context: context,
+    builder: (_) => EditDialog(
+      intakeEntity: intake,
+      usesImperialUnits: usesImperialUnits,
+      canEditIngredients: editable != null,
+    ),
+  );
+  if (result is double) return {'amount': result};
+  if (result != EditDialog.editIngredients || editable == null) return null;
+  return navigator.push<Map<String, dynamic>>(
+    MaterialPageRoute(builder: (_) => EntryIngredientsScreen(entry: editable)),
+  );
+}
+
 class EditDialog extends StatefulWidget {
+  /// Popped when the user asks for the ingredients instead of the amount.
+  static const editIngredients = 'ingredients';
+
+  final bool canEditIngredients;
   final IntakeEntity intakeEntity;
   final bool usesImperialUnits;
 
@@ -13,6 +52,7 @@ class EditDialog extends StatefulWidget {
     super.key,
     required this.intakeEntity,
     required this.usesImperialUnits,
+    this.canEditIngredients = false,
   });
 
   @override
@@ -72,6 +112,19 @@ class _EditDialogState extends State<EditDialog> {
                         ),
             ),
           ),
+          if (widget.canEditIngredients)
+            Padding(
+              padding: const EdgeInsets.only(top: Dimens.spacing16),
+              child: Semantics(
+                identifier: 'edit-intake-ingredients',
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.tune_rounded),
+                  label: Text(S.of(context).editIngredientsAction),
+                  onPressed: () =>
+                      Navigator.of(context).pop(EditDialog.editIngredients),
+                ),
+              ),
+            ),
         ],
       ),
       actions: [

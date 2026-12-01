@@ -264,6 +264,26 @@ class MealEntity extends Equatable {
     this.detailed = false,
   });
 
+  /// The user's own version of this food, kept in My foods.
+  MealEntity asOwnFood() => MealEntity(
+    code: code,
+    name: name,
+    brands: brands,
+    thumbnailImageUrl: thumbnailImageUrl,
+    mainImageUrl: mainImageUrl,
+    url: url,
+    mealQuantity: mealQuantity,
+    mealUnit: mealUnit,
+    servingQuantity: servingQuantity,
+    servingUnit: servingUnit,
+    servingSize: servingSize,
+    nutriments: nutriments,
+    source: MealSourceEntity.custom,
+    portions: portions,
+    localImagePath: localImagePath,
+    detailed: detailed,
+  );
+
   /// The same meal with a verified translation in place of the English
   /// serving label.
   ///

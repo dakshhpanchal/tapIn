@@ -226,7 +226,9 @@ class AddItemBottomSheet extends StatelessWidget {
     if (!locator.isRegistered<GetIntakeUsecase>()) {
       return const SizedBox.shrink();
     }
-    return FutureBuilder<List<IntakeEntity>>(
+    // Rebuilt in place when a row is taken off.
+    return StatefulBuilder(
+      builder: (context, refresh) => FutureBuilder<List<IntakeEntity>>(
       future: locator<GetIntakeUsecase>().getRecentIntake(),
       builder: (context, snapshot) {
         final intakes = snapshot.data;
@@ -259,12 +261,19 @@ class AddItemBottomSheet extends StatelessWidget {
                   usesImperialUnits: usesImperialUnits,
                   favouriteSemanticsIdentifier:
                       'add-item-recent-favourite-${index + 1}',
+                  onRemoveFromRecents: () async {
+                    await locator<GetIntakeUsecase>().hideFromRecents(
+                      intake.meal,
+                    );
+                    if (context.mounted) refresh(() {});
+                  },
                 ),
               ),
             const Divider(indent: 16, endIndent: 16),
           ],
         );
       },
+      ),
     );
   }
 

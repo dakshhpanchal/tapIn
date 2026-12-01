@@ -1,7 +1,5 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_placeholder.dart';
 
 class ImageFullScreen extends StatefulWidget {
@@ -15,12 +13,14 @@ class ImageFullScreen extends StatefulWidget {
 
 class _ImageFullScreenState extends State<ImageFullScreen> {
   late String imageUrl;
+  String? localImagePath;
 
   @override
   void didChangeDependencies() {
     final args =
         ModalRoute.of(context)?.settings.arguments as ImageFullScreenArguments;
     imageUrl = args.imageUrl;
+    localImagePath = args.localImagePath;
     super.didChangeDependencies();
   }
 
@@ -32,14 +32,12 @@ class _ImageFullScreenState extends State<ImageFullScreen> {
       body: InteractiveViewer(
         child: Hero(
           tag: ImageFullScreen.fullScreenHeroTag,
-          child: CachedNetworkImage(
+          child: MealPhoto(
             width: double.infinity,
             height: double.infinity,
-            cacheManager: locator<CacheManager>(),
+            localImagePath: localImagePath,
             imageUrl: imageUrl,
-            fit: BoxFit.cover,
-            placeholder: (context, string) => const MealPlaceholder(),
-            errorWidget: (context, url, error) => const MealPlaceholder(),
+            fallback: const MealPlaceholder(),
           ),
         ),
       ),
@@ -50,5 +48,8 @@ class _ImageFullScreenState extends State<ImageFullScreen> {
 class ImageFullScreenArguments {
   final String imageUrl;
 
-  ImageFullScreenArguments(this.imageUrl);
+  /// The user's own photo, shown instead of [imageUrl].
+  final String? localImagePath;
+
+  ImageFullScreenArguments(this.imageUrl, {this.localImagePath});
 }

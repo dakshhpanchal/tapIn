@@ -172,14 +172,10 @@ class _ScannerScreenState extends State<ScannerScreen>
                   onRefreshPressed: _onRefreshButtonPressed,
                   // Not in the database: let the user add it, with the scanned
                   // barcode attached, so scanning it again finds their entry.
-                  secondaryLabel:
-                      state.type == ScannerFailedStateType.productNotFound
-                      ? S.of(context).scannerAddProductAction
-                      : null,
-                  onSecondaryPressed:
-                      state.type == ScannerFailedStateType.productNotFound
-                      ? _addMissingProduct
-                      : null,
+                  // Offered when the lookup could not be made too: no
+                  // connection is no reason to be unable to log the food.
+                  secondaryLabel: S.of(context).scannerAddProductAction,
+                  onSecondaryPressed: _addMissingProduct,
                   secondaryIdentifier: 'scanner-add-product',
                 ),
               ),
@@ -213,7 +209,9 @@ class _ScannerScreenState extends State<ScannerScreen>
     await Navigator.of(context).pushNamed(
       NavigationOptions.editMealRoute,
       arguments: EditMealScreenArguments(
-        _day!,
+        // A scan for a recipe ingredient has no day or meal: the form only
+        // saves the food (editOnly), so any will do.
+        _day ?? DateTime.now(),
         MealEntity(
           code: barcode,
           name: null,
@@ -226,13 +224,20 @@ class _ScannerScreenState extends State<ScannerScreen>
           nutriments: MealNutrimentsEntity.empty(),
           source: MealSourceEntity.custom,
         ),
-        _intakeTypeEntity!,
+        _intakeTypeEntity ?? IntakeTypeEntity.breakfast,
         config.usesImperialFoodUnits,
         editOnly: true,
+        newFood: true,
+        showModeSwitch: false,
       ),
     );
     if (!mounted) return;
-    await _offerToShare(barcode);
+    try {
+      await _offerToShare(barcode);
+    } catch (e, st) {
+      // Sharing is extra: the food is saved, so carry on to it.
+      log.warning('Could not offer to share the product', e, st);
+    }
     if (!mounted) return;
     _scannerBloc.add(ScannerLoadProductEvent(barcode: barcode));
   }

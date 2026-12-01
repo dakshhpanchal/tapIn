@@ -1,5 +1,6 @@
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
+import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 
 // Non-cascading: past IntakeDBO entries that referenced this recipe are
@@ -10,7 +11,14 @@ class DeleteRecipeUseCase {
   final RecipeRepository _repository;
   final FavouriteMealRepository _favouriteMealRepository;
 
-  DeleteRecipeUseCase(this._repository, this._favouriteMealRepository);
+  /// Takes the deleted recipe off Recents; its diary entries stay.
+  final HiddenRecents? _hiddenRecents;
+
+  DeleteRecipeUseCase(
+    this._repository,
+    this._favouriteMealRepository, {
+    HiddenRecents? hiddenRecents,
+  }) : _hiddenRecents = hiddenRecents;
 
   /// A starred recipe stays on Favourites as its snapshot (#1307), so every
   /// profile's snapshot is brought up to the version being deleted first.
@@ -18,5 +26,6 @@ class DeleteRecipeUseCase {
   Future<void> delete(String id) => withTrackedDayLock(() async {
     await _favouriteMealRepository.keepLatestRecipeSnapshot(id);
     await _repository.deleteRecipe(id);
+    await _hiddenRecents?.hideKey(id);
   });
 }

@@ -467,7 +467,7 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
     await withTrackedDayLockOnProfile(() async {
       await _mealDetailBloc.addIntake(context, entity.unit,
           entity.amount.toString(), widget.addMealType.getIntakeType(),
-          entity.meal, entity.dateTime);
+          entity.meal, entity.dateTime, ingredients: entity.ingredients);
       await _homeBloc.deleteIntakeItem(entity);
     });
 

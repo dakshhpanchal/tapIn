@@ -98,6 +98,7 @@ class RecipeEntity extends Equatable {
       servingSize: hasServings ? '$servingsCount servings' : null,
       nutriments: aggregatedNutrimentsPer100,
       source: MealSourceEntity.recipe,
+      localImagePath: imagePath,
     );
   }
 

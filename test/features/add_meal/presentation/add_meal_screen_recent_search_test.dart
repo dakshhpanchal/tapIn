@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -20,6 +22,7 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/favourite_t
 import 'package:opennutritracker/features/add_meal/presentation/bloc/food_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/recent_meal_bloc.dart';
+import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_item_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 import '../../../helpers/fake_favourites.dart';
@@ -31,7 +34,15 @@ class _FakeGetIntakeUsecase implements GetIntakeUsecase {
   final List<IntakeEntity> recent;
   int recentReads = 0;
 
+  final hidden = <String?>[];
+
   _FakeGetIntakeUsecase(this.recent);
+
+  @override
+  Future<void> hideFromRecents(MealEntity meal) async => hidden.add(meal.name);
+
+  @override
+  Future<void> showInRecents(MealEntity meal) async => hidden.remove(meal.name);
 
   @override
   Future<List<IntakeEntity>> getRecentIntake() async {
@@ -42,6 +53,15 @@ class _FakeGetIntakeUsecase implements GetIntakeUsecase {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('Unexpected call: ${invocation.memberName}');
+}
+
+class _Saved extends Fake implements CustomMealDataSource {
+  final List<MealEntity> meals;
+  _Saved(this.meals);
+  @override
+  List<MealDBO> getAllCustomMeals() => [
+    for (final m in meals) MealDBO.fromMealEntity(m),
+  ];
 }
 
 class _FakeGetConfigUsecase implements GetConfigUsecase {
@@ -286,5 +306,49 @@ void main() {
       expect(_search.fdcQueries, contains('zz'));
       expect(find.text(l10nEn.noResultsFound), findsOneWidget);
     });
+
+    for (final tab in ['all', 'products', 'food']) {
+      testWidgets('a food that is only in the diary can be taken off the '
+          'search results ($tab)', (tester) async {
+        await _register([_intake('Apple')]);
+        final saved = _meal('Saved bread', MealSourceEntity.custom);
+        getIt.registerSingleton<CustomMealDataSource>(_Saved([saved]));
+        final rows = [
+          saved,
+          _meal('Quick bread', MealSourceEntity.custom),
+          _meal('Shop bread', MealSourceEntity.off),
+        ];
+        _search
+          ..products = rows
+          ..food = rows;
+        await tester.pumpWidget(_app());
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'bread');
+        await tester.pumpAndSettle();
+        if (tab != 'all') {
+          await tester.tap(
+            find.text(
+              tab == 'food' ? l10nEn.searchFoodPage : l10nEn.searchProductsPage,
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        // Only the diary-only one: not My foods, not a database result.
+        expect(find.byType(MealItemCard), findsNWidgets(3));
+        expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.more_vert_rounded));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10nEn.recentRemoveLabel));
+        await tester.pumpAndSettle();
+        expect(find.byType(MealItemCard), findsNWidgets(2));
+        expect(_intakeUsecase.hidden, ['Quick bread']);
+
+        await tester.tap(find.text(l10nEn.undoLabel));
+        await tester.pumpAndSettle();
+        expect(find.byType(MealItemCard), findsNWidgets(3));
+        expect(_intakeUsecase.hidden, isEmpty);
+      });
+    }
   });
 }
