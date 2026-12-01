@@ -178,6 +178,15 @@ class HabitLink with WidgetsBindingObserver {
     }
   }
 
+  static String? _launch;
+
+  /// Makes the launch screen match the app: "light", "dark" or "system".
+  static void setLaunchScreen(String mode) {
+    if (!_supported || _launch == mode) return;
+    _launch = mode;
+    channel.invokeMethod<void>('splash', mode).ignore();
+  }
+
   /// Tells Android the app is up, which it notes in its log: how long opening
   /// took, from the tap.
   static void reportDrawn() {

@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:opennutritracker/features/habits/presentation/habits_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
 import 'package:opennutritracker/features/habits/presentation/habit_screen.dart';
@@ -337,6 +342,43 @@ class _LazyIndexedStack extends StatefulWidget {
 
 class _LazyIndexedStackState extends State<_LazyIndexedStack> {
   late final Set<int> _built = {widget.index};
+
+  /// Builds the tabs not opened yet, one at a time while nothing is going on,
+  /// so that the first visit to one does not stop for it.
+  Timer? _ahead;
+  DateTime _touched = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    // Not where widgets are tested: a timer of ours would outlive the test.
+    if (kReleaseMode) {
+      _ahead = Timer.periodic(const Duration(milliseconds: 700), _buildAhead);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ahead?.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    super.dispose();
+  }
+
+  void _onPointer(PointerEvent event) => _touched = DateTime.now();
+
+  void _buildAhead(Timer timer) {
+    final next = [
+      for (var i = 0; i < widget.children.length; i++)
+        if (!_built.contains(i)) i,
+    ].firstOrNull;
+    if (next == null) return timer.cancel();
+    // A fling goes on after the finger is gone.
+    final quiet =
+        DateTime.now().difference(_touched) > const Duration(seconds: 2) &&
+        !SchedulerBinding.instance.hasScheduledFrame;
+    if (quiet) setState(() => _built.add(next));
+  }
 
   @override
   void didUpdateWidget(_LazyIndexedStack old) {

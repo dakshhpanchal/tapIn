@@ -70,6 +70,19 @@ final _appLocales = appLocales(S.supportedLocales);
 Future<void> _refreshDailyReminder(Locale? locale) =>
     locator<DailyReminderScheduler>().refresh(locale: locale);
 
+/// Without the stretch at the end of a list: it redraws the whole page through
+/// a shader, and drops frames every time a list is flung to its end.
+class _PlainScrollBehavior extends MaterialScrollBehavior {
+  const _PlainScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
 /// What can wait until the app is on screen and has settled.
 void _afterFirstScreen(Locale? savedLocale) {
   WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -186,16 +199,18 @@ void _runAppWithSentryReporting(
   bool savedUseMaterialYou,
   int? savedAccentColor,
 ) async {
+  // On screen first: starting the reporter takes about a tenth of a second.
+  runAppWithChangeNotifiers(
+    isUserInitialized,
+    savedAppTheme,
+    savedLocale,
+    savedUsesKilojoules,
+    savedUseMaterialYou,
+    savedAccentColor,
+  );
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
   await SentryFlutter.init(
     (options) => configureSentryOptions(options, dsn: Env.sentryDns),
-    appRunner: () => runAppWithChangeNotifiers(
-      isUserInitialized,
-      savedAppTheme,
-      savedLocale,
-      savedUsesKilojoules,
-      savedUseMaterialYou,
-      savedAccentColor,
-    ),
   );
 }
 
@@ -393,9 +408,13 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
     AppPalette lightPalette,
     AppPalette darkPalette,
   ) {
+    HabitLink.setLaunchScreen(
+      Provider.of<ThemeModeProvider>(context).themeMode.name,
+    );
     return MaterialApp(
       onGenerateTitle: (context) => S.of(context).appTitle,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _PlainScrollBehavior(),
       theme: buildAppTheme(lightPalette),
       darkTheme: buildAppTheme(darkPalette),
       themeMode: Provider.of<ThemeModeProvider>(context).themeMode,

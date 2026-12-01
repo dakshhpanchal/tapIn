@@ -309,7 +309,6 @@ class _HabitScreenState extends State<HabitScreen> {
       explicitChildNodes: true,
       child: Material(
         color: LoopColors.of(context).card,
-        elevation: 1,
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 16, 4, bottom),
           child: Column(

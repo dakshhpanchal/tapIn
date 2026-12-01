@@ -1,8 +1,10 @@
 package com.tapin.app
 
 import android.app.LocaleManager
+import android.app.UiModeManager
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.LocaleList
 import com.tapin.app.habits.HabitReminders
 import com.tapin.app.habits.HabitStore
@@ -47,6 +49,14 @@ class MainActivity : FlutterFragmentActivity() {
      * racing engine startup for the one launch that most needs to work.
      */
     private var healthRationalePending = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Straight into the app: no reveal after the launch screen.
+        if (Build.VERSION.SDK_INT >= 31) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -126,6 +136,19 @@ class MainActivity : FlutterFragmentActivity() {
                         val taps = HabitStore.take(applicationContext, profile)
                         runOnUiThread { result.success(taps) }
                     }
+                }
+                "splash" -> {
+                    // Kept by the system for the next time it opens the app.
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                            when (call.arguments as? String) {
+                                "light" -> UiModeManager.MODE_NIGHT_NO
+                                "dark" -> UiModeManager.MODE_NIGHT_YES
+                                else -> UiModeManager.MODE_NIGHT_AUTO
+                            },
+                        )
+                    }
+                    result.success(null)
                 }
                 "drawn" -> {
                     reportFullyDrawn()

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
@@ -178,6 +179,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Stack(
       children: [
         ListView(
+          // The whole day is built at once, not as it scrolls into view.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(

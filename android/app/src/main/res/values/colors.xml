@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
-    <!-- The launch screen is black in light and dark mode, so the system splash
-         blends into the Flutter splash
-         (see lib/core/presentation/splash_screen.dart). -->
-    <color name="splash_background">#000000</color>
+    <!-- The launch screen is the app's own background, so it looks open at
+         once. -->
+    <color name="splash_background">#F6F5FC</color>
     <color name="habit_widget_card">#FAFAFA</color>
     <color name="habit_widget_text">#757575</color>
 </resources>

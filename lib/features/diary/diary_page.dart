@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -124,6 +125,8 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
     bool showActivityTracking,
   ) {
     return ListView(
+      // The whole day is built at once, not as it scrolls into view.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
       // Clears the floating Add button.
       padding: const EdgeInsets.only(bottom: 96),
       children: [

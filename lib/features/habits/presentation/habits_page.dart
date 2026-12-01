@@ -432,7 +432,6 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
         container: true,
         child: Material(
           color: c.header,
-          elevation: 2,
           child: SizedBox(
             height: habitCell,
             child: Padding(
@@ -624,7 +623,6 @@ class _HabitRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 3),
       child: Material(
         color: selected ? c.highlighted : c.card,
-        elevation: 1,
         shape: selected
             ? const RoundedRectangleBorder(
                 side: BorderSide(color: Color(0xFF9E9E9E), width: 2),

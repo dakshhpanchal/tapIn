@@ -3,11 +3,10 @@ import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 
 /// The one card surface of the friendly-flat design: a rounded tile with a
-/// hairline border and a single soft, low shadow. Quiet depth — enough to lift
-/// content off the warm canvas without the heaviness of clay or stacked elevation.
+/// hairline border. No shadow: blurring one for every card on screen took the
+/// graphics chip past its 8 ms for a frame at 120 Hz, and scrolling dropped.
 ///
-/// Pass [color] for a tinted tile (e.g. a macro card); the border and shadow
-/// adapt to the active light/dark palette.
+/// Pass [color] for a tinted tile (e.g. a macro card); the border adapts to the active light/dark palette.
 class AppCard extends StatelessWidget {
   final Widget? child;
   final Color? color;
@@ -42,9 +41,6 @@ class AppCard extends StatelessWidget {
         color: color ?? palette.surface,
         borderRadius: radius,
         border: bordered ? Border.all(color: palette.border, width: Dimens.hairline) : null,
-        boxShadow: [
-          BoxShadow(color: palette.shadow, blurRadius: 18, offset: const Offset(0, 6)),
-        ],
       ),
       // A transparent Material directly below the colored decoration so any
       // descendant ListTile/InkWell paints on this ancestor rather than
