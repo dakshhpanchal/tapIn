@@ -182,31 +182,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           // The whole day is built at once, not as it scrolls into view.
           scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Dimens.spacing16,
-                Dimens.spacing16,
-                Dimens.spacing16,
-                Dimens.spacing4,
-              ),
-              // Wrap rather than Row so the two chips drop onto a second line
-              // at large text scale instead of overflowing off the edge.
-              child: Wrap(
-                spacing: Dimens.spacing12,
-                runSpacing: Dimens.spacing8,
-                children: [
-                  QuickWeightWidget(
-                    weightKg: userWeightKg,
-                    bodyWeightUnit: bodyWeightUnit,
+            // The weight is on the dashboard now; water keeps its chip.
+            if (trackWater)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Dimens.spacing16,
+                  Dimens.spacing16,
+                  Dimens.spacing16,
+                  Dimens.spacing4,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: QuickWaterWidget(
+                    waterMlToday: waterMlToday,
+                    waterGoalMl: waterGoalMl,
                   ),
-                  if (trackWater)
-                    QuickWaterWidget(
-                      waterMlToday: waterMlToday,
-                      waterGoalMl: waterGoalMl,
-                    ),
-                ],
-              ),
-            ),
+                ),
+              )
+            else
+              const SizedBox(height: Dimens.spacing8),
             const FastingHomeChip(),
             const SizedBox(height: Dimens.spacing8),
             DashboardWidget(
@@ -220,6 +214,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               totalCarbsGoal: totalCarbsGoal,
               totalFatsGoal: totalFatsGoal,
               totalProteinsGoal: totalProteinsGoal,
+              topRight: DashboardWeightStat(
+                weightKg: userWeightKg,
+                bodyWeightUnit: bodyWeightUnit,
+              ),
             ),
             // Day-one / empty-day guidance: when nothing is logged yet, point
             // the way to the centre + rather than leaving a silent dashboard.

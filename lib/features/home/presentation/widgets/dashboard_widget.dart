@@ -22,6 +22,9 @@ class DashboardWidget extends StatefulWidget {
   final double totalFatsGoal;
   final double totalProteinsGoal;
 
+  /// Shown at the top right, where Burned was: the weight.
+  final Widget? topRight;
+
   const DashboardWidget({
     super.key,
     required this.totalKcalSupplied,
@@ -34,6 +37,7 @@ class DashboardWidget extends StatefulWidget {
     required this.totalCarbsGoal,
     required this.totalFatsGoal,
     required this.totalProteinsGoal,
+    this.topRight,
   });
 
   @override
@@ -103,8 +107,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               children: [
                 Row(
                   children: [
-                    // tapIn: no Burned beside it. Activities are not tracked,
-                    // so it only ever read 0.
+                    // tapIn: the weight where Burned was. Activities are not
+                    // tracked, so Burned only ever read 0.
                     Expanded(
                       child: _MiniStat(
                         icon: Icons.arrow_downward_rounded,
@@ -113,6 +117,13 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                         color: palette.proteinColor,
                       ),
                     ),
+                    if (widget.topRight != null)
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.topEnd,
+                          child: widget.topRight,
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: Dimens.spacing16),

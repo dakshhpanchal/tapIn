@@ -83,13 +83,19 @@ class QuickWeightWidget extends StatelessWidget {
     );
   }
 
-  Future<void> _showWeightDialog(BuildContext context) async {
+  Future<void> _showWeightDialog(BuildContext context) =>
+      logWeight(context, weightKg, bodyWeightUnit);
+
+  /// Asks for today's weight and saves it, as the chip and the dashboard do.
+  static Future<void> logWeight(
+    BuildContext context,
+    double weightKg,
+    BodyWeightUnit bodyWeightUnit,
+  ) async {
     final newKg = await showDialog<double>(
       context: context,
-      builder: (context) => SetWeightDialog(
-        initialKg: weightKg,
-        unit: bodyWeightUnit,
-      ),
+      builder: (context) =>
+          SetWeightDialog(initialKg: weightKg, unit: bodyWeightUnit),
     );
 
     if (newKg == null || !context.mounted) return;
@@ -109,5 +115,86 @@ class QuickWeightWidget extends StatelessWidget {
     // screen showing the pre-edit weight until the next manual reload.
     final user = await locator<GetUserUsecase>().getUserData();
     await locator<ProfileBloc>().updateUser(user);
+  }
+}
+
+/// The weight on the dashboard, laid out like Supplied beside it. A tap logs
+/// today's weight.
+class DashboardWeightStat extends StatelessWidget {
+  final double weightKg;
+  final BodyWeightUnit bodyWeightUnit;
+
+  const DashboardWeightStat({
+    super.key,
+    required this.weightKg,
+    required this.bodyWeightUnit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = isDark ? AppPalette.dark : AppPalette.light;
+    final textTheme = Theme.of(context).textTheme;
+    final color = Theme.of(context).colorScheme.primary;
+    final shown = formatBodyWeight(
+      weightKg,
+      bodyWeightUnit,
+      kgLabel: S.of(context).kgLabel,
+      lbLabel: S.of(context).lbsLabel,
+      stLabel: S.of(context).stLabel,
+    );
+    return Semantics(
+      identifier: 'home-weight-chip',
+      button: true,
+      label: '${S.of(context).weightLabel}, $shown',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: Dimens.borderRadiusM,
+        onTap: () =>
+            QuickWeightWidget.logWeight(context, weightKg, bodyWeightUnit),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.monitor_weight_rounded,
+                  color: color,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      shown,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.edit_rounded, size: 14, color: palette.textMuted),
+                ],
+              ),
+              Text(
+                S.of(context).weightLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
