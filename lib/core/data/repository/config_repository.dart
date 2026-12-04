@@ -84,6 +84,9 @@ class ConfigRepository {
     await _configDataSource.setConfigKcalAdjustment(kcalAdjustment);
   }
 
+  Future<void> setConfigLockedKcalGoal(double? kcal) =>
+      _configDataSource.setConfigLockedKcalGoal(kcal);
+
   Future<void> setConfigShowActivityTracking(bool show) async {
     await _configDataSource.setConfigShowActivityTracking(show);
   }

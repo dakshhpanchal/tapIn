@@ -60,13 +60,14 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       )
       ..userCarbGoalPct = (fields[6] as num?)?.toDouble()
       ..userProteinGoalPct = (fields[7] as num?)?.toDouble()
-      ..userFatGoalPct = (fields[8] as num?)?.toDouble();
+      ..userFatGoalPct = (fields[8] as num?)?.toDouble()
+      ..lockedKcalGoal = (fields[43] as num?)?.toDouble();
   }
 
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(43)
+      ..writeByte(44)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -152,7 +153,9 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(41)
       ..write(obj.localeSyncSeeded)
       ..writeByte(42)
-      ..write(obj.trackWater);
+      ..write(obj.trackWater)
+      ..writeByte(43)
+      ..write(obj.lockedKcalGoal);
   }
 
   @override
@@ -234,7 +237,8 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
       )
       ..userCarbGoalPct = (json['userCarbGoalPct'] as num?)?.toDouble()
       ..userProteinGoalPct = (json['userProteinGoalPct'] as num?)?.toDouble()
-      ..userFatGoalPct = (json['userFatGoalPct'] as num?)?.toDouble();
+      ..userFatGoalPct = (json['userFatGoalPct'] as num?)?.toDouble()
+      ..lockedKcalGoal = (json['lockedKcalGoal'] as num?)?.toDouble();
 
 Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'hasAcceptedDisclaimer': instance.hasAcceptedDisclaimer,
@@ -282,6 +286,7 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'trackedDaysOffsetMinutes': instance.trackedDaysOffsetMinutes,
   'localeSyncSeeded': instance.localeSyncSeeded,
   'trackWater': instance.trackWater,
+  'lockedKcalGoal': instance.lockedKcalGoal,
 };
 
 const _$AppThemeDBOEnumMap = {

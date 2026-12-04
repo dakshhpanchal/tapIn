@@ -22,6 +22,17 @@ class _FakeSettingsBloc extends Fake implements SettingsBloc {
   @override
   Future<double> getKcalAdjustment() async => 0;
 
+
+  double? lockedKcalGoal;
+
+  @override
+
+  Future<double?> getLockedKcalGoal() async => lockedKcalGoal;
+
+  @override
+
+  Future<void> setLockedKcalGoal(double? kcal) async => lockedKcalGoal = kcal;
+
   @override
   Future<void> setKcalAdjustment(double kcalAdjustment) async {}
 

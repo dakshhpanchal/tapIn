@@ -111,6 +111,7 @@ class KcalGoalBreakdownEntity extends Equatable {
   factory KcalGoalBreakdownEntity.compute({
     required UserEntity user,
     double? userKcalAdjustment,
+    double? lockedKcalGoal,
     required double totalKcalActivities,
     double? userCarbsGoalPct,
     double? userFatsGoalPct,
@@ -179,6 +180,7 @@ class KcalGoalBreakdownEntity extends Equatable {
       totalKcalActivities,
       kcalUserAdjustment: userKcalAdjustment,
       caloriesTaperEnabled: user.caloriesTaperEnabled,
+      lockedKcalGoal: lockedKcalGoal,
     );
 
     final carbsGrams = MacroCalc.getTotalCarbsGoal(
@@ -213,7 +215,11 @@ class KcalGoalBreakdownEntity extends Equatable {
       tdeeKcal: tdee,
       baseAdjustmentKcal: baseAdjustment,
       effectiveAdjustmentKcal: effectiveAdjustment,
-      manualKcalAdjustment: userKcalAdjustment ?? 0,
+      // Locked, what keeps the goal where it was locked: the parts still add
+      // up to the total.
+      manualKcalAdjustment: lockedKcalGoal != null
+          ? lockedKcalGoal - tdee - effectiveAdjustment
+          : userKcalAdjustment ?? 0,
       activityKcal: totalKcalActivities,
       totalKcalGoal: totalGoal,
       carbsFractionGoal: userCarbsGoalPct ?? MacroCalc.defaultCarbsPercentageGoal,

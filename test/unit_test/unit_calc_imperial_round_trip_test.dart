@@ -3,10 +3,10 @@ import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 
 void main() {
   group('UnitCalc.lbsToKg', () {
-    test('preserves two decimal places (regression for PR #348)', () {
-      expect(UnitCalc.lbsToKg(150), closeTo(68.04, 0.0001));
-      expect(UnitCalc.lbsToKg(200), closeTo(90.72, 0.0001));
-      expect(UnitCalc.lbsToKg(176), closeTo(79.83, 0.0001));
+    test('preserves four decimal places (regression for PR #348)', () {
+      expect(UnitCalc.lbsToKg(150), closeTo(68.0389, 0.00001));
+      expect(UnitCalc.lbsToKg(200), closeTo(90.7186, 0.00001));
+      expect(UnitCalc.lbsToKg(176), closeTo(79.8324, 0.00001));
     });
 
     test('round-trip lbs → kg → lbs is exact for whole-pound weights', () {
@@ -29,12 +29,12 @@ void main() {
   });
 
   group('UnitCalc.kgToLbs', () {
-    test('keeps one decimal place', () {
+    test('keeps two decimal places', () {
       // Whole-pound rounding used to make the same weight read differently
       // between the home chip / Trends (one decimal) and the rest of the app.
-      expect(UnitCalc.kgToLbs(50), closeTo(110.2, 1e-9));
-      expect(UnitCalc.kgToLbs(70), closeTo(154.3, 1e-9));
-      expect(UnitCalc.kgToLbs(100), closeTo(220.5, 1e-9));
+      expect(UnitCalc.kgToLbs(50), closeTo(110.23, 1e-9));
+      expect(UnitCalc.kgToLbs(70), closeTo(154.32, 1e-9));
+      expect(UnitCalc.kgToLbs(100), closeTo(220.46, 1e-9));
     });
 
     test('handles zero weight', () {

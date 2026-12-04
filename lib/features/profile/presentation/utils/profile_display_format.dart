@@ -1,13 +1,14 @@
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 
-String formatProfileWeight(double weight) {
-  final roundedToOneDecimal = double.parse(weight.toStringAsFixed(1));
-  if (roundedToOneDecimal == roundedToOneDecimal.roundToDouble()) {
-    return roundedToOneDecimal.toStringAsFixed(0);
-  }
-  return roundedToOneDecimal.toStringAsFixed(1);
-}
+/// Up to two decimals, as weights are entered, without trailing zeros:
+/// 72.45, 72.5, 72.
+///
+/// [decimals] is 1 for a weight worked out rather than entered.
+String formatProfileWeight(double weight, {int decimals = 2}) => weight
+    .toStringAsFixed(decimals)
+    .replaceFirst(RegExp(r'0+$'), '')
+    .replaceFirst(RegExp(r'\.$'), '');
 
 /// Formats a stored centimetre height for display. Imperial reads as
 /// "5 ft 9 in" rather than decimal feet, the way people actually say it.
@@ -38,16 +39,19 @@ String formatBodyWeight(
   required String kgLabel,
   required String lbLabel,
   required String stLabel,
+  int decimals = 2,
 }) {
   switch (unit) {
     case BodyWeightUnit.kg:
-      return '${formatProfileWeight(weightKg)} $kgLabel';
+      return '${formatProfileWeight(weightKg, decimals: decimals)} $kgLabel';
     case BodyWeightUnit.lb:
-      return '${formatProfileWeight(UnitCalc.kgToLbs(weightKg))} $lbLabel';
+      return '${formatProfileWeight(UnitCalc.kgToLbs(weightKg), decimals: decimals)} $lbLabel';
     case BodyWeightUnit.st:
-      // One decimal, because that is what formatProfileWeight prints: at the
-      // two-decimal default a 13.99 lb remainder renders as a full stone.
-      final (stones, pounds) = UnitCalc.kgToStLb(weightKg, poundsDecimals: 1);
-      return '$stones $stLabel ${formatProfileWeight(pounds)} $lbLabel';
+      // Two decimals, as formatProfileWeight prints them.
+      final (stones, pounds) = UnitCalc.kgToStLb(
+        weightKg,
+        poundsDecimals: decimals,
+      );
+      return '$stones $stLabel ${formatProfileWeight(pounds, decimals: decimals)} $lbLabel';
   }
 }

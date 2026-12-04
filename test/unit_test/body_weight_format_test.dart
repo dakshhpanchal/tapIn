@@ -101,11 +101,15 @@ void main() {
 
     test('a remainder that rounds to 14 lb is shown as the next stone', () {
       // 10 st is 63.5029 kg. Just under that, the raw remainder is 13.97 lb,
-      // which clears the two-decimal rollover guard but prints as '14' once
-      // formatProfileWeight rounds it to one decimal.
+      // which prints as is at two decimals and as '14' at one, where it rolls
+      // into the next stone.
       const justUnderTenStoneKg = 63.49;
       expect(
         formatBodyWeight(justUnderTenStoneKg, BodyWeightUnit.st, kgLabel: kgLabel, lbLabel: lbLabel, stLabel: stLabel),
+        equals('9 st 13.97 lbs'),
+      );
+      expect(
+        formatBodyWeight(justUnderTenStoneKg, BodyWeightUnit.st, kgLabel: kgLabel, lbLabel: lbLabel, stLabel: stLabel, decimals: 1),
         equals('10 st 0 lbs'),
       );
     });

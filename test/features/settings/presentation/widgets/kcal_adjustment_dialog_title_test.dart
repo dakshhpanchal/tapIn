@@ -15,6 +15,12 @@ import '../../../../helpers/test_l10n.dart';
 class _FakeSettingsBloc extends Fake implements SettingsBloc {
   @override
   Future<double> getKcalAdjustment() async => 300;
+
+  double? lockedKcalGoal;
+  @override
+  Future<double?> getLockedKcalGoal() async => lockedKcalGoal;
+  @override
+  Future<void> setLockedKcalGoal(double? kcal) async => lockedKcalGoal = kcal;
 }
 
 class _FakeProfileBloc extends Fake implements ProfileBloc {

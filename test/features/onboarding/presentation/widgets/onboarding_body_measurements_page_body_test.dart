@@ -385,11 +385,11 @@ void main() {
       await tester.tap(find.text(l10nEn.stLabel));
       await tester.pump();
 
-      // 80 kg -> 12 st 8.4 lb; the stones/pounds fields must show the just
+      // 80 kg -> 12 st 8.37 lb; the stones/pounds fields must show the just
       // -typed value, not be blank (which the initialWeightKg-only seed bug
       // used to produce).
       expect(find.text('12'), findsOneWidget);
-      expect(find.text('8.4'), findsOneWidget);
+      expect(find.text('8.37'), findsOneWidget);
 
       await tester.tap(find.text(l10nEn.kgLabel));
       await tester.pump();

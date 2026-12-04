@@ -61,12 +61,13 @@ class UnitCalc {
   /// home chip and Trends show one decimal); this keeps every surface
   /// consistent and loses less precision on the way out.
   static double kgToLbs(double kg) {
-    return double.parse((kg * 2.20462).toStringAsFixed(1));
+    return double.parse((kg * 2.20462).toStringAsFixed(2));
   }
 
-  /// Preserves two decimal places so round-tripping lbs→kg→lbs stays exact.
+  /// Keeps four decimal places, so a weight entered in pounds to two
+  /// decimals comes back as it was entered.
   static double lbsToKg(double lbs) {
-    return double.parse((lbs / 2.20462).toStringAsFixed(2));
+    return double.parse((lbs / 2.20462).toStringAsFixed(4));
   }
 
   /// Splits a kilogram weight into whole stones and the remaining pounds for

@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/calories_profile_info_dialog.dart';
+import 'package:opennutritracker/core/utils/calc/calorie_goal_calc.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
@@ -44,6 +45,19 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
 
   late final TextEditingController _kcalController;
 
+  /// The daily total, typed in instead of the adjustment.
+  final _totalController = TextEditingController();
+  final _totalFocusNode = FocusNode();
+
+  /// The goal before the user's adjustment and activities, from the weight.
+  double? _base;
+
+  /// Whether the total was typed in since it was last filled in.
+  bool _totalEdited = false;
+
+  /// The total stays as it is when the weight changes.
+  bool _locked = false;
+
   /// Whether the user has typed into the field since it was last filled
   /// in. Untouched kJ text is a rounded conversion (100 kcal shows as
   /// 418 kJ), so re-parsing it would drift the stored value (#1371).
@@ -66,6 +80,8 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
   void dispose() {
     _kcalController.dispose();
     _kcalFocusNode.dispose();
+    _totalController.dispose();
+    _totalFocusNode.dispose();
     super.dispose();
   }
 
@@ -75,8 +91,12 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
   }
 
   Future<void> _load() async {
-    final kcal = await widget.settingsBloc.getKcalAdjustment();
+    var kcal = await widget.settingsBloc.getKcalAdjustment();
     final user = await widget.profileBloc.getUser();
+    final locked = await widget.settingsBloc.getLockedKcalGoal();
+    final base = CalorieGoalCalc.getBaseKcalGoal(user);
+    // Locked, the adjustment is whatever keeps the total there today.
+    if (locked != null) kcal = locked - base;
     if (!mounted) return;
     final usesKj = Provider.of<EnergyUnitProvider>(
       context,
@@ -86,6 +106,8 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
     setState(() {
       _kcalAdjustment = kcal;
       _user = user;
+      _base = base;
+      _locked = locked != null;
       _kcalController.text = display.round().toString();
       _loaded = true;
     });
@@ -113,7 +135,9 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
     final asKcal = usesKj
         ? UnitCalc.kjToKcal(parsed.toDouble())
         : parsed.toDouble();
-    final clamped = asKcal.clamp(_minKcalAdjustment, _maxKcalAdjustment);
+    final clamped = asKcal
+        .clamp(_minKcalAdjustment, _maxKcalAdjustment)
+        .toDouble();
     final clampedDisplay = usesKj ? UnitCalc.kcalToKj(clamped) : clamped;
     setState(() => _kcalAdjustment = clamped);
     _kcalController.text = clampedDisplay.round().toString();
@@ -160,6 +184,109 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
     _kcalTextEdited = false;
   }
 
+  /// The daily total in the unit on screen.
+  double _totalShown(bool usesKj) {
+    final total = (_base ?? 0) + _kcalAdjustment;
+    return usesKj ? UnitCalc.kcalToKj(total) : total;
+  }
+
+  /// A typed total becomes the adjustment that reaches it. It is not held to
+  /// the slider's range.
+  void _applyTotal() {
+    if (!_totalEdited) return;
+    _totalEdited = false;
+    final base = _base;
+    final typed = int.tryParse(_totalController.text.trim());
+    if (base == null || typed == null || typed <= 0) return;
+    final usesKj = Provider.of<EnergyUnitProvider>(
+      context,
+      listen: false,
+    ).usesKilojoules;
+    final kcal = usesKj
+        ? UnitCalc.kjToKcal(typed.toDouble())
+        : typed.toDouble();
+    if ((kcal - (base + _kcalAdjustment)).abs() < 0.5) return;
+    setState(() => _kcalAdjustment = kcal - base);
+    final shown = usesKj ? UnitCalc.kcalToKj(_kcalAdjustment) : _kcalAdjustment;
+    _kcalController.text = shown.round().toString();
+    _kcalTextEdited = false;
+  }
+
+  Widget _totalSection(BuildContext context, bool usesKj, String unitLabel) {
+    if (!_totalFocusNode.hasFocus) {
+      final text = _totalShown(usesKj).round().toString();
+      if (_totalController.text != text) _totalController.text = text;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 32),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Daily Total',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            SizedBox(
+              width: MediaQuery.textScalerOf(context).scale(128),
+              child: Semantics(
+                identifier: 'kcal-total-input',
+                child: TextField(
+                  controller: _totalController,
+                  focusNode: _totalFocusNode,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  textAlign: TextAlign.right,
+                  decoration: InputDecoration(
+                    suffixText: unitLabel,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                  ),
+                  onChanged: (_) => _totalEdited = true,
+                  onSubmitted: (_) => _applyTotal(),
+                  onEditingComplete: () {
+                    _applyTotal();
+                    _totalFocusNode.unfocus();
+                  },
+                  onTapOutside: (_) {
+                    _applyTotal();
+                    _totalFocusNode.unfocus();
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Before activities, which add to it.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        Semantics(
+          identifier: 'kcal-total-lock',
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Lock Daily Total'),
+            subtitle: const Text(
+              'Keeps this total when you log a new weight. Off, it follows '
+              'your weight.',
+            ),
+            value: _locked,
+            onChanged: (v) {
+              _applyTotal();
+              setState(() => _locked = v);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _openCaloriesProfileDialog() async {
     final user = _user;
     if (user == null) return;
@@ -184,8 +311,12 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
     _applyKcalInput();
     // round(), not toInt(): a kJ slider step converts to kcal with float
     // noise (209.2 / 4.184 = 49.999…) that truncation turns into 49.
-    await widget.settingsBloc.setKcalAdjustment(
-      _kcalAdjustment.round().toDouble(),
+    _applyTotal();
+    final adjustment = _kcalAdjustment.round().toDouble();
+    await widget.settingsBloc.setKcalAdjustment(adjustment);
+    final base = _base;
+    await widget.settingsBloc.setLockedKcalGoal(
+      _locked && base != null ? (base + adjustment).roundToDouble() : null,
     );
     widget.settingsBloc.add(LoadSettingsEvent());
     widget.homeBloc.add(const LoadItemsEvent());
@@ -391,6 +522,7 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
                               ),
                             ],
                           ),
+                          _totalSection(context, usesKj, unitLabel),
                         ],
                       );
                     },

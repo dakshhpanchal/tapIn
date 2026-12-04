@@ -53,6 +53,7 @@ class ConfigDataSource {
         : ConfigDBO.empty();
     if (profile != null) {
       merged.userKcalAdjustment = profile.userKcalAdjustment;
+      merged.lockedKcalGoal = profile.lockedKcalGoal;
       merged.userCarbGoalPct = profile.userCarbGoalPct;
       merged.userProteinGoalPct = profile.userProteinGoalPct;
       merged.userFatGoalPct = profile.userFatGoalPct;
@@ -70,6 +71,7 @@ class ConfigDataSource {
       // opted out of the health import with no watermark of its own, which
       // is what it is.
       merged.userKcalAdjustment = null;
+      merged.lockedKcalGoal = null;
       merged.userCarbGoalPct = null;
       merged.userProteinGoalPct = null;
       merged.userFatGoalPct = null;
@@ -198,6 +200,12 @@ class ConfigDataSource {
 
   Future<void> setConfigKcalAdjustment(double kcalAdjustment) async {
     await _update((c) => c.userKcalAdjustment = kcalAdjustment);
+  }
+
+  /// Holds the daily goal at [kcal] before activities; null lets it follow
+  /// the weight again.
+  Future<void> setConfigLockedKcalGoal(double? kcal) async {
+    await _update((c) => c.lockedKcalGoal = kcal);
   }
 
   Future<void> setConfigCarbGoalPct(double carbGoalPct) async {

@@ -216,6 +216,11 @@ class ConfigDBO extends HiveObject {
   // existing configs keep the water tile until the user turns it off.
   @HiveField(42)
   bool? trackWater;
+  // tapIn: the daily kcal goal before activities, held where the user locked
+  // it, so a new weight does not move it. Null means worked out as usual.
+  // Per profile.
+  @HiveField(43)
+  double? lockedKcalGoal;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,

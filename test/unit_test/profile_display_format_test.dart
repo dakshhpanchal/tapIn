@@ -15,8 +15,10 @@ void main() {
       expect(formatProfileWeight(154.0000001), '154');
     });
 
-    test('rounds values to one decimal place', () {
-      expect(formatProfileWeight(154.25), '154.3');
+    test('rounds values to two decimal places', () {
+      expect(formatProfileWeight(154.25), '154.25');
+      expect(formatProfileWeight(154.257), '154.26');
+      expect(formatProfileWeight(154.25, decimals: 1), '154.3');
     });
   });
 }

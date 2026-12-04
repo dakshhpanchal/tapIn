@@ -357,6 +357,8 @@ class _OnboardingBodyMeasurementsPageBodyState
     kgLabel: S.of(context).kgLabel,
     lbLabel: S.of(context).lbsLabel,
     stLabel: S.of(context).stLabel,
+    // Worked out, not entered: one decimal is enough.
+    decimals: 1,
   );
 
   /// Fills the optional target field with the suggested weight. The stones

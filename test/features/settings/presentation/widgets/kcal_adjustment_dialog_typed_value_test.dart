@@ -23,6 +23,17 @@ class _FakeSettingsBloc extends Fake implements SettingsBloc {
   @override
   Future<double> getKcalAdjustment() async => storedAdjustment;
 
+
+  double? lockedKcalGoal;
+
+  @override
+
+  Future<double?> getLockedKcalGoal() async => lockedKcalGoal;
+
+  @override
+
+  Future<void> setLockedKcalGoal(double? kcal) async => lockedKcalGoal = kcal;
+
   @override
   Future<void> setKcalAdjustment(double kcalAdjustment) async {
     savedAdjustments.add(kcalAdjustment);
@@ -99,7 +110,7 @@ void main() {
     (tester) async {
       await openDialog(tester);
 
-      await tester.enterText(find.byType(TextField), '250');
+      await tester.enterText(find.byType(TextField).first, '250');
       await tester.tap(find.text(l10nEn.dialogOKLabel));
       await tester.pumpAndSettle();
 
@@ -113,7 +124,7 @@ void main() {
   ) async {
     await openDialog(tester, usesKilojoules: true);
 
-    await tester.enterText(find.byType(TextField), '1000');
+    await tester.enterText(find.byType(TextField).first, '1000');
     await tester.tap(find.text(l10nEn.dialogOKLabel));
     await tester.pumpAndSettle();
 
@@ -143,8 +154,8 @@ void main() {
   ) async {
     await openDialog(tester);
 
-    await tester.tap(find.byType(TextField));
-    await tester.enterText(find.byType(TextField), '250');
+    await tester.tap(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first, '250');
     await tester.pump();
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
@@ -158,7 +169,7 @@ void main() {
     settingsBloc.storedAdjustment = 100;
     await openDialog(tester, usesKilojoules: true);
 
-    await tester.tap(find.byType(TextField));
+    await tester.tap(find.byType(TextField).first);
     await tester.pump();
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
@@ -173,7 +184,7 @@ void main() {
   ) async {
     await openDialog(tester);
 
-    await tester.enterText(find.byType(TextField), '5000');
+    await tester.enterText(find.byType(TextField).first, '5000');
     await tester.tap(find.text(l10nEn.dialogOKLabel));
     await tester.pumpAndSettle();
 
@@ -186,7 +197,7 @@ void main() {
     settingsBloc.storedAdjustment = 100;
     await openDialog(tester);
 
-    await tester.enterText(find.byType(TextField), '');
+    await tester.enterText(find.byType(TextField).first, '');
     await tester.tap(find.text(l10nEn.dialogOKLabel));
     await tester.pumpAndSettle();
 

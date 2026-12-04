@@ -56,6 +56,9 @@ class AddConfigUsecase {
     await _configRepository.setConfigKcalAdjustment(kcalAdjustment);
   }
 
+  Future<void> setConfigLockedKcalGoal(double? kcal) =>
+      _configRepository.setConfigLockedKcalGoal(kcal);
+
   Future<void> setConfigMacroGoalPct(
     double carbGoalPct,
     double proteinGoalPct,

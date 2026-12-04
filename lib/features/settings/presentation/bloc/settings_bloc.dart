@@ -215,6 +215,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     return config.userFatGoalPct;
   }
 
+  Future<double?> getLockedKcalGoal() async =>
+      (await _getConfigUsecase.getConfig()).lockedKcalGoal;
+
+  Future<void> setLockedKcalGoal(double? kcal) =>
+      _addConfigUsecase.setConfigLockedKcalGoal(kcal);
+
   Future<void> setKcalAdjustment(double kcalAdjustment) async {
     await _addConfigUsecase.setConfigKcalAdjustment(kcalAdjustment);
   }

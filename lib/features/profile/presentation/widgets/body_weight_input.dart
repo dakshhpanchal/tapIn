@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/bounds/validator.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
+import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// A body-weight text input that adapts to the user's chosen unit and always
@@ -72,17 +73,14 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
       case BodyWeightUnit.st:
         // _trim prints one decimal, so ask for the split at that precision
         // rather than seeding the field with a full stone of pounds.
-        final (stones, pounds) = UnitCalc.kgToStLb(kg, poundsDecimals: 1);
+        final (stones, pounds) = UnitCalc.kgToStLb(kg, poundsDecimals: 2);
         _stonesController.text = stones.toString();
         _poundsController.text = _trim(pounds);
     }
   }
 
-  /// Drops a trailing ".0" so a whole number reads as the user would type it.
-  String _trim(double value) {
-    if (value == value.roundToDouble()) return value.toInt().toString();
-    return value.toStringAsFixed(1);
-  }
+  /// Up to two decimals, without trailing zeros, as the user would type it.
+  String _trim(double value) => formatProfileWeight(value);
 
   @override
   void didUpdateWidget(covariant BodyWeightInput oldWidget) {
@@ -146,7 +144,7 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
         autofocus: widget.autofocus,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'^\d+([.,]\d{0,1})?$')),
+          FilteringTextInputFormatter.allow(RegExp(r'^\d+([.,]\d{0,2})?$')),
         ],
         decoration: InputDecoration(
           labelText: label,
@@ -204,7 +202,7 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
-                  RegExp(r'^\d+([.,]\d{0,1})?$'),
+                  RegExp(r'^\d+([.,]\d{0,2})?$'),
                 ),
               ],
               decoration: InputDecoration(labelText: S.of(context).lbsLabel),

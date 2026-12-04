@@ -35,7 +35,10 @@ class CalorieGoalCalc {
     double totalKcalActivities, {
     double? kcalUserAdjustment,
     bool caloriesTaperEnabled = false,
+    double? lockedKcalGoal,
   }) {
+    // Locked: the same every day, whatever the weight, with activities on top.
+    if (lockedKcalGoal != null) return lockedKcalGoal + totalKcalActivities;
     final baseAdjustment = getKcalGoalAdjustment(
       userEntity.goal,
       weeklyWeightGoalKg: userEntity.weeklyWeightGoalKg,
@@ -52,6 +55,21 @@ class CalorieGoalCalc {
         (kcalUserAdjustment ?? 0) +
         totalKcalActivities;
   }
+
+  /// The daily goal before activities and the user's own adjustment: what a
+  /// total typed in is measured against.
+  static double getBaseKcalGoal(UserEntity user) =>
+      getTdee(user) +
+      applyTargetWeightTaper(
+        baseAdjustment: getKcalGoalAdjustment(
+          user.goal,
+          weeklyWeightGoalKg: user.weeklyWeightGoalKg,
+        ),
+        currentWeightKg: user.weightKG,
+        targetWeightKg: user.targetWeightKg,
+        goal: user.goal,
+        taperEnabled: user.caloriesTaperEnabled,
+      );
 
   static double getKcalGoalAdjustment(UserWeightGoalEntity goal,
       {double? weeklyWeightGoalKg}) {
