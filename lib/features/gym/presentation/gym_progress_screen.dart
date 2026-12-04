@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -122,13 +123,15 @@ class _ConsistencyCard extends StatelessWidget {
                 borderData: FlBorderData(show: false),
                 titlesData: const FlTitlesData(show: false),
                 barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipItem: (group, _, rod, _) => BarTooltipItem(
-                      '${rod.toY.round()} · week of '
-                      '${DateFormat.MMMd().format(weeks[group.x].weekStart)}',
-                      text.labelMedium ?? const TextStyle(),
+                  touchTooltipData: ChartTooltip.barData(
+                    context,
+                    (group, _, rod, _) => ChartTooltip.bar(
+                      context,
+                      '${rod.toY.round()} '
+                      '${rod.toY.round() == 1 ? 'workout' : 'workouts'}',
+                      note:
+                          'Week of '
+                          '${DateFormat.MMMd().format(weeks[group.x].weekStart)}',
                     ),
                   ),
                 ),

@@ -120,9 +120,10 @@ void main() {
     final today = chart.data.lineBarsData.first.spots.last;
 
     expect(today.y, closeTo(UnitCalc.kcalToKj(_trackedKcal), 0.001));
-    expect(_tooltipFor(chart, today), '4347');
+    expect(_tooltipFor(chart, today), '4,347 kJ');
+    // The goal each day had, as a second line.
     expect(
-      chart.data.extraLinesData.horizontalLines.single.y,
+      chart.data.lineBarsData[1].spots.last.y,
       closeTo(UnitCalc.kcalToKj(_goalKcal), 0.001),
     );
   });
@@ -134,7 +135,7 @@ void main() {
     final today = chart.data.lineBarsData.first.spots.last;
 
     expect(today.y, _trackedKcal);
-    expect(_tooltipFor(chart, today), '1039');
-    expect(chart.data.extraLinesData.horizontalLines.single.y, _goalKcal);
+    expect(_tooltipFor(chart, today), '1,039 kcal');
+    expect(chart.data.lineBarsData[1].spots.last.y, _goalKcal);
   });
 }

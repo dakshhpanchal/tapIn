@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:horizontal_picker/horizontal_picker.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
-import 'package:opennutritracker/features/profile/presentation/utils/profile_picker_bounds.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/body_weight_input.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -31,12 +28,8 @@ class SetWeightDialog extends StatefulWidget {
 }
 
 class _SetWeightDialogState extends State<SetWeightDialog> {
-  // Picker-based selection in display units (kg or lb). Null when using the
-  // BodyWeightInput path for stones, which owns the kg directly.
-  late double _pickerDisplayWeight;
-
-  // Stones path: kg reported by BodyWeightInput, null if invalid/empty.
-  double? _stKg;
+  /// What is typed, in kg; null while it is empty or out of range.
+  late double? _kg = widget.initialKg;
 
   // Date-only (midnight) so it never sits after the date-only lastDate bound.
   late DateTime _selectedDate;
@@ -44,33 +37,8 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
   @override
   void initState() {
     super.initState();
-    _pickerDisplayWeight = _toDisplay(widget.initialKg);
-    _stKg = widget.initialKg;
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
-  }
-
-  double _toDisplay(double kg) {
-    switch (widget.unit) {
-      case BodyWeightUnit.kg:
-        return kg;
-      case BodyWeightUnit.lb:
-        return UnitCalc.kgToLbs(kg);
-      case BodyWeightUnit.st:
-        // Picker not used for st; return 0 as a placeholder.
-        return 0;
-    }
-  }
-
-  double _pickerWeightToKg(double display) {
-    switch (widget.unit) {
-      case BodyWeightUnit.kg:
-        return display;
-      case BodyWeightUnit.lb:
-        return UnitCalc.lbsToKg(display);
-      case BodyWeightUnit.st:
-        return display; // unreachable — st uses BodyWeightInput
-    }
   }
 
   Future<void> _pickDate() async {
@@ -87,22 +55,8 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
   }
 
   void _submit() {
-    final double kg;
-    if (widget.unit == BodyWeightUnit.st) {
-      final valid = _stKg;
-      if (valid == null) {
-        Navigator.of(context).pop();
-        return;
-      }
-      kg = valid;
-    } else {
-      final display = clampWeightSelection(
-        _pickerDisplayWeight,
-        minSelectableWeight(_pickerDisplayWeight, widget.unit == BodyWeightUnit.lb),
-      );
-      kg = _pickerWeightToKg(display);
-    }
-
+    final kg = _kg;
+    if (kg == null) return;
     if (widget.allowDateSelection) {
       Navigator.pop(context, (weight: kg, date: _selectedDate));
     } else {
@@ -112,56 +66,37 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isImperial = widget.unit == BodyWeightUnit.lb;
-    final minWeight = minSelectableWeight(_pickerDisplayWeight, isImperial);
-    final maxWeight = maxSelectableWeight(_pickerDisplayWeight, isImperial);
-
     return AlertDialog(
       title: Text(S.of(context).selectWeightDialogLabel),
-      content: Wrap(
-        children: [
-          Column(
-            children: [
-              if (widget.unit == BodyWeightUnit.st)
-                BodyWeightInput(
-                  initialKg: widget.initialKg,
-                  unit: BodyWeightUnit.st,
-                  identifierPrefix: 'set-weight-dialog',
-                  autofocus: true,
-                  onChangedKg: (kg) => setState(() => _stKg = kg),
-                )
-              else
-                HorizontalPicker(
-                  height: 100,
-                  backgroundColor: Colors.transparent,
-                  minValue: minWeight,
-                  maxValue: maxWeight,
-                  initialPosition: InitialPosition.center,
-                  divisions: 1000, // Supports decimal values (#244)
-                  suffix: isImperial
-                      ? S.of(context).lbsLabel
-                      : S.of(context).kgLabel,
-                  onChanged: (value) {
-                    setState(() {
-                      _pickerDisplayWeight = value;
-                    });
-                  },
-                ),
-              if (widget.allowDateSelection) ...[
-                const SizedBox(height: 8),
-                Semantics(
-                  identifier: 'weight-date-picker',
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                    label: Text(MaterialLocalizations.of(context)
-                        .formatMediumDate(_selectedDate)),
-                    onPressed: _pickDate,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Typed, to two decimals, in every unit: a wheel moved in tenths.
+            BodyWeightInput(
+              initialKg: widget.initialKg,
+              unit: widget.unit,
+              identifierPrefix: 'set-weight-dialog',
+              autofocus: true,
+              onChangedKg: (kg) => setState(() => _kg = kg),
+            ),
+            if (widget.allowDateSelection) ...[
+              const SizedBox(height: 8),
+              Semantics(
+                identifier: 'weight-date-picker',
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                  label: Text(
+                    MaterialLocalizations.of(
+                      context,
+                    ).formatMediumDate(_selectedDate),
                   ),
+                  onPressed: _pickDate,
                 ),
-              ],
+              ),
             ],
-          ),
-        ],
+          ],
+        ),
       ),
       actions: <Widget>[
         TextButton(
@@ -170,9 +105,12 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
           },
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        TextButton(
-          onPressed: _submit,
-          child: Text(S.of(context).dialogOKLabel),
+        Semantics(
+          identifier: 'set-weight-dialog-ok',
+          child: TextButton(
+            onPressed: _kg == null ? null : _submit,
+            child: Text(S.of(context).dialogOKLabel),
+          ),
         ),
       ],
     );

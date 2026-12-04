@@ -115,7 +115,28 @@ typedef PeriodStats = ({
   double avgCarbs,
   double avgFat,
   double avgProtein,
+
+  /// The average of each logged day's intake minus that day's own goal, so
+  /// a goal that changed within the period is compared day by day.
+  double avgDiff,
+  int onTarget,
+  int under,
+  int over,
 });
+
+/// How far a day may land from its own goal and still be on target.
+const onTargetTolerance = 0.10;
+
+enum DayVerdict { under, onTarget, over }
+
+/// Whether a logged day hit its own goal; null for a day not logged or
+/// without a goal.
+DayVerdict? verdictOf(DaySample s) {
+  if (!isLoggedDay(s) || s.goal <= 0) return null;
+  final diff = s.kcal - s.goal;
+  if (diff.abs() <= s.goal * onTargetTolerance) return DayVerdict.onTarget;
+  return diff < 0 ? DayVerdict.under : DayVerdict.over;
+}
 
 /// A day counts as logged once any energy was tracked on it.
 bool isLoggedDay(DaySample s) => s.kcal > 0;
@@ -134,6 +155,9 @@ PeriodStats? periodStats(DateTime start, Iterable<DaySample> samples) {
   if (logged.isEmpty) return null;
   double avg(double Function(DaySample) f) =>
       logged.map(f).reduce((a, b) => a + b) / logged.length;
+  final withGoal = logged.where((s) => s.goal > 0).toList();
+  final verdicts = [for (final s in logged) ?verdictOf(s)];
+  int count(DayVerdict v) => verdicts.where((x) => x == v).length;
   return (
     start: start,
     loggedDays: logged.length,
@@ -142,6 +166,13 @@ PeriodStats? periodStats(DateTime start, Iterable<DaySample> samples) {
     avgCarbs: avg((s) => s.carbs),
     avgFat: avg((s) => s.fat),
     avgProtein: avg((s) => s.protein),
+    avgDiff: withGoal.isEmpty
+        ? 0.0
+        : withGoal.map((s) => s.kcal - s.goal).reduce((a, b) => a + b) /
+              withGoal.length,
+    onTarget: count(DayVerdict.onTarget),
+    under: count(DayVerdict.under),
+    over: count(DayVerdict.over),
   );
 }
 
@@ -164,11 +195,11 @@ List<PeriodStats> groupedStats(
 
 /// Share of logged days whose energy landed within [tolerance] of the goal.
 /// Null when there are no logged days with a goal.
-double? adherence(Iterable<DaySample> samples, {double tolerance = 0.1}) {
-  final logged = samples.where((s) => isLoggedDay(s) && s.goal > 0).toList();
-  if (logged.isEmpty) return null;
-  final hits = logged.where((s) => (s.kcal - s.goal).abs() <= s.goal * tolerance);
-  return hits.length / logged.length;
+double? adherence(Iterable<DaySample> samples) {
+  final verdicts = [for (final s in samples) ?verdictOf(s)];
+  if (verdicts.isEmpty) return null;
+  return verdicts.where((v) => v == DayVerdict.onTarget).length /
+      verdicts.length;
 }
 
 /// "Oct 14 – Nov 10", or a single date when both ends are the same day. The

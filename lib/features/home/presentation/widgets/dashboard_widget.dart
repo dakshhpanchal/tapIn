@@ -85,9 +85,6 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     final displaySupplied = usesKilojoules
         ? UnitCalc.kcalToKj(widget.totalKcalSupplied)
         : widget.totalKcalSupplied;
-    final displayBurned = usesKilojoules
-        ? UnitCalc.kcalToKj(widget.totalKcalBurned)
-        : widget.totalKcalBurned;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
@@ -106,25 +103,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
               children: [
                 Row(
                   children: [
-                    // Two equal halves; each stat pins itself to its card
-                    // edge via its own cross-axis alignment. A Spacer next
-                    // to loose-fit Flexible children would leave the spare
-                    // width at the row end and pull "burned" off the edge.
+                    // tapIn: no Burned beside it. Activities are not tracked,
+                    // so it only ever read 0.
                     Expanded(
                       child: _MiniStat(
                         icon: Icons.arrow_downward_rounded,
                         value: '${displaySupplied.round()}',
                         label: S.of(context).suppliedLabel,
                         color: palette.proteinColor,
-                      ),
-                    ),
-                    Expanded(
-                      child: _MiniStat(
-                        icon: Icons.local_fire_department_rounded,
-                        value: '${displayBurned.round()}',
-                        label: S.of(context).burnedLabel,
-                        color: palette.carbsColor,
-                        trailing: true,
                       ),
                     ),
                   ],
@@ -233,21 +219,18 @@ class _MiniStat extends StatelessWidget {
   final String value;
   final String label;
   final Color color;
-  final bool trailing;
-
   const _MiniStat({
     required this.icon,
     required this.value,
     required this.label,
     required this.color,
-    this.trailing = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
-      crossAxisAlignment: trailing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.all(8),

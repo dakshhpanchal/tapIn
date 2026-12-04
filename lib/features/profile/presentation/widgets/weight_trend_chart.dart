@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/utils/calc/calendar_day_calc.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
@@ -46,6 +47,20 @@ class WeightTrendChart extends StatelessWidget {
   });
 
   /// Converts a stored kg value to the chart's y-axis unit.
+  /// A chart value as it reads elsewhere: "58.45 kg".
+  String _shown(BuildContext context, double y) {
+    final unit = switch (bodyWeightUnit) {
+      BodyWeightUnit.kg => S.of(context).kgLabel,
+      BodyWeightUnit.lb => S.of(context).lbsLabel,
+      BodyWeightUnit.st => S.of(context).stLabel,
+    };
+    final text = y
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+    return '$text $unit';
+  }
+
   double _toChartY(double kg) {
     switch (bodyWeightUnit) {
       case BodyWeightUnit.kg:
@@ -227,6 +242,24 @@ class WeightTrendChart extends StatelessWidget {
                     );
                   },
                 ),
+              ),
+            ),
+            lineTouchData: LineTouchData(
+              touchTooltipData: ChartTooltip.lineData(
+                context,
+                (spots) => [
+                  for (final s in spots)
+                    ChartTooltip.line(
+                      context,
+                      _shown(context, s.y),
+                      note: [
+                        DateFormat.MMMEd(
+                          Localizations.localeOf(context).toString(),
+                        ).format(dayAt(s.x.round())),
+                        if (s.barIndex == 1) 'Average',
+                      ].join(' · '),
+                    ),
+                ],
               ),
             ),
             extraLinesData: ExtraLinesData(
