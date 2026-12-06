@@ -1,6 +1,14 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
+import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
+import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
+import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
@@ -16,7 +24,7 @@ import 'package:opennutritracker/generated/l10n.dart';
 
 /// One week, day by day: what was eaten against each day's goal, the macros,
 /// water, weight and workouts.
-class WeekDetailScreen extends StatelessWidget {
+class WeekDetailScreen extends StatefulWidget {
   final DateTime monday;
 
   /// The last day counted: Sunday, or the last finished day of this week.
@@ -41,6 +49,95 @@ class WeekDetailScreen extends StatelessWidget {
   });
 
   static DateTime _date(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  @override
+  State<WeekDetailScreen> createState() => _WeekDetailScreenState();
+}
+
+class _WeekDetailScreenState extends State<WeekDetailScreen> {
+  /// The days as last read, so a changed goal shows at once.
+  late List<TrackedDayEntity> days = widget.days;
+
+  DateTime get monday => widget.monday;
+  DateTime get end => widget.end;
+  List<WeightLogEntity> get weights => widget.weights;
+  Map<DateTime, int> get waterByDay => widget.waterByDay;
+  bool get trackWater => widget.trackWater;
+  BodyWeightUnit get bodyWeightUnit => widget.bodyWeightUnit;
+  List<WorkoutSession> get workouts => widget.workouts;
+
+  static DateTime _date(DateTime d) => WeekDetailScreen._date(d);
+
+  /// Sets the goal of [day], as it was for that day: the calorie goal, and
+  /// carbs, fat and protein from the split in Settings. The Diary and Trends
+  /// read it again.
+  Future<void> _editGoal(TrackedDayEntity day) async {
+    final unit = EnergyDisplay.unitLabelStatic(context);
+    final usesKj = unit == S.of(context).kjLabel;
+    final shown =
+        (usesKj ? UnitCalc.kcalToKj(day.calorieGoal) : day.calorieGoal).round();
+    final controller = TextEditingController(text: '$shown');
+    final locale = Localizations.localeOf(context).toString();
+    final typed = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Goal for ${DateFormat.MMMEd(locale).format(day.day)}',
+          maxLines: 2,
+        ),
+        content: Semantics(
+          identifier: 'week-goal-input',
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(suffixText: unit),
+            onSubmitted: (v) => Navigator.of(context).pop(int.tryParse(v)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(S.of(context).dialogCancelLabel),
+          ),
+          Semantics(
+            identifier: 'week-goal-save',
+            child: TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(int.tryParse(controller.text)),
+              child: Text(S.of(context).dialogOKLabel),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (typed == null || typed <= 0 || typed == shown) return;
+    final kcal =
+        (usesKj ? UnitCalc.kjToKcal(typed.toDouble()) : typed.toDouble())
+            .roundToDouble();
+    final date = _date(day.day);
+    await withTrackedDayLockOnProfile(() async {
+      final rows = locator<AddTrackedDayUsecase>();
+      final macros = locator<GetMacroGoalUsecase>();
+      if (!await rows.hasTrackedDay(date)) return;
+      await rows.updateDayCalorieGoal(date, kcal);
+      await rows.updateDayMacroGoals(
+        date,
+        carbsGoal: await macros.getCarbsGoal(kcal),
+        fatGoal: await macros.getFatsGoal(kcal),
+        proteinGoal: await macros.getProteinsGoal(kcal),
+      );
+    });
+    final updated = await locator<GetTrackedDayUsecase>().getTrackedDay(date);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(
+        () => days = [for (final d in days) _date(d.day) == date ? updated : d],
+      );
+    }
+    reloadDiaryAndTrends();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +306,7 @@ class WeekDetailScreen extends StatelessWidget {
               weightKg: weightByDay[date],
               waterMl: trackWater ? waterByDay[date] : null,
               workouts: workoutsByDay[date] ?? const [],
+              onEditGoal: byDay[date] == null ? null : _editGoal,
               energy: energy,
               between: between,
               weight: weight,
@@ -230,6 +328,7 @@ class _DayCard extends StatelessWidget {
   final double? weightKg;
   final int? waterMl;
   final List<WorkoutSession> workouts;
+  final Future<void> Function(TrackedDayEntity)? onEditGoal;
   final String Function(double) energy;
   final String Function(double kcal, double goal) between;
   final String Function(double) weight;
@@ -243,6 +342,7 @@ class _DayCard extends StatelessWidget {
     required this.weightKg,
     required this.waterMl,
     required this.workouts,
+    required this.onEditGoal,
     required this.energy,
     required this.between,
     required this.weight,
@@ -331,7 +431,29 @@ class _DayCard extends StatelessWidget {
                           '${between(d.caloriesTracked, d.calorieGoal)}'
                     : energy(d.caloriesTracked),
               ),
-              if (d.calorieGoal > 0) line('Goal', energy(d.calorieGoal)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Goal', style: text.bodyMedium)),
+                    Text(energy(d.calorieGoal), style: value),
+                    if (onEditGoal != null)
+                      Semantics(
+                        identifier: 'week-goal-edit-${date.weekday}',
+                        child: IconButton(
+                          tooltip: 'Edit Goal',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            Icons.edit_rounded,
+                            size: 18,
+                            color: palette.textMuted,
+                          ),
+                          onPressed: () => onEditGoal!(d),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               line(
                 '${S.of(context).carbsLabel} · ${S.of(context).fatLabel} · '
                     '${S.of(context).proteinLabel}',
