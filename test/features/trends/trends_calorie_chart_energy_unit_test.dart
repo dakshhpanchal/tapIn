@@ -78,6 +78,10 @@ Future<LineChart> _pumpCaloriesChart(
   WidgetTester tester, {
   required bool usesKilojoules,
 }) async {
+  // Tall enough that the calorie card is built, below the cards above it.
+  tester.view.physicalSize = const Size(2400, 9000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ChangeNotifierProvider(
       create: (_) => EnergyUnitProvider(usesKilojoules: usesKilojoules),

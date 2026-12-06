@@ -235,3 +235,23 @@ String formatDateRange(
   final end = naturalEnd.isAfter(windowEnd) ? windowEnd : naturalEnd;
   return (start: start, end: end);
 }
+
+/// The average of the weights logged on [today] and the six days before it,
+/// with how many there were; null when none were.
+({double averageKg, int count})? lastSevenDaysWeight(
+  Iterable<({DateTime date, double kg})> entries,
+  DateTime today,
+) {
+  final end = DateTime(today.year, today.month, today.day);
+  final start = DateTime(end.year, end.month, end.day - 6);
+  final byDay = <DateTime, double>{};
+  for (final e in entries) {
+    final day = DateTime(e.date.year, e.date.month, e.date.day);
+    if (!day.isBefore(start) && !day.isAfter(end)) byDay[day] = e.kg;
+  }
+  if (byDay.isEmpty) return null;
+  return (
+    averageKg: byDay.values.reduce((a, b) => a + b) / byDay.length,
+    count: byDay.length,
+  );
+}

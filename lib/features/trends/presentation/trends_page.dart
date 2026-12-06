@@ -77,8 +77,6 @@ class _TrendsView extends StatelessWidget {
               palette: palette,
             ),
             const SizedBox(height: Dimens.spacing16),
-            _RangeSelector(rangeDays: state.rangeDays),
-            const SizedBox(height: Dimens.spacing16),
             _SummaryCard(
               days: state.days,
               userWeightKg: state.userWeightKg,
@@ -89,6 +87,10 @@ class _TrendsView extends StatelessWidget {
               trackWater: state.trackWater,
               bodyWeightUnit: state.bodyWeightUnit,
             ),
+            const SizedBox(height: Dimens.spacing16),
+            // The range below Summary: Summary has its own periods, and the
+            // cards from here on follow this.
+            _RangeSelector(rangeDays: state.rangeDays),
             const SizedBox(height: Dimens.spacing16),
             _CaloriesTrendCard(
                 days: state.days, rangeDays: state.windowDays, palette: palette),
@@ -969,6 +971,9 @@ class _SummaryCard extends StatefulWidget {
 class _SummaryCardState extends State<_SummaryCard> {
   int _weeksBack = 0;
 
+  /// The last seven finished days, rather than a week from Monday.
+  bool _lastSeven = true;
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -991,21 +996,41 @@ class _SummaryCardState extends State<_SummaryCard> {
       thisMonday.day - 7 * back,
     );
     final sunday = DateTime(monday.year, monday.month, monday.day + 6);
-    final weekEnd = sunday.isAfter(end) ? end : sunday;
-    final weekDays = weekEnd.difference(monday).inDays + 1;
+    // The period shown: the last seven finished days, or the week.
+    final periodStart = _lastSeven
+        ? DateTime(end.year, end.month, end.day - 6)
+        : monday;
+    final weekEnd = _lastSeven || sunday.isAfter(end) ? end : sunday;
+    final weekDays = weekEnd.difference(periodStart).inDays + 1;
+    // Weight counts today too: a morning weigh-in is a finished reading.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weightEnd = _lastSeven || !sunday.isBefore(today) ? today : sunday;
+    final weightStart = _lastSeven
+        ? DateTime(today.year, today.month, today.day - 6)
+        : monday;
+    final weight = lastSevenDaysWeight([
+      for (final w in widget.weights)
+        if (!DateTime(w.date.year, w.date.month, w.date.day)
+            .isBefore(weightStart))
+          (date: w.date, kg: w.weightKg),
+    ], weightEnd);
     final days = [
       for (final d in widget.days)
-        if (!DateTime(d.day.year, d.day.month, d.day.day).isBefore(monday) &&
+        if (!DateTime(d.day.year, d.day.month, d.day.day)
+                .isBefore(periodStart) &&
             !DateTime(d.day.year, d.day.month, d.day.day).isAfter(weekEnd))
           d,
     ];
     final samples = _samplesOf(days);
     final logged = samples.where(isLoggedDay).toList();
-    final stats = periodStats(monday, samples);
+    final stats = periodStats(periodStart, samples);
     final onTarget = adherence(samples);
     final unit = EnergyDisplay.unitLabel(context);
     final locale = Localizations.localeOf(context).toString();
-    final title = back == 0
+    final title = _lastSeven
+        ? 'Last 7 Days'
+        : back == 0
         ? 'This Week'
         : back == 1
         ? 'Last Week'
@@ -1029,6 +1054,19 @@ class _SummaryCardState extends State<_SummaryCard> {
           '${(stats.avgProtein / userWeightKg).toStringAsFixed(1)} g',
         ));
       }
+      if (weight != null) {
+        tiles.add((
+          'Avg Weight (${weight.count} '
+              '${weight.count == 1 ? 'day' : 'days'})',
+          formatBodyWeight(
+            weight.averageKg,
+            widget.bodyWeightUnit,
+            kgLabel: s.kgLabel,
+            lbLabel: s.lbsLabel,
+            stLabel: s.stLabel,
+          ),
+        ));
+      }
       final sorted = [...logged]..sort((a, b) => a.kcal.compareTo(b.kcal));
       tiles
         ..add((s.trendsHighestDayLabel, '${kcal(sorted.last.kcal)} $unit'))
@@ -1038,7 +1076,7 @@ class _SummaryCardState extends State<_SummaryCard> {
     void open() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WeekDetailScreen(
-          monday: monday,
+          monday: periodStart,
           end: weekEnd,
           days: days,
           weights: widget.weights,
@@ -1071,12 +1109,13 @@ class _SummaryCardState extends State<_SummaryCard> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      formatDateRange(monday, weekEnd, locale),
+                      formatDateRange(periodStart, weekEnd, locale),
                       style: _rowNote(context, palette),
                     ),
                   ],
                 ),
               ),
+              if (!_lastSeven) ...[
               Semantics(
                 identifier: 'trends-summary-older',
                 child: IconButton(
@@ -1097,9 +1136,24 @@ class _SummaryCardState extends State<_SummaryCard> {
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
               ),
+              ],
             ],
           ),
-          const SizedBox(height: Dimens.spacing4),
+          const SizedBox(height: Dimens.spacing8),
+          Semantics(
+            identifier: 'trends-summary-period',
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: const [
+                ButtonSegment(value: true, label: Text('Last 7 Days')),
+                ButtonSegment(value: false, label: Text('Week')),
+              ],
+              selected: {_lastSeven},
+              onSelectionChanged: (v) => setState(() => _lastSeven = v.first),
+            ),
+          ),
+          const SizedBox(height: Dimens.spacing8),
           Text(
             'On target: within 10% of that day\'s goal.',
             style: _rowNote(context, palette),
@@ -1134,7 +1188,7 @@ class _SummaryCardState extends State<_SummaryCard> {
             child: Row(
               children: [
                 Text(
-                  'See Week',
+                  'See Days',
                   style: text.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                   ),
