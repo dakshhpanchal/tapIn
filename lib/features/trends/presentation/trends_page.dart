@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/trends/presentation/week_detail_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
@@ -39,10 +42,28 @@ class _TrendsPageState extends State<TrendsPage> {
   // pokes it with LoadTrendsEvent when the body-weight unit changes.
   final TrendsBloc _trendsBloc = locator<TrendsBloc>();
 
+  StreamSubscription<DiaryState>? _diary;
+
   @override
   void initState() {
     super.initState();
     _trendsBloc.add(LoadTrendsEvent(rangeDays: TrendsRangePrefs.read()));
+    // Whatever changes the diary (a meal edited, deleted, added, scanned)
+    // ends by reloading it; Trends follows, rather than each of those having
+    // to remember Trends too.
+    if (locator.isRegistered<DiaryBloc>()) {
+      _diary = locator<DiaryBloc>().stream.listen((state) {
+        if (state is DiaryLoadedState) {
+          _trendsBloc.add(const RefreshTrendsEvent());
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _diary?.cancel();
+    super.dispose();
   }
 
   @override
@@ -70,15 +91,16 @@ class _TrendsView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(
               Dimens.spacing16, Dimens.spacing8, Dimens.spacing16, 96),
           children: [
+            // The streak runs over everything logged, not the range below.
             _StreakCard(
-              days: state.days,
+              days: state.summaryDays.isEmpty ? state.days : state.summaryDays,
               priorWeek: state.priorWeek,
-              rangeDays: state.windowDays,
+              rangeDays: state.summaryDays.isEmpty ? state.windowDays : 3650,
               palette: palette,
             ),
             const SizedBox(height: Dimens.spacing16),
             _SummaryCard(
-              days: state.days,
+              days: state.summaryDays.isEmpty ? state.days : state.summaryDays,
               userWeightKg: state.userWeightKg,
               rangeDays: state.windowDays,
               palette: palette,
@@ -178,7 +200,8 @@ class _StreakCard extends StatelessWidget {
     final windowStart =
         DateTime(today.year, today.month, today.day - (rangeDays - 1));
     final weekEnd = today;
-    final weekStart = weekEnd.subtract(const Duration(days: 6));
+    // By date: a clock change makes a day 23 or 25 hours.
+    final weekStart = DateTime(weekEnd.year, weekEnd.month, weekEnd.day - 6);
 
     // The same rule as On Target: within 10% of that day's own goal.
     bool onTrack(TrackedDayEntity d) =>
@@ -196,8 +219,7 @@ class _StreakCard extends StatelessWidget {
     final priorOnTrack = priorWeek.where(onTrack).toList();
     final thisWeek = onTrackDays
         .where((day) =>
-            day.isAfter(weekStart.subtract(const Duration(days: 1))) &&
-            day.isBefore(weekEnd.add(const Duration(days: 1))))
+            !day.isBefore(weekStart) && !day.isAfter(weekEnd))
         .length;
     final delta = priorOnTrack.isNotEmpty
         ? thisWeek - priorOnTrack.length
@@ -331,7 +353,7 @@ class _CaloriesTrendCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${avgKcal.round()} ${EnergyDisplay.unitLabel(context)}',
+                    '${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(avgKcal.round())} ${EnergyDisplay.unitLabel(context)}',
                     style: text.titleMedium?.copyWith(color: accent),
                   ),
                   Text(
@@ -433,7 +455,7 @@ class _WaterTrendCard extends StatelessWidget {
     var sum = 0;
     var loggedDays = 0;
     for (int i = 0; i < rangeDays; i++) {
-      final day = today.subtract(Duration(days: rangeDays - 1 - i));
+      final day = DateTime(today.year, today.month, today.day - (rangeDays - 1 - i));
       final ml = waterByDay[DateTime(day.year, day.month, day.day)] ?? 0;
       spots.add(FlSpot(i.toDouble(), ml.toDouble()));
       if (ml > 0) {
@@ -441,7 +463,8 @@ class _WaterTrendCard extends StatelessWidget {
         loggedDays++;
       }
     }
-    final avg = loggedDays == 0 ? 0 : (sum / rangeDays).round();
+    // Per day logged, as calories are.
+    final avg = loggedDays == 0 ? 0 : (sum / loggedDays).round();
     final maxWater = spots.fold<double>(0, (m, s) => s.y > m ? s.y : m);
     final maxY =
         [maxWater, goalMl.toDouble()].reduce((a, b) => a > b ? a : b) * 1.15 + 1;
@@ -776,9 +799,14 @@ class _WeeklyAverages extends StatelessWidget {
     if (weeks.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     final dates = MaterialLocalizations.of(context);
+    // From the calendar, not the place in the list: the newest row is last
+    // week when nothing was weighed this week.
+    final now = DateTime.now();
+    final thisWeek = weekStartOf(DateTime(now.year, now.month, now.day));
+    final lastWeek = DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7);
     String label(WeeklyWeight w, int i) {
-      if (i == 0) return 'This Week';
-      if (i == 1) return 'Last Week';
+      if (w.start == thisWeek) return 'This Week';
+      if (w.start == lastWeek) return 'Last Week';
       final end = DateTime(w.start.year, w.start.month, w.start.day + 6);
       return '${dates.formatShortMonthDay(w.start)} – '
           '${dates.formatShortMonthDay(end)}';
@@ -972,7 +1000,7 @@ class _SummaryCardState extends State<_SummaryCard> {
   int _weeksBack = 0;
 
   /// The last seven finished days, rather than a week from Monday.
-  bool _lastSeven = true;
+  bool _lastSeven = false;
 
   @override
   Widget build(BuildContext context) {
@@ -987,7 +1015,13 @@ class _SummaryCardState extends State<_SummaryCard> {
       end.day - (widget.rangeDays - 1),
     );
     final thisMonday = weekStartOf(end);
-    final oldest = weekStartOf(windowStart);
+    // Back to the week of the first day logged, whatever the range below.
+    final first = widget.days.isEmpty
+        ? windowStart
+        : widget.days
+              .map((d) => DateTime(d.day.year, d.day.month, d.day.day))
+              .reduce((a, b) => a.isBefore(b) ? a : b);
+    final oldest = weekStartOf(first);
     final maxBack = thisMonday.difference(oldest).inDays ~/ 7;
     final back = _weeksBack.clamp(0, maxBack < 0 ? 0 : maxBack);
     final monday = DateTime(
@@ -1002,13 +1036,12 @@ class _SummaryCardState extends State<_SummaryCard> {
         : monday;
     final weekEnd = _lastSeven || sunday.isAfter(end) ? end : sunday;
     final weekDays = weekEnd.difference(periodStart).inDays + 1;
-    // Weight counts today too: a morning weigh-in is a finished reading.
+    // Weight over the same finished days as the calories, so Summary and the
+    // days it opens agree.
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final weightEnd = _lastSeven || !sunday.isBefore(today) ? today : sunday;
-    final weightStart = _lastSeven
-        ? DateTime(today.year, today.month, today.day - 6)
-        : monday;
+    final weightEnd = weekEnd;
+    final weightStart = periodStart;
     final weight = lastSevenDaysWeight([
       for (final w in widget.weights)
         if (!DateTime(w.date.year, w.date.month, w.date.day)
@@ -1028,15 +1061,20 @@ class _SummaryCardState extends State<_SummaryCard> {
     final onTarget = adherence(samples);
     final unit = EnergyDisplay.unitLabel(context);
     final locale = Localizations.localeOf(context).toString();
+    // From the calendar: on a Monday the newest finished week is last week.
+    final thisWeek = weekStartOf(today);
     final title = _lastSeven
         ? 'Last 7 Days'
-        : back == 0
+        : monday == thisWeek
         ? 'This Week'
-        : back == 1
+        : monday == DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7)
         ? 'Last Week'
         : formatDateRange(monday, sunday, locale);
 
-    String kcal(double v) => '${EnergyDisplay.convert(context, v).round()}';
+    // With thousands separators, as everywhere else: 2,384.
+    String kcal(double v) => NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    ).format(EnergyDisplay.convert(context, v).round());
     final tiles = <(String, String)>[];
     if (stats != null) {
       tiles
@@ -1076,6 +1114,7 @@ class _SummaryCardState extends State<_SummaryCard> {
     void open() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WeekDetailScreen(
+          title: title,
           monday: periodStart,
           end: weekEnd,
           days: days,
@@ -1115,7 +1154,16 @@ class _SummaryCardState extends State<_SummaryCard> {
                   ],
                 ),
               ),
-              if (!_lastSeven) ...[
+              // Kept in Last 7 Days, out of sight, so the card does not
+              // change height between the two.
+              Visibility(
+                visible: !_lastSeven,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
               Semantics(
                 identifier: 'trends-summary-older',
                 child: IconButton(
@@ -1136,7 +1184,9 @@ class _SummaryCardState extends State<_SummaryCard> {
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
               ),
-              ],
+                  ],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: Dimens.spacing8),
@@ -1146,8 +1196,8 @@ class _SummaryCardState extends State<_SummaryCard> {
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: const [
-                ButtonSegment(value: true, label: Text('Last 7 Days')),
                 ButtonSegment(value: false, label: Text('Week')),
+                ButtonSegment(value: true, label: Text('Last 7 Days')),
               ],
               selected: {_lastSeven},
               onSelectionChanged: (v) => setState(() => _lastSeven = v.first),
@@ -1237,7 +1287,10 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
       _samplesOf(widget.days),
       _monthly ? monthStartOf : weekStartOf,
     );
-    String kcal(double v) => '${EnergyDisplay.convert(context, v).round()}';
+    // With thousands separators, as everywhere else: 2,384.
+    String kcal(double v) => NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    ).format(EnergyDisplay.convert(context, v).round());
     final locale = Localizations.localeOf(context).toString();
     // The days actually counted: the window's first and last day, so a period
     // cut off at either end shows exactly where it starts and stops.

@@ -51,6 +51,10 @@ class KcalGoalBreakdownEntity extends Equatable {
   // Step 3 — manual offset from Settings (0 when unset).
   final double manualKcalAdjustment;
 
+  /// Whether the daily total is locked: the adjustment is then whatever
+  /// keeps it there, and moves as the weight does.
+  final bool totalLocked;
+
   // Step 4 — kcal burned by today's logged activities.
   final double activityKcal;
 
@@ -90,6 +94,7 @@ class KcalGoalBreakdownEntity extends Equatable {
     required this.baseAdjustmentKcal,
     required this.effectiveAdjustmentKcal,
     required this.manualKcalAdjustment,
+    this.totalLocked = false,
     required this.activityKcal,
     required this.totalKcalGoal,
     required this.carbsFractionGoal,
@@ -217,6 +222,7 @@ class KcalGoalBreakdownEntity extends Equatable {
       effectiveAdjustmentKcal: effectiveAdjustment,
       // Locked, what keeps the goal where it was locked: the parts still add
       // up to the total.
+      totalLocked: lockedKcalGoal != null,
       manualKcalAdjustment: lockedKcalGoal != null
           ? lockedKcalGoal - tdee - effectiveAdjustment
           : userKcalAdjustment ?? 0,
@@ -253,6 +259,7 @@ class KcalGoalBreakdownEntity extends Equatable {
     baseAdjustmentKcal,
     effectiveAdjustmentKcal,
     manualKcalAdjustment,
+    totalLocked,
     activityKcal,
     totalKcalGoal,
     carbsFractionGoal,

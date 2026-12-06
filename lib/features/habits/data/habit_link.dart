@@ -32,8 +32,23 @@ class HabitLink with WidgetsBindingObserver {
   static bool get _supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  Timer? _midnight;
+
+  /// Moves the habits to the new day when it starts, wherever the app is:
+  /// Home shows today's habits too.
+  void _scheduleNewDay() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = _cubit.state.prefs.nextDayAfter(now);
+    _midnight = Timer(next.difference(now) + const Duration(seconds: 1), () {
+      _cubit.refreshDay();
+      _scheduleNewDay();
+    });
+  }
+
   Future<void> start() async {
     if (!_supported) return;
+    _scheduleNewDay();
     WidgetsBinding.instance.addObserver(this);
     channel.setMethodCallHandler((call) async {
       if (call.method == 'changed') unawaited(takeTaps());
@@ -51,6 +66,7 @@ class HabitLink with WidgetsBindingObserver {
   }
 
   void dispose() {
+    _midnight?.cancel();
     _soon?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     channel.setMethodCallHandler(null);
@@ -66,6 +82,8 @@ class HabitLink with WidgetsBindingObserver {
     }
     if (state != AppLifecycleState.resumed) return;
     _cubit.refreshDay();
+    // Timers do not run while the phone sleeps.
+    _scheduleNewDay();
     unawaited(takeTaps());
   }
 

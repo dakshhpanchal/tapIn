@@ -60,7 +60,20 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
     _stonesController = TextEditingController();
     _poundsController = TextEditingController();
     _seedFromInitial();
+    // Typing replaces the weight shown, rather than adding to its end.
+    if (widget.autofocus) {
+      for (final c in [_singleController, _stonesController]) {
+        c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
+      }
+    }
   }
+
+  /// Up to two decimals. A keystroke that would make it anything else is
+  /// ignored, leaving what was there.
+  static final _twoDecimals = TextInputFormatter.withFunction(
+    (old, next) =>
+        RegExp(r'^\d*([.,]\d{0,2})?$').hasMatch(next.text) ? next : old,
+  );
 
   void _seedFromInitial() {
     final kg = widget.initialKg;
@@ -144,7 +157,7 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
         autofocus: widget.autofocus,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'^\d+([.,]\d{0,2})?$')),
+          _twoDecimals,
         ],
         decoration: InputDecoration(
           labelText: label,
@@ -201,9 +214,7 @@ class _BodyWeightInputState extends State<BodyWeightInput> {
                 decimal: true,
               ),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp(r'^\d+([.,]\d{0,2})?$'),
-                ),
+                _twoDecimals,
               ],
               decoration: InputDecoration(labelText: S.of(context).lbsLabel),
               onChanged: (_) => _emitStLb(),

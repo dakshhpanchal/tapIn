@@ -38,8 +38,13 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
     });
 
     on<LoadTrendsEvent>((event, emit) async {
+      // A refresh keeps what is on screen, and its place, until the new
+      // numbers are in; a new range shows the spinner.
+      if (state is! TrendsLoaded ||
+          (state as TrendsLoaded).rangeDays != event.rangeDays) {
+        emit(const TrendsLoading());
+      }
       _rangeDays = event.rangeDays;
-      emit(const TrendsLoading());
       try {
         final now = DateTime.now();
         final today = DateTime(now.year, now.month, now.day);
@@ -51,11 +56,13 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
         final isAll = event.rangeDays == 0;
         final fetchDays = isAll ? 3650 : event.rangeDays;
         // Food and water stop at yesterday: today is still being logged.
+        trendsDayStartMinutes =
+            (await _getConfigUsecase.getConfig()).dayStartOffsetTotalMinutes;
         final endDay = trendsEndDay(now);
         final endOfEndDay =
             DateTime(endDay.year, endDay.month, endDay.day, 23, 59, 59);
         final days = await _getTrackedDayUsecase.getTrackedDaysByRange(
-          endDay.subtract(Duration(days: fetchDays - 1)),
+          DateTime(endDay.year, endDay.month, endDay.day - (fetchDays - 1)),
           endOfEndDay,
         );
         // The full weight history; the chart windows it for display. This
@@ -65,9 +72,17 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
         weight.sort((a, b) => a.date.compareTo(b.date));
         // The 7 days before this week, for a week-over-week consistency delta.
         final priorWeek = await _getTrackedDayUsecase.getTrackedDaysByRange(
-          endDay.subtract(const Duration(days: 13)),
+          DateTime(endDay.year, endDay.month, endDay.day - 13),
           DateTime(endDay.year, endDay.month, endDay.day - 7, 23, 59, 59),
         );
+        // Summary's own history, independent of the range: its arrows go
+        // back week by week to the first day logged.
+        final summaryDays = isAll
+            ? days
+            : await _getTrackedDayUsecase.getTrackedDaysByRange(
+                DateTime(endDay.year, endDay.month, endDay.day - 3650),
+                endOfEndDay,
+              );
         final user = await _getUserUsecase.getUserData();
         final config = await _getConfigUsecase.getConfig();
 
@@ -126,6 +141,7 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
           ),
           trackWater: config.trackWater,
           userWeightKg: user.weightKG,
+          summaryDays: summaryDays,
         ));
       } catch (e) {
         emit(TrendsFailed(e.toString()));

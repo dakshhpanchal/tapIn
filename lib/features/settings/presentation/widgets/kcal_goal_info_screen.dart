@@ -334,12 +334,17 @@ class _ManualAdjustmentCard extends StatelessWidget {
       title: l10n.kcalGoalInfoManualSection,
       children: [
         Text(
-          l10n.kcalGoalInfoManualExplanation,
+          breakdown.totalLocked
+              ? 'Your daily total is locked. The adjustment below is what '
+                    'keeps it there, and changes as your weight does.'
+              : l10n.kcalGoalInfoManualExplanation,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const Divider(height: Dimens.spacing20),
         _ValueRow(
-          label: l10n.settingsKcalAdjustmentLabel,
+          label: breakdown.totalLocked
+              ? 'Adjustment (Locked Total)'
+              : l10n.settingsKcalAdjustmentLabel,
           value: _signedEnergy(context, breakdown.manualKcalAdjustment),
           emphasized: true,
         ),
@@ -397,7 +402,9 @@ class _ResultCard extends StatelessWidget {
           value: _signedEnergy(context, breakdown.effectiveAdjustmentKcal),
         ),
         _ValueRow(
-          label: l10n.settingsKcalAdjustmentLabel,
+          label: breakdown.totalLocked
+              ? 'Adjustment (Locked Total)'
+              : l10n.settingsKcalAdjustmentLabel,
           value: _signedEnergy(context, breakdown.manualKcalAdjustment),
         ),
         _ValueRow(

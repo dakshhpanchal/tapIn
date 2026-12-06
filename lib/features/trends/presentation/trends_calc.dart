@@ -8,9 +8,17 @@ import 'package:intl/intl.dart';
 /// half-filled day would drag the averages, the streak and the charts down;
 /// it joins the numbers once it is over.
 DateTime trendsEndDay([DateTime? now]) {
-  final n = now ?? DateTime.now();
+  // The day as the Diary counts it: with a day that starts at 4 AM, 2 AM is
+  // still the day before.
+  final n = (now ?? DateTime.now()).subtract(
+    Duration(minutes: trendsDayStartMinutes),
+  );
   return DateTime(n.year, n.month, n.day - 1);
 }
+
+/// When the Diary's day starts, in minutes after midnight; set from Settings
+/// each time Trends loads.
+int trendsDayStartMinutes = 0;
 
 /// Current and longest run of on-track days within [windowStart]..[today]
 /// (both date-only, inclusive). A day not present in [onTrackDays] — whether

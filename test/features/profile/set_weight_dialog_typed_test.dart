@@ -43,11 +43,36 @@ void main() {
     expect(double.parse((kg * 2.20462).toStringAsFixed(2)), 160.37);
   });
 
-  testWidgets('a third decimal is refused, and OK waits for a weight', (
+  testWidgets('a third decimal is refused, keeping what was there', (
     tester,
   ) async {
-    // The field rejects the whole edit, so it stays empty.
-    expect(await enter(tester, BodyWeightUnit.kg, '72.456'), 'none');
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(await enter(tester, BodyWeightUnit.kg, '72.456'), 72.4);
+  });
+
+  testWidgets('the weight shown is selected, so typing replaces it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<Object?>(
+              context: context,
+              builder: (_) =>
+                  SetWeightDialog(initialKg: 72.4, unit: BodyWeightUnit.kg),
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField).first);
+    expect(
+      field.controller!.selection.textInside(field.controller!.text),
+      '72.4',
+    );
   });
 }

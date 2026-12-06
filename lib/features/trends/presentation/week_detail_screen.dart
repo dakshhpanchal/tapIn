@@ -25,6 +25,10 @@ import 'package:opennutritracker/generated/l10n.dart';
 /// One week, day by day: what was eaten against each day's goal, the macros,
 /// water, weight and workouts.
 class WeekDetailScreen extends StatefulWidget {
+  /// What the period is: "Last 7 Days", "This Week", or its dates.
+  final String title;
+
+  /// The first day shown; a Monday for a week.
   final DateTime monday;
 
   /// The last day counted: Sunday, or the last finished day of this week.
@@ -38,6 +42,7 @@ class WeekDetailScreen extends StatefulWidget {
 
   const WeekDetailScreen({
     super.key,
+    this.title = 'Week',
     required this.monday,
     required this.end,
     required this.days,
@@ -223,7 +228,11 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
         (S.of(context).trendsAvgPerLoggedDayLabel, energy(stats.avgKcal)),
         (S.of(context).trendsVsGoalLabel, signed(stats.avgDiff)),
         (S.of(context).trendsDaysLoggedLabel, '${stats.loggedDays}/$dayCount'),
-        ('On Target', '${stats.onTarget}/${stats.loggedDays}'),
+        // As Summary shows it.
+        (
+          S.of(context).trendsOnTargetLabel,
+          '${(stats.onTarget * 100 / stats.loggedDays).round()}%',
+        ),
         (
           'Avg Protein',
           '${(samples.where(isLoggedDay).fold(0.0, (s, x) => s + x.protein) / stats.loggedDays).round()} g',
@@ -252,7 +261,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(range, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -267,7 +276,8 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Week', style: text.titleMedium),
+                Text(widget.title, style: text.titleMedium),
+                Text(range, style: note),
                 Text('On target: within 10% of that day\'s goal.', style: note),
                 const SizedBox(height: Dimens.spacing16),
                 Wrap(
@@ -436,21 +446,32 @@ class _DayCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text('Goal', style: text.bodyMedium)),
-                    Text(energy(d.calorieGoal), style: value),
-                    if (onEditGoal != null)
-                      Semantics(
-                        identifier: 'week-goal-edit-${date.weekday}',
-                        child: IconButton(
-                          tooltip: 'Edit Goal',
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            Icons.edit_rounded,
-                            size: 18,
-                            color: palette.textMuted,
+                    // In the same column as the other values, the pencil
+                    // after it.
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(energy(d.calorieGoal), style: value),
                           ),
-                          onPressed: () => onEditGoal!(d),
-                        ),
+                          if (onEditGoal != null)
+                            Semantics(
+                              identifier: 'week-goal-edit-${date.weekday}',
+                              child: IconButton(
+                                tooltip: 'Edit Goal',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  Icons.edit_rounded,
+                                  size: 18,
+                                  color: palette.textMuted,
+                                ),
+                                onPressed: () => onEditGoal!(d),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),

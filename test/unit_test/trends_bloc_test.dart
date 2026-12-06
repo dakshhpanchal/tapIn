@@ -173,12 +173,21 @@ void main() {
 
       final emitted = await load(const RefreshTrendsEvent());
 
-      expect(emitted.map((s) => s.runtimeType), [TrendsLoading, TrendsLoaded]);
-      expect((emitted.last as TrendsLoaded).rangeDays, 30);
+      // A refresh keeps the screen as it is until the numbers are in: no
+      // spinner, and nothing at all when nothing changed.
+      expect(emitted.whereType<TrendsLoading>(), isEmpty);
+      expect((bloc.state as TrendsLoaded).rangeDays, 30);
       expect(
         trackedDay.rangeCalls.first.start,
         today.subtract(const Duration(days: 29)),
       );
+    });
+
+    test('a new range shows the spinner, a refresh does not', () async {
+      await load(const LoadTrendsEvent(rangeDays: 30));
+      final changed = await load(const LoadTrendsEvent(rangeDays: 90));
+      expect(changed.first, isA<TrendsLoading>());
+      expect((changed.last as TrendsLoaded).rangeDays, 90);
     });
 
     test('RefreshTrendsEvent before the first load does nothing', () async {
