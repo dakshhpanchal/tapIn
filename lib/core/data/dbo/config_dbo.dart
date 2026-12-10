@@ -235,6 +235,12 @@ class ConfigDBO extends HiveObject {
   // When a suggested change to the calorie goal was last applied.
   @HiveField(48)
   DateTime? lastKcalSuggestionApplied;
+  // Whether the maintenance card suggests changes to the calorie goal.
+  @HiveField(49)
+  bool? kcalSuggestions;
+  // Maintenance From Your Logs leaves out the days before this one.
+  @HiveField(50)
+  DateTime? maintenanceFrom;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,

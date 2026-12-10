@@ -71,6 +71,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
           dailyStepGoal: userConfig.dailyStepGoal,
           stepsHabitId: userConfig.stepsHabitId,
           stepsHealthSync: userConfig.stepsHealthSync,
+          kcalSuggestions: userConfig.kcalSuggestions,
+          maintenanceFrom: userConfig.maintenanceFrom,
           notificationsEnabled: userConfig.notificationsEnabled,
           notificationHour: userConfig.notificationHour,
           notificationMinute: userConfig.notificationMinute,
@@ -141,6 +143,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   Future<void> setTrackWater(bool trackWater) {
     return _addConfigUsecase.setConfigTrackWater(trackWater);
   }
+
+  Future<void> setMaintenanceFrom(DateTime? day) =>
+      _addConfigUsecase.setConfigMaintenanceFrom(day);
+
+  Future<void> setKcalSuggestions(bool show) =>
+      _addConfigUsecase.setConfigKcalSuggestions(show);
 
   Future<void> setTrackSteps(bool track) =>
       _addConfigUsecase.setConfigTrackSteps(track);

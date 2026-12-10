@@ -113,6 +113,7 @@ class HabitCell extends StatelessWidget {
         child: CustomPaint(
           size: const Size.square(habitCell),
           painter: _CellPainter(
+            day: day,
             habit: habit,
             entry: entry,
             color: color,
@@ -141,6 +142,7 @@ class HabitCell extends StatelessWidget {
 class _CellPainter extends CustomPainter {
   final Habit habit;
   final HabitEntry entry;
+  final Day day;
   final Color color;
   final bool questionMarks;
   final LoopColors colors;
@@ -149,6 +151,7 @@ class _CellPainter extends CustomPainter {
   const _CellPainter({
     required this.habit,
     required this.entry,
+    required this.day,
     required this.color,
     required this.questionMarks,
     required this.colors,
@@ -212,7 +215,8 @@ class _CellPainter extends CustomPainter {
   void _number(Canvas canvas, Offset at) {
     final known = entry.value >= 0;
     final value = entry.value / 1000;
-    final threshold = habit.targetValue / habit.frequency.denominator;
+    final threshold =
+        habit.targetOn(day) / habit.frequencyOn(day).denominator;
     final reached = habit.targetType == TargetType.atLeast
         ? value >= threshold
         : value <= threshold;
@@ -265,6 +269,7 @@ class _CellPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CellPainter old) =>
       old.entry != entry ||
+      old.day != day ||
       old.color != color ||
       old.questionMarks != questionMarks ||
       old.colors != colors ||
@@ -272,5 +277,6 @@ class _CellPainter extends CustomPainter {
       old.habit.unit != habit.unit ||
       old.habit.targetValue != habit.targetValue ||
       old.habit.targetType != habit.targetType ||
-      old.habit.frequency != habit.frequency;
+      old.habit.frequency != habit.frequency ||
+      old.habit.pastGoals != habit.pastGoals;
 }

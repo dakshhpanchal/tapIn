@@ -66,13 +66,15 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..trackSteps = fields[45] as bool?
       ..stepsHealthSync = fields[46] as bool?
       ..stepsHabitId = fields[47] as String?
-      ..lastKcalSuggestionApplied = fields[48] as DateTime?;
+      ..lastKcalSuggestionApplied = fields[48] as DateTime?
+      ..kcalSuggestions = fields[49] as bool?
+      ..maintenanceFrom = fields[50] as DateTime?;
   }
 
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(49)
+      ..writeByte(51)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -170,7 +172,11 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(47)
       ..write(obj.stepsHabitId)
       ..writeByte(48)
-      ..write(obj.lastKcalSuggestionApplied);
+      ..write(obj.lastKcalSuggestionApplied)
+      ..writeByte(49)
+      ..write(obj.kcalSuggestions)
+      ..writeByte(50)
+      ..write(obj.maintenanceFrom);
   }
 
   @override
@@ -260,7 +266,11 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
       ..stepsHabitId = json['stepsHabitId'] as String?
       ..lastKcalSuggestionApplied = json['lastKcalSuggestionApplied'] == null
           ? null
-          : DateTime.parse(json['lastKcalSuggestionApplied'] as String);
+          : DateTime.parse(json['lastKcalSuggestionApplied'] as String)
+      ..kcalSuggestions = json['kcalSuggestions'] as bool?
+      ..maintenanceFrom = json['maintenanceFrom'] == null
+          ? null
+          : DateTime.parse(json['maintenanceFrom'] as String);
 
 Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'hasAcceptedDisclaimer': instance.hasAcceptedDisclaimer,
@@ -315,6 +325,8 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'stepsHabitId': instance.stepsHabitId,
   'lastKcalSuggestionApplied': instance.lastKcalSuggestionApplied
       ?.toIso8601String(),
+  'kcalSuggestions': instance.kcalSuggestions,
+  'maintenanceFrom': instance.maintenanceFrom?.toIso8601String(),
 };
 
 const _$AppThemeDBOEnumMap = {

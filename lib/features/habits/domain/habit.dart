@@ -107,6 +107,47 @@ class HabitFrequency {
 }
 
 /// When to remind. [days] is a bit per weekday, Saturday first, as in Loop.
+/// A goal the habit had up to and including [until]. Days after it, up to
+/// the next earlier goal's [until], keep the next one; the habit's own
+/// frequency and target hold after the last.
+class HabitGoal {
+  final Day until;
+  final HabitFrequency frequency;
+
+  /// For a measurable habit; 0 for a yes-or-no one.
+  final double target;
+
+  const HabitGoal(this.until, this.frequency, [this.target = 0]);
+
+  bool sameGoal(HabitFrequency f, double t) => frequency == f && target == t;
+
+  List<Object> toJson() => [
+    until,
+    frequency.numerator,
+    frequency.denominator,
+    target,
+  ];
+
+  static HabitGoal fromJson(List<dynamic> j) => HabitGoal(
+    j[0] as int,
+    HabitFrequency(j[1] as int, j[2] as int),
+    (j[3] as num).toDouble(),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is HabitGoal &&
+      other.until == until &&
+      other.frequency == frequency &&
+      other.target == target;
+
+  @override
+  int get hashCode => Object.hash(until, frequency, target);
+
+  @override
+  String toString() => 'HabitGoal($until, $frequency, $target)';
+}
+
 class HabitReminder {
   final int hour;
   final int minute;
@@ -138,6 +179,10 @@ class Habit {
   /// What was entered, by day. What follows from it is in [stats].
   final Map<Day, HabitEntry> entries;
 
+  /// The goals it had before [frequency] and [targetValue], oldest first,
+  /// so a change of goal does not rewrite the days before it.
+  final List<HabitGoal> pastGoals;
+
   Habit({
     required this.id,
     required this.name,
@@ -153,7 +198,73 @@ class Habit {
     this.archived = false,
     this.reminder,
     this.entries = const {},
-  });
+    List<HabitGoal> pastGoals = const [],
+  }) : pastGoals = _tidy(pastGoals, frequency, targetValue);
+
+  /// Oldest first, one per day, and none that just repeats the goal after
+  /// it.
+  static List<HabitGoal> _tidy(
+    List<HabitGoal> goals,
+    HabitFrequency frequency,
+    double target,
+  ) {
+    if (goals.isEmpty) return const [];
+    final byDay = {for (final g in goals) g.until: g};
+    final sorted = byDay.values.toList()
+      ..sort((a, b) => a.until - b.until);
+    final out = <HabitGoal>[];
+    for (var i = 0; i < sorted.length; i++) {
+      final g = sorted[i];
+      final next = i + 1 < sorted.length ? sorted[i + 1] : null;
+      final same = next == null
+          ? g.sameGoal(frequency, target)
+          : g.sameGoal(next.frequency, next.target);
+      if (!same) out.add(g);
+    }
+    return List.unmodifiable(out);
+  }
+
+  /// The frequency the habit had on [day].
+  HabitFrequency frequencyOn(Day day) {
+    for (final g in pastGoals) {
+      if (day <= g.until) return g.frequency;
+    }
+    return frequency;
+  }
+
+  /// The target the habit had on [day].
+  double targetOn(Day day) {
+    for (final g in pastGoals) {
+      if (day <= g.until) return g.target;
+    }
+    return targetValue;
+  }
+
+  /// This habit with a new goal from [start] on; the days before keep the
+  /// goal they had. A null [start] puts the new goal on every day.
+  Habit withGoalFrom(
+    Day? start, {
+    required HabitFrequency frequency,
+    required double target,
+  }) {
+    if (start == null) {
+      return copyWith(
+        frequency: frequency,
+        targetValue: target,
+        pastGoals: const [],
+      );
+    }
+    final before = start - 1;
+    return copyWith(
+      frequency: frequency,
+      targetValue: target,
+      pastGoals: [
+        for (final g in pastGoals)
+          if (g.until < before) g,
+        HabitGoal(before, frequencyOn(before), targetOn(before)),
+      ],
+    );
+  }
 
   bool get isNumerical => type == HabitType.numerical;
 
@@ -174,7 +285,7 @@ class Habit {
     if (!isNumerical) {
       return value != EntryValue.no && value != EntryValue.unknown;
     }
-    return targetType == TargetType.atLeast && value / 1000 >= targetValue;
+    return targetType == TargetType.atLeast && value / 1000 >= targetOn(today);
   }
 
   bool isEnteredOn(Day today) =>
@@ -200,6 +311,7 @@ class Habit {
     HabitReminder? reminder,
     bool clearReminder = false,
     Map<Day, HabitEntry>? entries,
+    List<HabitGoal>? pastGoals,
   }) => Habit(
     id: id,
     name: name ?? this.name,
@@ -215,6 +327,7 @@ class Habit {
     archived: archived ?? this.archived,
     reminder: clearReminder ? null : reminder ?? this.reminder,
     entries: entries ?? this.entries,
+    pastGoals: pastGoals ?? this.pastGoals,
   );
 
   String encode() => jsonEncode({
@@ -232,6 +345,7 @@ class Habit {
     'position': position,
     'archived': archived,
     'reminder': ?reminder?.toJson(),
+    if (pastGoals.isNotEmpty) 'past': [for (final g in pastGoals) g.toJson()],
     'entries': {
       for (final e in entries.entries)
         '${e.key}': e.value.notes.isEmpty
@@ -263,6 +377,10 @@ class Habit {
         final Map<String, dynamic> r => HabitReminder.fromJson(r),
         _ => null,
       },
+      pastGoals: [
+        for (final g in (j['past'] as List<dynamic>?) ?? const [])
+          HabitGoal.fromJson(g as List<dynamic>),
+      ],
       entries: {
         for (final e
             in ((j['entries'] as Map<String, dynamic>?) ?? const {}).entries)

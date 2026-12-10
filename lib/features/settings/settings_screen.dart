@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
@@ -314,6 +315,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       builder: (_) => const KcalGoalInfoScreen(),
                     ),
                   ),
+                ),
+                _SettingsSwitchTile(
+                  identifier: 'settings-kcal-suggestions',
+                  palette: palette,
+                  icon: Icons.tips_and_updates_rounded,
+                  title: S.of(context).settingsKcalSuggestions,
+                  subtitle: S.of(context).settingsKcalSuggestionsSubtitle,
+                  value: state.kcalSuggestions,
+                  onChanged: (bool value) async {
+                    await _settingsBloc.setKcalSuggestions(value);
+                    _settingsBloc.add(LoadSettingsEvent());
+                    reloadDiaryAndTrends();
+                  },
+                ),
+                _SettingsTile(
+                  identifier: 'settings-maintenance-from',
+                  palette: palette,
+                  icon: Icons.event_rounded,
+                  title: S.of(context).settingsMaintenanceFrom,
+                  subtitle: state.maintenanceFrom == null
+                      ? S.of(context).settingsMaintenanceFromAll
+                      : DateFormat.yMMMEd(
+                          Localizations.localeOf(context).toString(),
+                        ).format(state.maintenanceFrom!),
+                  onTap: () => _pickMaintenanceFrom(context, state),
                 ),
                 _SettingsTile(
                   identifier: 'settings-kcal-adjustment',
@@ -1063,6 +1089,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ).updateUsesKilojoules(selectedUsesKilojoules);
       }
     }
+  }
+
+  /// The day Maintenance From Your Logs counts from. With one set, a
+  /// choice first: another day, or back to the whole 4 weeks.
+  Future<void> _pickMaintenanceFrom(
+    BuildContext context,
+    SettingsLoadedState state,
+  ) async {
+    final s = S.of(context);
+    final current = state.maintenanceFrom;
+    if (current != null) {
+      final clear = await showDialog<bool>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(s.settingsMaintenanceFrom),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(s.settingsMaintenanceFromHint),
+            ),
+            Semantics(
+              identifier: 'settings-maintenance-from-pick',
+              child: SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(s.settingsMaintenanceFromPick),
+              ),
+            ),
+            Semantics(
+              identifier: 'settings-maintenance-from-clear',
+              child: SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(s.settingsMaintenanceFromClear),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (clear == null || !context.mounted) return;
+      if (clear) {
+        await _settingsBloc.setMaintenanceFrom(null);
+        _settingsBloc.add(LoadSettingsEvent());
+        reloadDiaryAndTrends();
+        return;
+      }
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yearBack = DateTime(today.year - 1, today.month, today.day);
+    final picked = await showDatePicker(
+      context: context,
+      helpText: s.settingsMaintenanceFrom,
+      initialDate: current ?? today,
+      firstDate: current != null && current.isBefore(yearBack)
+          ? current
+          : yearBack,
+      lastDate: today,
+    );
+    if (picked == null) return;
+    await _settingsBloc.setMaintenanceFrom(picked);
+    _settingsBloc.add(LoadSettingsEvent());
+    reloadDiaryAndTrends();
   }
 
   void _showKcalAdjustmentDialog(BuildContext context) {

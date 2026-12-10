@@ -531,7 +531,7 @@ class HabitCalendar extends StatelessWidget {
     HabitEntry? entry,
   ) {
     final c = ink.colors;
-    final kind = squareOf(habit, entry);
+    final kind = squareOf(habit, entry, day);
     final fill = switch (kind) {
       Square.on => ink.color,
       Square.off => c.contrast20,

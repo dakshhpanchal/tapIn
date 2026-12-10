@@ -27,7 +27,11 @@ class HabitData(
     /** Hour, minute and the weekdays as bits from Saturday. */
     val reminder: Triple<Int, Int, Int>?,
     val entries: Map<Long, Int>,
+    /** Earlier goals, oldest first: each held up to and including its day. */
+    val past: List<Goal> = emptyList(),
 ) {
+    class Goal(val until: Long, val numerator: Int, val denominator: Int, val target: Double)
+
     class Interval(val begin: Long, val center: Long, val end: Long)
     class Streak(val start: Long, val end: Long) {
         val length get() = end - start + 1
@@ -39,11 +43,40 @@ class HabitData(
 
     val perDay get() = numerator.toDouble() / denominator
 
+    private fun goalOn(day: Long): Goal? = past.firstOrNull { day <= it.until }
+
+    fun numeratorOn(day: Long): Int = goalOn(day)?.numerator ?: numerator
+    fun denominatorOn(day: Long): Int = goalOn(day)?.denominator ?: denominator
+    fun targetOn(day: Long): Double = goalOn(day)?.target ?: target
+
     val computed: Map<Long, Int> by lazy { compute() }
 
     private fun compute(): Map<Long, Int> {
         if (numerical) return entries
         val done = entries.filterValues { it == YES }.keys.sortedDescending()
+        val result = HashMap<Long, Int>()
+        // Each stretch of days with the frequency it had; what one covers
+        // stops at its end.
+        var start: Long? = null
+        val spans = ArrayList<Triple<Long?, Long?, Pair<Int, Int>>>()
+        for (g in past) {
+            spans.add(Triple(start, g.until, g.numerator to g.denominator))
+            start = g.until + 1
+        }
+        spans.add(Triple(start, null, numerator to denominator))
+        for ((from, to, f) in spans) {
+            val within = done.filter { (from == null || it >= from) && (to == null || it <= to) }
+            for (interval in intervals(within, f.first, f.second)) {
+                val b = if (from == null) interval.begin else max(from, interval.begin)
+                val e = if (to == null) interval.end else min(to, interval.end)
+                for (d in b..e) result[d] = AUTO
+            }
+        }
+        for ((d, v) in entries) if (d !in result || v == SKIP || v == YES) result[d] = v
+        return result.filterValues { it != UNKNOWN }
+    }
+
+    private fun intervals(done: List<Long>, numerator: Int, denominator: Int): List<Interval> {
         val intervals = ArrayList<Interval>()
         for (i in numerator - 1 until done.size) {
             val begin = done[i]
@@ -64,17 +97,14 @@ class HabitData(
                 intervals[i] = Interval(current.begin - shift, current.center, current.end - shift)
             }
         }
-        val result = HashMap<Long, Int>()
-        for (interval in intervals) for (d in interval.begin..interval.end) result[d] = AUTO
-        for ((d, v) in entries) if (d !in result || v == SKIP || v == YES) result[d] = v
-        return result.filterValues { it != UNKNOWN }
+        return intervals
     }
 
     fun on(day: Long): Int = computed[day] ?: UNKNOWN
 
     fun completedOn(day: Long): Boolean {
         val v = on(day)
-        return if (numerical) !atMost && v / 1000.0 >= target else v != NO && v != UNKNOWN
+        return if (numerical) !atMost && v / 1000.0 >= targetOn(day) else v != NO && v != UNKNOWN
     }
 
     private fun oldest(today: Long): Long = computed.keys.minOrNull() ?: today
@@ -82,6 +112,7 @@ class HabitData(
     /** The score on every day from [first] to today, oldest first. */
     fun scores(today: Long): Pair<Long, DoubleArray> {
         val from = min(oldest(today), today)
+        if (past.isNotEmpty()) return from to scoresByGoal(from, today)
         var num = numerator
         var den = denominator
         if (!numerical && perDay < 1) {
@@ -116,6 +147,44 @@ class HabitData(
         return from to out
     }
 
+    /** [scores] when the goal changed: each day with the goal it had. */
+    private fun scoresByGoal(from: Long, today: Long): DoubleArray {
+        var score = if (numerical && atMost) 1.0 else 0.0
+        val out = DoubleArray((today - from + 1).toInt())
+        for (day in from..today) {
+            var num = numeratorOn(day)
+            var den = denominatorOn(day)
+            val perDay = num.toDouble() / den
+            if (!numerical && perDay < 1) {
+                num *= 2
+                den *= 2
+            }
+            val first = max(from, day - den + 1)
+            val v = on(day)
+            if (v != SKIP) {
+                val worth = if (numerical) {
+                    var sum = 0.0
+                    for (d in first..day) sum += max(0, on(d))
+                    sum /= 1000
+                    val target = targetOn(day)
+                    when {
+                        !atMost -> if (target > 0) min(1.0, sum / target) else 1.0
+                        target > 0 -> (1 - (sum - target) / target).coerceIn(0.0, 1.0)
+                        else -> if (sum > 0) 0.0 else 1.0
+                    }
+                } else {
+                    var done = 0
+                    for (d in first..day) if (on(d) == YES) done++
+                    min(1.0, done.toDouble() / num)
+                }
+                val multiplier = 0.5.pow(sqrt(perDay) / 13.0)
+                score = score * multiplier + worth * (1 - multiplier)
+            }
+            out[(day - from).toInt()] = score
+        }
+        return out
+    }
+
     /** Newest first. The streaks may run past today, where the frequency does. */
     fun bestStreaks(today: Long, limit: Int): List<Streak> {
         val found = ArrayList<Streak>()
@@ -125,8 +194,8 @@ class HabitData(
             val v = on(day)
             val met = when {
                 !numerical -> v > 0
-                !atMost -> v / 1000.0 >= target
-                else -> v != UNKNOWN && v / 1000.0 <= target
+                !atMost -> v / 1000.0 >= targetOn(day)
+                else -> v != UNKNOWN && v / 1000.0 <= targetOn(day)
             }
             if (met) {
                 val e = end ?: day
@@ -165,15 +234,20 @@ class HabitData(
         ).filterNot {
             (it.bucket == Bucket.DAY && denominator > 1) || (it.bucket == Bucket.WEEK && denominator > 7)
         }.map { s ->
+            val start = startOf(s.bucket, today, firstWeekday)
+            // A goal that changed inside this period: each day at its own.
+            val changed = past.isNotEmpty() && past.last().until >= start
+            fun dailyOn(d: Long) = if (changed) targetOn(d) / denominatorOn(d) else daily
             var goal = when {
+                changed -> (start until start + s.days).sumOf { dailyOn(it) }
                 denominator == 7 && s.weeks > 0 -> target * s.weeks
                 monthly && s.months > 0 -> target * s.months
                 else -> daily * s.days
             }
             var value = 0.0
-            for (d in startOf(s.bucket, today, firstWeekday)..today) {
+            for (d in start..today) {
                 value += worth(on(d))
-                if (on(d) == SKIP) goal -= daily
+                if (on(d) == SKIP) goal -= dailyOn(d)
             }
             TargetRow(s.bucket, value, max(0.0, goal))
         }

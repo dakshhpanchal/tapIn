@@ -17,6 +17,9 @@ class HabitEngineTest {
             val h = HabitData(
                 "x", "n", "", 0, f[2] == "1", f[3].toInt(), f[4].toInt(), f[5] == "1", f[6].toDouble(), "", null,
                 list(7).associate { e -> e.split(':').let { it[0].toLong() to it[1].toInt() } },
+                list(15).map { g ->
+                    g.split(':').let { HabitData.Goal(it[0].toLong(), it[1].toInt(), it[2].toInt(), it[3].toDouble()) }
+                },
             )
             assertEquals("computed $n", list(8), h.computed.filterKeys { it <= today + 40 }.toSortedMap().map { "${it.key}:${it.value}" })
             val (from, scores) = h.scores(today)

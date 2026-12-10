@@ -107,6 +107,12 @@ class ConfigRepository {
   Future<void> setConfigStepsHabitId(String? id) =>
       _configDataSource.setConfigStepsHabitId(id);
 
+  Future<void> setConfigMaintenanceFrom(DateTime? day) =>
+      _configDataSource.setConfigMaintenanceFrom(day);
+
+  Future<void> setConfigKcalSuggestions(bool show) =>
+      _configDataSource.setConfigKcalSuggestions(show);
+
   Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) =>
       _configDataSource.setConfigLastKcalSuggestionApplied(at);
 

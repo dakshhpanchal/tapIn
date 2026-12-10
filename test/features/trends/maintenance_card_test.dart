@@ -6,7 +6,9 @@ import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
+import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_breakdown_usecase.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/trends/presentation/maintenance_card.dart';
@@ -20,6 +22,8 @@ class _Config extends Fake implements GetConfigUsecase, AddConfigUsecase {
   double? adjustment = -200;
   double? locked;
   DateTime? lastApplied;
+  bool suggestions = true;
+  DateTime? from;
   final adjustments = <double>[];
   final locks = <double?>[];
 
@@ -32,6 +36,8 @@ class _Config extends Fake implements GetConfigUsecase, AddConfigUsecase {
     userKcalAdjustment: adjustment,
     lockedKcalGoal: locked,
     lastKcalSuggestionApplied: lastApplied,
+    kcalSuggestions: suggestions,
+    maintenanceFrom: from,
   );
 
   @override
@@ -49,6 +55,25 @@ class _Config extends Fake implements GetConfigUsecase, AddConfigUsecase {
   @override
   Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) async =>
       lastApplied = at;
+}
+
+/// The formula says 2,300 and the goal is 2,300: a plan of 0.
+class _Breakdown extends Fake implements KcalGoalBreakdownEntity {
+  final double total;
+  final double formula;
+  _Breakdown({this.total = 2300, this.formula = 2300});
+  @override
+  double get tdeeKcal => formula;
+  @override
+  double get activityKcal => 0;
+  @override
+  double get totalKcalGoal => total;
+}
+
+class _BreakdownUsecase extends Fake implements GetKcalGoalBreakdownUsecase {
+  _Breakdown breakdown = _Breakdown();
+  @override
+  Future<KcalGoalBreakdownEntity> getBreakdown() async => breakdown;
 }
 
 Future<void> _pump(
@@ -94,12 +119,15 @@ void main() {
   ];
 
   late ReloadRecorder reloads;
+  late _BreakdownUsecase breakdowns;
 
   setUp(() {
     reloads = ReloadRecorder()..register();
     config = _Config();
     locator.registerSingleton<GetConfigUsecase>(config);
     locator.registerSingleton<AddConfigUsecase>(config);
+    breakdowns = _BreakdownUsecase();
+    locator.registerSingleton<GetKcalGoalBreakdownUsecase>(breakdowns);
   });
   tearDown(() async => locator.reset());
 
@@ -109,6 +137,14 @@ void main() {
     await _pump(tester, days: days, weights: weights);
     expect(find.text('~2,000 kcal a day'), findsOneWidget);
     expect(find.text('Suggested Goal Change'), findsOneWidget);
+    // Spelled out: what the plan needs, what the goal was, the change.
+    expect(
+      find.text('Your goal is 300 kcal a day above what your plan needs.'),
+      findsOneWidget,
+    );
+    expect(find.text('Goal Your Plan Needs'), findsOneWidget);
+    expect(find.text('Lower the daily goal by 150 kcal?'), findsOneWidget);
+    expect(find.textContaining('At most 150 kcal at a time'), findsOneWidget);
 
     await tester.tap(find.bySemanticsIdentifier('maintenance-apply'));
     await tester.pumpAndSettle();
@@ -134,6 +170,53 @@ void main() {
   testWidgets('thin logs say what is missing', (tester) async {
     await _pump(tester, days: days.take(5).toList(), weights: weights);
     expect(find.textContaining('Log 9 more days'), findsOneWidget);
+    expect(find.text('Suggested Goal Change'), findsNothing);
+  });
+
+  testWidgets('turned off in Settings: maintenance, no suggestion', (
+    tester,
+  ) async {
+    config.suggestions = false;
+    await _pump(tester, days: days, weights: weights);
+    expect(find.text('~2,000 kcal a day'), findsOneWidget);
+    expect(find.text('Suggested Goal Change'), findsNothing);
+    expect(find.bySemanticsIdentifier('maintenance-apply'), findsNothing);
+    expect(find.textContaining('Nothing to change'), findsNothing);
+  });
+
+  testWidgets('a goal close to what the plan needs: says so, no Apply', (
+    tester,
+  ) async {
+    // Maintenance 2,000 from the logs; the formula 2,050 and the goal
+    // 1,900, a plan of -150: 1,850 needed, 50 off the goal now.
+    breakdowns.breakdown = _Breakdown(total: 1900, formula: 2050);
+    await _pump(tester, days: days, weights: weights);
+    expect(find.text('Suggested Goal Change'), findsNothing);
+    expect(
+      find.text(
+        'Your goal of 1,900 kcal is within 100 kcal of the 1,850 kcal your '
+        'plan needs. Nothing to change.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a start day in Settings: counted from it, and said so', (
+    tester,
+  ) async {
+    config.from = back(15);
+    await _pump(tester, days: days, weights: weights);
+    expect(find.text('~2,000 kcal a day'), findsOneWidget);
+    expect(find.textContaining('From 16 logged days'), findsOneWidget);
+    expect(find.textContaining('Counting from'), findsOneWidget);
+  });
+
+  testWidgets('a start day too recent: says when it will be ready', (
+    tester,
+  ) async {
+    config.from = back(5);
+    await _pump(tester, days: days, weights: weights);
+    expect(find.textContaining('It needs 2 weeks of logs'), findsOneWidget);
     expect(find.text('Suggested Goal Change'), findsNothing);
   });
 }

@@ -29,13 +29,26 @@ class _MaintenanceData {
   result;
   final double? formulaKcal;
   final double plannedDailyChange;
+
+  /// Today's goal without activities; null when it could not be read.
+  final double? currentGoal;
+
+  /// Off in Settings: maintenance only, no suggestion either way.
+  final bool suggestionsOn;
   final double? suggestion;
   final BodyWeightUnit unit;
 
+  /// The day counting starts from, when Settings sets one inside the 4
+  /// weeks; null when the whole window counts.
+  final DateTime? from;
+
   const _MaintenanceData({
+    required this.from,
     required this.result,
     required this.formulaKcal,
     required this.plannedDailyChange,
+    required this.currentGoal,
+    required this.suggestionsOn,
     required this.suggestion,
     required this.unit,
   });
@@ -97,30 +110,45 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
       ],
       weights: weights,
       lastDay: lastDay,
+      from: config.maintenanceFrom,
     );
+    final windowStart = DateTime(
+      lastDay.year,
+      lastDay.month,
+      lastDay.day - (maintenanceWindowDays - 1),
+    );
+    final from = config.maintenanceFrom;
     // The plan is how far the goal sits from the formula's maintenance,
     // whatever set it: the goal type, a manual adjustment or a locked total.
     final planned = breakdown == null
         ? 0.0
-        : breakdown.totalKcalGoal -
-              breakdown.activityKcal -
-              breakdown.tdeeKcal;
+        : breakdown.totalKcalGoal - breakdown.activityKcal - breakdown.tdeeKcal;
     final estimate = result.estimate;
+    final current = breakdown == null
+        ? null
+        : breakdown.totalKcalGoal - breakdown.activityKcal;
     return _MaintenanceData(
+      from: from != null && from.isAfter(windowStart) ? from : null,
       result: result,
       formulaKcal: breakdown?.tdeeKcal,
       plannedDailyChange: planned,
-      suggestion: estimate == null
+      currentGoal: current,
+      suggestionsOn: config.kcalSuggestions,
+      suggestion: !config.kcalSuggestions || estimate == null || current == null
           ? null
           : suggestKcalChange(
               estimate: estimate,
               plannedDailyChange: planned,
+              currentGoal: current,
               lastApplied: config.lastKcalSuggestionApplied,
               now: DateTime.now(),
             ),
       unit: config.bodyWeightUnit,
     );
   }
+
+  String _date(BuildContext context, DateTime day) =>
+      DateFormat.MMMEd(Localizations.localeOf(context).toString()).format(day);
 
   /// [listen] false outside build, as from a tap.
   String _energy(
@@ -137,7 +165,9 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
     final n = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     ).format(v.abs());
-    final sign = !signed ? (v < 0 ? '−' : '') : (v > 0 ? '+' : (v < 0 ? '−' : '±'));
+    final sign = !signed
+        ? (v < 0 ? '−' : '')
+        : (v > 0 ? '+' : (v < 0 ? '−' : '±'));
     final unit = listen
         ? EnergyDisplay.unitLabel(context)
         : EnergyDisplay.unitLabelStatic(context);
@@ -189,6 +219,69 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
     });
   }
 
+  /// The suggestion as the sum it is: maintenance, the plan, the goal that
+  /// makes, the goal there has been, and the change.
+  List<Widget> _suggestion(
+    BuildContext context,
+    MaintenanceEstimate e,
+    _MaintenanceData data,
+    double change,
+    TextStyle? note,
+  ) {
+    final s = S.of(context);
+    final text = Theme.of(context).textTheme;
+    final planned = data.plannedDailyChange;
+    final needed = e.kcal + planned;
+    // To the nearest 10, like the change.
+    final gap = ((needed - data.currentGoal!) / 10).round() * 10.0;
+    final plan = planned.round() == 0
+        ? s.suggestionPlanEven
+        : planned < 0
+        ? s.suggestionPlanUnder(_energy(context, planned.abs()))
+        : s.suggestionPlanOver(_energy(context, planned));
+    Widget row(String label, String value, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: text.bodyMedium)),
+          Text(
+            value,
+            style: strong
+                ? text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)
+                : text.bodyMedium,
+          ),
+        ],
+      ),
+    );
+    return [
+      Text(s.suggestionTitle, style: text.titleSmall),
+      const SizedBox(height: Dimens.spacing4),
+      Text(
+        gap > 0
+            ? s.suggestionLow(_energy(context, gap.abs()))
+            : s.suggestionHigh(_energy(context, gap.abs())),
+        style: text.bodyMedium,
+      ),
+      const SizedBox(height: Dimens.spacing8),
+      row(s.suggestionRowMaintenance, _energy(context, e.kcal)),
+      row(s.suggestionRowPlan, plan),
+      row(s.suggestionRowNeeded, _energy(context, needed), strong: true),
+      row(s.suggestionRowGoal, _energy(context, data.currentGoal!)),
+      const SizedBox(height: Dimens.spacing8),
+      Text(
+        change > 0
+            ? s.suggestionRaise(_energy(context, change.abs()))
+            : s.suggestionLower(_energy(context, change.abs())),
+        style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      if (gap.abs() > maxKcalSuggestion)
+        Text(
+          s.suggestionStepNote(_energy(context, maxKcalSuggestion)),
+          style: note,
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     // Nothing to read from (widget tests of other cards).
@@ -220,9 +313,20 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
               final e = data.result.estimate;
               if (e == null) {
                 final short = data.result.shortfall;
+                final from = data.from;
                 children.add(
                   Text(
-                    short.moreLoggedDays > 0
+                    from != null
+                        // Two weeks of logs and weigh-ins from the start,
+                        // and the day after for the last of them to count.
+                        ? s.maintenanceNeedsFrom(
+                            _date(context, from),
+                            _date(
+                              context,
+                              DateTime(from.year, from.month, from.day + 15),
+                            ),
+                          )
+                        : short.moreLoggedDays > 0
                         ? s.maintenanceNeedsDays(short.moreLoggedDays)
                         : s.maintenanceNeedsWeights,
                     style: text.bodyMedium,
@@ -247,6 +351,11 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
                     style: note,
                   ),
                   Text(s.maintenanceAssumption, style: note),
+                  if (data.from != null)
+                    Text(
+                      s.maintenanceCountingFrom(_date(context, data.from!)),
+                      style: note,
+                    ),
                 ]);
               }
               if (data.formulaKcal != null) {
@@ -259,20 +368,34 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
                 ]);
               }
               final change = data.suggestion;
+              final current = data.currentGoal;
+              if (e != null &&
+                  change == null &&
+                  current != null &&
+                  data.suggestionsOn) {
+                // Worked out, and nothing to change: say so, with the sum.
+                final needed = neededKcalGoal(
+                  estimate: e,
+                  plannedDailyChange: data.plannedDailyChange,
+                );
+                if ((needed - current).abs() < minKcalSuggestion) {
+                  children.addAll([
+                    const Divider(height: Dimens.spacing24),
+                    Text(
+                      s.suggestionOnTrack(
+                        _energy(context, current),
+                        _energy(context, minKcalSuggestion),
+                        _energy(context, needed),
+                      ),
+                      style: text.bodyMedium,
+                    ),
+                  ]);
+                }
+              }
               if (e != null && change != null) {
                 children.addAll([
                   const Divider(height: Dimens.spacing24),
-                  Text(s.suggestionTitle, style: text.titleSmall),
-                  const SizedBox(height: Dimens.spacing4),
-                  Text(
-                    s.suggestionBody(
-                      _energy(context, e.avgGoal),
-                      _energy(context, data.plannedDailyChange, signed: true),
-                      _energy(context, e.kcal + data.plannedDailyChange),
-                      _energy(context, change, signed: true),
-                    ),
-                    style: text.bodyMedium,
-                  ),
+                  ..._suggestion(context, e, data, change, note),
                   const SizedBox(height: Dimens.spacing8),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,

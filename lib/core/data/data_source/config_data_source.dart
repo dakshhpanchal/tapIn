@@ -59,6 +59,8 @@ class ConfigDataSource {
       merged.stepsHealthSync = profile.stepsHealthSync;
       merged.stepsHabitId = profile.stepsHabitId;
       merged.lastKcalSuggestionApplied = profile.lastKcalSuggestionApplied;
+      merged.kcalSuggestions = profile.kcalSuggestions;
+      merged.maintenanceFrom = profile.maintenanceFrom;
       merged.userCarbGoalPct = profile.userCarbGoalPct;
       merged.userProteinGoalPct = profile.userProteinGoalPct;
       merged.userFatGoalPct = profile.userFatGoalPct;
@@ -82,6 +84,8 @@ class ConfigDataSource {
       merged.stepsHealthSync = null;
       merged.stepsHabitId = null;
       merged.lastKcalSuggestionApplied = null;
+      merged.kcalSuggestions = null;
+      merged.maintenanceFrom = null;
       merged.userCarbGoalPct = null;
       merged.userProteinGoalPct = null;
       merged.userFatGoalPct = null;
@@ -252,6 +256,14 @@ class ConfigDataSource {
 
   Future<void> setConfigStepsHabitId(String? id) async {
     await _update((c) => c.stepsHabitId = id);
+  }
+
+  Future<void> setConfigMaintenanceFrom(DateTime? day) async {
+    await _update((c) => c.maintenanceFrom = day);
+  }
+
+  Future<void> setConfigKcalSuggestions(bool show) async {
+    await _update((c) => c.kcalSuggestions = show);
   }
 
   Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) async {

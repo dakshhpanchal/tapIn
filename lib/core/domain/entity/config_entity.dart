@@ -52,6 +52,13 @@ class ConfigEntity extends Equatable {
   final bool stepsHealthSync;
   final String? stepsHabitId;
   final DateTime? lastKcalSuggestionApplied;
+
+  /// Whether the maintenance card suggests changes to the calorie goal.
+  final bool kcalSuggestions;
+
+  /// Maintenance From Your Logs, and so the suggestion, leaves out the days
+  /// before this one; null for all of its window.
+  final DateTime? maintenanceFrom;
   final bool notificationsEnabled;
   final int notificationHour;
   final int notificationMinute;
@@ -262,6 +269,8 @@ class ConfigEntity extends Equatable {
     this.stepsHealthSync = false,
     this.stepsHabitId,
     this.lastKcalSuggestionApplied,
+    this.kcalSuggestions = true,
+    this.maintenanceFrom,
     this.notificationsEnabled = false,
     this.notificationHour = 8,
     this.notificationMinute = 0,
@@ -388,6 +397,8 @@ class ConfigEntity extends Equatable {
     stepsHealthSync: dbo.stepsHealthSync ?? false,
     stepsHabitId: dbo.stepsHabitId,
     lastKcalSuggestionApplied: dbo.lastKcalSuggestionApplied,
+    kcalSuggestions: dbo.kcalSuggestions ?? true,
+    maintenanceFrom: dbo.maintenanceFrom,
     notificationsEnabled: dbo.notificationsEnabled ?? false,
     notificationHour: dbo.notificationHour ?? 8,
     notificationMinute: dbo.notificationMinute ?? 0,
@@ -518,6 +529,8 @@ class ConfigEntity extends Equatable {
     stepsHealthSync,
     stepsHabitId,
     lastKcalSuggestionApplied,
+    kcalSuggestions,
+    maintenanceFrom,
     notificationsEnabled,
     notificationHour,
     notificationMinute,

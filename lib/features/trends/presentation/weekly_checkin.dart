@@ -237,13 +237,26 @@ estimateMaintenance({
   required Iterable<DaySample> days,
   required Iterable<WeightLogEntity> weights,
   required DateTime lastDay,
+  DateTime? from,
 }) {
   final end = _date(lastDay);
-  final start = DateTime(
+  final windowStart = DateTime(
     end.year,
     end.month,
     end.day - (maintenanceWindowDays - 1),
   );
+  // Nothing before [from] counts: not the food, and not the weigh-ins,
+  // which may be off another scale.
+  final first = from == null ? null : _date(from);
+  final start = first != null && first.isAfter(windowStart)
+      ? first
+      : windowStart;
+  if (first != null) {
+    weights = [
+      for (final w in weights)
+        if (!_date(w.date).isBefore(first)) w,
+    ];
+  }
   bool inWindow(DateTime d) => !d.isBefore(start) && !d.isAfter(end);
   final logged = [
     for (final s in days)
@@ -297,20 +310,33 @@ estimateMaintenance({
 const maxKcalSuggestion = 150.0;
 const minKcalSuggestion = 100.0;
 
-/// How much to move the daily goal so it sits [plannedDailyChange] from the
-/// measured maintenance, against the goals actually used over the same
-/// days. Null when it is close enough, or a change was applied in the last
-/// 7 days.
+/// What the daily goal should be: the measured maintenance, plus the
+/// [plannedDailyChange] the goal settings make from the formula's.
+double neededKcalGoal({
+  required MaintenanceEstimate estimate,
+  required double plannedDailyChange,
+}) => estimate.kcal + plannedDailyChange;
+
+/// How much to move the [currentGoal] (without activities) to the goal the
+/// plan needs. The change is added to the goal as it is now, so it is
+/// measured from it, not from the goals of the weeks behind. Null when it
+/// is close enough, or a change was applied in the last 7 days.
 double? suggestKcalChange({
   required MaintenanceEstimate estimate,
   required double plannedDailyChange,
+  required double currentGoal,
   DateTime? lastApplied,
   required DateTime now,
 }) {
   if (lastApplied != null && now.difference(lastApplied).inDays < 7) {
     return null;
   }
-  final diff = estimate.kcal + plannedDailyChange - estimate.avgGoal;
+  final diff =
+      neededKcalGoal(
+        estimate: estimate,
+        plannedDailyChange: plannedDailyChange,
+      ) -
+      currentGoal;
   if (diff.abs() < minKcalSuggestion) return null;
   final capped = diff.clamp(-maxKcalSuggestion, maxKcalSuggestion);
   return (capped / 10).round() * 10.0;

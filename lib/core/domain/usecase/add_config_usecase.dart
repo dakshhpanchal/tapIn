@@ -91,6 +91,14 @@ class AddConfigUsecase {
   Future<void> setConfigStepsHabitId(String? id) =>
       _configRepository.setConfigStepsHabitId(id);
 
+  Future<void> setConfigMaintenanceFrom(DateTime? day) =>
+      _configRepository.setConfigMaintenanceFrom(
+        day == null ? null : DateTime(day.year, day.month, day.day),
+      );
+
+  Future<void> setConfigKcalSuggestions(bool show) =>
+      _configRepository.setConfigKcalSuggestions(show);
+
   Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) =>
       _configRepository.setConfigLastKcalSuggestionApplied(at);
 

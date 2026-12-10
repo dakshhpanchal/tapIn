@@ -29,6 +29,8 @@ class SettingsLoadedState extends SettingsState {
   final int dailyStepGoal;
   final String? stepsHabitId;
   final bool stepsHealthSync;
+  final bool kcalSuggestions;
+  final DateTime? maintenanceFrom;
   final bool notificationsEnabled;
   final int notificationHour;
   final int notificationMinute;
@@ -71,6 +73,8 @@ class SettingsLoadedState extends SettingsState {
     this.dailyStepGoal = 8000,
     this.stepsHabitId,
     this.stepsHealthSync = false,
+    this.kcalSuggestions = true,
+    this.maintenanceFrom,
     this.notificationsEnabled = false,
     this.notificationHour = 8,
     this.notificationMinute = 0,
@@ -105,6 +109,8 @@ class SettingsLoadedState extends SettingsState {
     dailyStepGoal,
     stepsHabitId,
     stepsHealthSync,
+    kcalSuggestions,
+    maintenanceFrom,
     notificationsEnabled,
     notificationHour,
     notificationMinute,

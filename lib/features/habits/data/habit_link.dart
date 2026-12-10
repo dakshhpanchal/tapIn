@@ -174,6 +174,8 @@ class HabitLink with WidgetsBindingObserver {
     'target': h.targetValue,
     'unit': h.unit,
     'reminder': ?h.reminder?.toJson(),
+    if (h.pastGoals.isNotEmpty)
+      'past': [for (final g in h.pastGoals) g.toJson()],
     // The notes stay here: nothing out there shows them.
     'entries': {
       for (final e in h.entries.entries)

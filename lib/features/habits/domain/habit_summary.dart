@@ -103,15 +103,27 @@ List<TargetProgress> targetsOf(Habit habit, Day today, int firstWeekday) {
   ]) {
     if (bucket == Bucket.day && denominator > 1) continue;
     if (bucket == Bucket.week && denominator > 7) continue;
-    var target = switch (denominator) {
-      7 when weeks > 0 => habit.targetValue * weeks,
-      _ when monthly && months > 0 => habit.targetValue * months,
-      _ => daily * days,
-    };
+    final start = startOf(bucket, today, firstWeekday);
+    // A goal that changed inside this period: each day counts at its own.
+    final changed =
+        habit.pastGoals.isNotEmpty && habit.pastGoals.last.until >= start;
+    double dailyOn(Day d) => changed
+        ? habit.targetOn(d) / habit.frequencyOn(d).denominator
+        : daily;
+    var target = changed
+        ? [for (var d = start; d < start + days; d++) dailyOn(d)].fold(
+            0.0,
+            (a, b) => a + b,
+          )
+        : switch (denominator) {
+            7 when weeks > 0 => habit.targetValue * weeks,
+            _ when monthly && months > 0 => habit.targetValue * months,
+            _ => daily * days,
+          };
     var value = 0.0;
-    for (var d = startOf(bucket, today, firstWeekday); d <= today; d++) {
+    for (var d = start; d <= today; d++) {
       value += _worth(habit, computed[d]);
-      if (computed[d]?.value == EntryValue.skip) target -= daily;
+      if (computed[d]?.value == EntryValue.skip) target -= dailyOn(d);
     }
     result.add(TargetProgress(bucket, value, math.max(0, target)));
   }
@@ -149,7 +161,8 @@ int totalCount(Habit habit) =>
 
 enum Square { off, on, dimmed, hatched, grey }
 
-Square squareOf(Habit habit, HabitEntry? entry) {
+/// [day] picks the target it had then; without one, today's.
+Square squareOf(Habit habit, HabitEntry? entry, [Day? day]) {
   final value = entry?.value ?? EntryValue.unknown;
   if (value == EntryValue.skip) return Square.hatched;
   if (!habit.isNumerical) {
@@ -161,9 +174,10 @@ Square squareOf(Habit habit, HabitEntry? entry) {
   }
   if (value == EntryValue.unknown) return Square.off;
   final amount = value / 1000;
+  final target = day == null ? habit.targetValue : habit.targetOn(day);
   final met = habit.targetType == TargetType.atLeast
-      ? amount >= habit.targetValue
-      : amount <= habit.targetValue;
+      ? amount >= target
+      : amount <= target;
   return met ? Square.on : Square.grey;
 }
 

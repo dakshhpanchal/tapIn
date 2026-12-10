@@ -182,6 +182,70 @@ void main() {
       expect(e.kcal % 10, 0);
     });
 
+    test('a start day leaves out the food and weigh-ins before it', () {
+      // The gym scale read 1 kg heavier until Nov 24, then the home scale
+      // held at 80: no real change, so maintenance is the intake.
+      final days = [
+        for (var i = 0; i < 28; i++) day(DateTime(2026, 11, 11 + i), 2000),
+      ];
+      final weights = [
+        for (var i = 0; i < 28; i++)
+          w(DateTime(2026, 11, 11 + i), i < 13 ? 81 : 80),
+      ];
+      final all = estimateMaintenance(
+        days: days,
+        weights: weights,
+        lastDay: lastDay,
+      );
+      expect(all.estimate!.kcal, greaterThan(2100));
+      final r = estimateMaintenance(
+        days: days,
+        weights: weights,
+        lastDay: lastDay,
+        from: DateTime(2026, 11, 24),
+      );
+      expect(r.estimate!.loggedDays, 15);
+      expect(r.estimate!.weightChangeKg, 0);
+      expect(r.estimate!.kcal, 2000);
+    });
+
+    test('a start day under 2 weeks back is not enough yet', () {
+      final days = [
+        for (var i = 0; i < 28; i++) day(DateTime(2026, 11, 11 + i), 2000),
+      ];
+      final weights = [
+        for (var i = 0; i < 28; i++) w(DateTime(2026, 11, 11 + i), 80),
+      ];
+      final r = estimateMaintenance(
+        days: days,
+        weights: weights,
+        lastDay: lastDay,
+        from: DateTime(2026, 11, 30),
+      );
+      expect(r.estimate, isNull);
+    });
+
+    test('a start day before the 4 weeks changes nothing', () {
+      final days = [
+        for (var i = 0; i < 28; i++) day(DateTime(2026, 11, 10 + i), 2000),
+      ];
+      final weights = [
+        for (var i = 0; i < 28; i++) w(DateTime(2026, 11, 10 + i), 81 - i / 28),
+      ];
+      final a = estimateMaintenance(
+        days: days,
+        weights: weights,
+        lastDay: lastDay,
+      );
+      final b = estimateMaintenance(
+        days: days,
+        weights: weights,
+        lastDay: lastDay,
+        from: DateTime(2026, 10, 1),
+      );
+      expect(b.estimate!.kcal, a.estimate!.kcal);
+    });
+
     test('thin logs say what is missing', () {
       final days = [
         for (var i = 0; i < 10; i++) day(DateTime(2026, 12, 1 - i), 2000),
@@ -220,24 +284,48 @@ void main() {
       spanDays: 21,
     );
 
-    test('capped at 150 and rounded', () {
-      // Planned -500: target 2,100, goal 2,200 → -100.
+    test('measured from the goal as it is now, capped and rounded', () {
+      // Planned -500: needs 2,100; the goal is 2,200 now → -100.
       expect(
         suggestKcalChange(
           estimate: estimate,
           plannedDailyChange: -500,
+          currentGoal: 2200,
           now: today,
         ),
         -100,
       );
-      // Planned 0: target 2,600 → +400, capped to +150.
+      // Planned 0: needs 2,600 → +400, capped to +150.
       expect(
         suggestKcalChange(
           estimate: estimate,
           plannedDailyChange: 0,
+          currentGoal: 2200,
           now: today,
         ),
         150,
+      );
+    });
+
+    test('the goals of the weeks behind do not count, only today\'s', () {
+      // Maintenance 2,640 from the logs, the plan 183 under: 2,457 needed.
+      // The goal averaged 2,311 but is 2,400 now: 57 off, not worth it.
+      final mine = (
+        kcal: 2640.0,
+        loggedDays: 28,
+        avgIntake: 2310.0,
+        avgGoal: 2311.0,
+        weightChangeKg: -1.2,
+        spanDays: 28,
+      );
+      expect(
+        suggestKcalChange(
+          estimate: mine,
+          plannedDailyChange: -183,
+          currentGoal: 2400,
+          now: today,
+        ),
+        isNull,
       );
     });
 
@@ -246,6 +334,7 @@ void main() {
         suggestKcalChange(
           estimate: estimate,
           plannedDailyChange: -450,
+          currentGoal: 2200,
           now: today,
         ),
         isNull,
@@ -254,6 +343,7 @@ void main() {
         suggestKcalChange(
           estimate: estimate,
           plannedDailyChange: 0,
+          currentGoal: 2200,
           now: today,
           lastApplied: today.subtract(const Duration(days: 3)),
         ),

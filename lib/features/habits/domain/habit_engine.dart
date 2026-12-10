@@ -79,22 +79,35 @@ void snapIntervalsTogether(List<HabitInterval> intervals) {
 
 /// What every day comes to: what was entered, and the days the frequency
 /// covers.
+///
+/// With [past] goals, each stretch of days is worked out with the frequency
+/// it had, and what one stretch covers stops at its end.
 Map<Day, HabitEntry> computeEntries(
   Map<Day, HabitEntry> original,
   HabitFrequency frequency, {
   required bool isNumerical,
+  List<HabitGoal> past = const [],
 }) {
   if (isNumerical) return {...original};
   final days = original.keys.toList()..sort((a, b) => b - a);
-  final intervals = buildIntervals(frequency, [
-    for (final d in days)
-      if (original[d]!.value == EntryValue.yesManual) d,
-  ]);
-  snapIntervalsTogether(intervals);
   final result = <Day, HabitEntry>{};
-  for (final interval in intervals) {
-    for (var d = interval.begin; d <= interval.end; d++) {
-      result[d] = const HabitEntry(EntryValue.yesAuto);
+  for (final (start, end, f) in goalSpans(past, frequency)) {
+    final intervals = buildIntervals(f, [
+      for (final d in days)
+        if (original[d]!.value == EntryValue.yesManual &&
+            (start == null || d >= start) &&
+            (end == null || d <= end))
+          d,
+    ]);
+    snapIntervalsTogether(intervals);
+    for (final interval in intervals) {
+      final from = start == null
+          ? interval.begin
+          : math.max(start, interval.begin);
+      final to = end == null ? interval.end : math.min(end, interval.end);
+      for (var d = from; d <= to; d++) {
+        result[d] = const HabitEntry(EntryValue.yesAuto);
+      }
     }
   }
   for (final d in days) {
@@ -106,6 +119,22 @@ Map<Day, HabitEntry> computeEntries(
     result[d] = keeps ? entry : HabitEntry(EntryValue.yesAuto, entry.notes);
   }
   return result..removeWhere((_, entry) => entry.isEmpty);
+}
+
+/// The stretches of days and the frequency each had, oldest first: from
+/// (null: the beginning) to (null: from then on).
+List<(Day?, Day?, HabitFrequency)> goalSpans(
+  List<HabitGoal> past,
+  HabitFrequency frequency,
+) {
+  final spans = <(Day?, Day?, HabitFrequency)>[];
+  Day? start;
+  for (final g in past) {
+    spans.add((start, g.until, g.frequency));
+    start = g.until + 1;
+  }
+  spans.add((start, null, frequency));
+  return spans;
 }
 
 /// The score after a day worth [completed] (0..1), given the one before it.
@@ -121,6 +150,9 @@ List<double> computeScores(
   Day from,
   Day to,
 ) {
+  if (habit.pastGoals.isNotEmpty) {
+    return _scoresByGoal(habit, computed, from, to);
+  }
   final frequency = habit.frequency.perDay;
   var numerator = habit.frequency.numerator;
   var denominator = habit.frequency.denominator;
@@ -169,6 +201,59 @@ List<double> computeScores(
   return scores;
 }
 
+/// [computeScores] when the goal changed over time: each day is scored with
+/// the frequency and target it had. The window is summed afresh each day,
+/// as its length can change.
+List<double> _scoresByGoal(
+  Habit habit,
+  Map<Day, HabitEntry> computed,
+  Day from,
+  Day to,
+) {
+  final atMost = habit.targetType == TargetType.atMost;
+  int valueOn(Day day) => computed[day]?.value ?? EntryValue.unknown;
+  final scores = <double>[];
+  var score = habit.isNumerical && atMost ? 1.0 : 0.0;
+  for (var day = from; day <= to; day++) {
+    final f = habit.frequencyOn(day);
+    var numerator = f.numerator;
+    var denominator = f.denominator;
+    if (!habit.isNumerical && f.perDay < 1) {
+      numerator *= 2;
+      denominator *= 2;
+    }
+    final first = math.max(from, day - denominator + 1);
+    final value = valueOn(day);
+    if (value != EntryValue.skip) {
+      final double completed;
+      if (habit.isNumerical) {
+        var sum = 0.0;
+        for (var d = first; d <= day; d++) {
+          sum += math.max(0, valueOn(d));
+        }
+        sum /= 1000;
+        final target = habit.targetOn(day);
+        if (!atMost) {
+          completed = target > 0 ? math.min(1, sum / target) : 1;
+        } else if (target > 0) {
+          completed = (1 - (sum - target) / target).clamp(0, 1).toDouble();
+        } else {
+          completed = sum > 0 ? 0 : 1;
+        }
+      } else {
+        var done = 0;
+        for (var d = first; d <= day; d++) {
+          if (valueOn(d) == EntryValue.yesManual) done++;
+        }
+        completed = math.min(1, done / numerator);
+      }
+      score = nextScore(f.perDay, score, completed);
+    }
+    scores.add(score);
+  }
+  return scores;
+}
+
 /// Every run of days on which the habit was satisfied, newest first.
 List<HabitStreak> computeStreaks(
   Habit habit,
@@ -179,9 +264,10 @@ List<HabitStreak> computeStreaks(
   bool satisfied(Day day) {
     final value = computed[day]?.value ?? EntryValue.unknown;
     if (!habit.isNumerical) return value > 0;
+    final target = habit.targetOn(day);
     return habit.targetType == TargetType.atLeast
-        ? value / 1000 >= habit.targetValue
-        : value != EntryValue.unknown && value / 1000 <= habit.targetValue;
+        ? value / 1000 >= target
+        : value != EntryValue.unknown && value / 1000 <= target;
   }
 
   final streaks = <HabitStreak>[];
@@ -219,6 +305,7 @@ class HabitStats {
       habit.entries,
       habit.frequency,
       isNumerical: habit.isNumerical,
+      past: habit.pastGoals,
     );
     final to = today + 30;
     final oldest = computed.isEmpty

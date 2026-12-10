@@ -329,8 +329,8 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
         : entry.value >= 0 &&
               entry.value != EntryValue.skip &&
               (habit.targetType == TargetType.atLeast
-                  ? entry.value / 1000 >= habit.targetValue
-                  : entry.value / 1000 <= habit.targetValue);
+                  ? entry.value / 1000 >= habit.targetOn(day)
+                  : entry.value / 1000 <= habit.targetOn(day));
     if (celebrate) _confetti.currentState?.burst(at, color);
   }
 

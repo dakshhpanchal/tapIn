@@ -239,6 +239,17 @@ object HabitStore {
                 reminder = h.optJSONObject("reminder")
                     ?.let { Triple(it.getInt("h"), it.getInt("m"), it.getInt("d")) },
                 entries = entries,
+                past = h.optJSONArray("past")?.let { a ->
+                    (0 until a.length()).map { k ->
+                        val g = a.getJSONArray(k)
+                        HabitData.Goal(
+                            g.getLong(0),
+                            g.getInt(1).coerceAtLeast(1),
+                            g.getInt(2).coerceAtLeast(1),
+                            g.getDouble(3),
+                        )
+                    }
+                } ?: emptyList(),
             )
         }
         return Snapshot(

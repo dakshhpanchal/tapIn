@@ -1,9 +1,12 @@
 // The form follows Loop Habit Tracker 2.3.1
 // (https://github.com/iSoron/uhabits), GPL-3.0-or-later.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/habits/domain/habit.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
@@ -149,6 +152,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
   late HabitFrequency _frequency = _old?.frequency ?? HabitFrequency.daily;
   late TargetType _targetType = _old?.targetType ?? TargetType.atLeast;
   late HabitReminder? _reminder = _old?.reminder;
+  late List<HabitGoal> _past = _old?.pastGoals ?? const [];
   String? _nameError;
   String? _targetError;
   bool _changed = false;
@@ -182,18 +186,40 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     if (_nameError != null || _targetError != null) return;
     final cubit = context.read<HabitsCubit>();
     final base = _old ?? Habit(id: '', name: '', type: widget.type);
-    final habit = base.copyWith(
+    final newTarget = _numerical ? target! : 0.0;
+    var habit = base.copyWith(
       name: _name.text.trim(),
       question: _question.text.trim(),
       description: _notes.text.trim(),
       color: _color,
-      frequency: _frequency,
       targetType: _targetType,
-      targetValue: _numerical ? target : 0,
       unit: _unit.text.trim(),
       reminder: _reminder,
       clearReminder: _reminder == null,
+      pastGoals: _past,
     );
+    final old = _old;
+    final today = cubit.state.today;
+    final goalChanged =
+        old != null &&
+        (old.frequency != _frequency || old.targetValue != newTarget);
+    final logged = (cubit.byId(base.id)?.entries ?? base.entries).keys
+        .where((d) => d < today);
+    if (goalChanged && logged.isNotEmpty) {
+      // A new goal is for the days to come: the days already logged keep
+      // the goal they had, unless asked otherwise.
+      final first = logged.reduce((a, b) => a < b ? a : b);
+      final start = await _askGoalStart(first, today);
+      if (start == null || !mounted) return;
+      habit = habit.withGoalFrom(
+        start.$1,
+        frequency: _frequency,
+        target: newTarget,
+      );
+    } else {
+      habit = habit.copyWith(frequency: _frequency, targetValue: newTarget);
+    }
+    if (!mounted) return;
     final navigator = Navigator.of(context);
     if (_reminder != null && _reminder != _old?.reminder) {
       await HabitLink.askToNotify();
@@ -205,6 +231,164 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       await cubit.update(habit.copyWith(entries: cubit.byId(_old.id)?.entries));
     }
     navigator.pop();
+  }
+
+  /// When the new goal starts: a day, or null for every day. Null all
+  /// round when the question is dismissed.
+  Future<(Day?,)?> _askGoalStart(Day first, Day today) async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('When Does the New Goal Start?'),
+        children: [
+          for (final (id, title, sub) in const [
+            ('today', 'Today', 'Days before today keep the goal they had.'),
+            ('day', 'Another Day…', 'Pick the day you changed it.'),
+            ('all', 'All Days', 'Score every day, past ones too, by the new goal.'),
+          ])
+            Semantics(
+              identifier: 'habit-goal-start-$id',
+              child: SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(id),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.bodyLarge),
+                    Text(sub, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    switch (choice) {
+      case 'today':
+        return (today,);
+      case 'all':
+        return (null,);
+      case 'day':
+        if (!mounted) return null;
+        final picked = await showDatePicker(
+          context: context,
+          helpText: 'New Goal Starts',
+          initialDate: dateOfLocal(today),
+          firstDate: dateOfLocal(first),
+          lastDate: dateOfLocal(today),
+        );
+        return picked == null ? null : (dayOf(picked),);
+      default:
+        return null;
+    }
+  }
+
+  /// A local midnight for a date picker.
+  static DateTime dateOfLocal(Day day) {
+    final d = dateOf(day);
+    return DateTime(d.year, d.month, d.day);
+  }
+
+  String _goalLabel(HabitFrequency f, double target) => _numerical
+      ? '${_plain(target)} ${_unit.text.trim()} · ${f.label}'.replaceAll(
+          '  ',
+          ' ',
+        )
+      : f.label;
+
+  Widget _earlierGoals(BuildContext context, LoopColors c) {
+    final locale = Localizations.localeOf(context).toString();
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Earlier Goals',
+            style: text.titleSmall?.copyWith(color: c.contrast80),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+          child: Text(
+            _past.isEmpty
+                ? 'If the goal used to be different, add it so the days '
+                      'before keep their score.'
+                : 'Each one counts up to its day; after the last, the goal '
+                      'above.',
+            style: text.bodySmall?.copyWith(color: c.contrast60),
+          ),
+        ),
+        for (final g in _past.reversed)
+          Semantics(
+            identifier: 'habit-earlier-goal-${g.until}',
+            child: ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 4),
+              title: Text(_goalLabel(g.frequency, g.target)),
+              subtitle: Text(
+                'Until ${DateFormat.yMMMEd(locale).format(dateOf(g.until))}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Remove',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => _set(
+                  () => _past = [
+                    for (final x in _past)
+                      if (x != g) x,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Semantics(
+            identifier: 'habit-earlier-goal-add',
+            child: TextButton.icon(
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add Earlier Goal'),
+              onPressed: () => _addEarlierGoal(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _addEarlierGoal(BuildContext context) async {
+    final today = context.read<HabitsCubit>().state.today;
+    final entries = _old?.entries.keys ?? const <Day>[];
+    final first = entries.isEmpty
+        ? today - 365
+        : entries.reduce((a, b) => a < b ? a : b);
+    final frequency = await _chooseFrequency(context, _frequency);
+    if (frequency == null || !context.mounted) return;
+    var target = 0.0;
+    if (_numerical) {
+      final typed = await showDialog<double>(
+        context: context,
+        builder: (context) => _TargetDialog(initial: _old?.targetValue ?? 0),
+      );
+      if (typed == null || !context.mounted) return;
+      target = typed;
+    }
+    final until = await showDatePicker(
+      context: context,
+      helpText: 'Last Day of That Goal',
+      initialDate: dateOfLocal(today - 1),
+      firstDate: dateOfLocal(math.min(first, today - 1)),
+      lastDate: dateOfLocal(today - 1),
+    );
+    if (until == null) return;
+    final day = dayOf(until);
+    _set(
+      () => _past = [
+        for (final x in _past)
+          if (x.until != day) x,
+        HabitGoal(day, frequency, target),
+      ]..sort((a, b) => a.until - b.until),
+    );
   }
 
   Future<void> _onBack(BuildContext context) async {
@@ -391,6 +575,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                 () => _pickTargetType(context),
               ),
             ],
+            if (_old != null) ...[gap, _earlierGoals(context, c)],
             gap,
             _reminderBox(context, c),
             gap,
@@ -562,7 +747,14 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
   }
 
   Future<void> _pickFrequency(BuildContext context) async {
-    final picked = await showDialog<HabitFrequency>(
+    final picked = await _chooseFrequency(context, _frequency);
+    if (picked != null) _set(() => _frequency = picked);
+  }
+
+  Future<HabitFrequency?> _chooseFrequency(
+    BuildContext context,
+    HabitFrequency current,
+  ) => showDialog<HabitFrequency>(
       context: context,
       builder: (_) => _numerical
           ? SimpleDialog(
@@ -581,10 +773,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                   ),
               ],
             )
-          : FrequencyDialog(current: _frequency),
+          : FrequencyDialog(current: current),
     );
-    if (picked != null) _set(() => _frequency = picked);
-  }
 
   Widget _field(
     String id,
@@ -621,6 +811,56 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
         if (!_changed) setState(() => _changed = true);
       },
     ),
+  );
+}
+
+/// The target an earlier goal had.
+class _TargetDialog extends StatefulWidget {
+  final double initial;
+
+  const _TargetDialog({required this.initial});
+
+  @override
+  State<_TargetDialog> createState() => _TargetDialogState();
+}
+
+class _TargetDialogState extends State<_TargetDialog> {
+  late final _text = TextEditingController(
+    text: widget.initial == widget.initial.roundToDouble()
+        ? widget.initial.toStringAsFixed(0)
+        : '${widget.initial}',
+  );
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Target Then'),
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d{0,9}([.,]\d{0,3})?')),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () {
+          final v = double.tryParse(_text.text.trim().replaceAll(',', '.'));
+          if (v != null && v >= 0) Navigator.of(context).pop(v);
+        },
+        child: const Text('Next'),
+      ),
+    ],
   );
 }
 
