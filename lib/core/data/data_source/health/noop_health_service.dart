@@ -24,4 +24,14 @@ class NoopHealthService implements HealthService {
 
   @override
   Future<double?> readLatestBodyFatPercent() async => null;
+
+  @override
+  Future<bool> requestStepsPermission() async => false;
+
+  @override
+  Future<Map<DateTime, int>> readStepsByDay({
+    required DateTime from,
+    required DateTime to,
+    int dayStartMinutes = 0,
+  }) async => const {};
 }

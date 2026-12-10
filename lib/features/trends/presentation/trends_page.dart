@@ -4,7 +4,8 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/trends/presentation/week_detail_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
-import 'package:opennutritracker/features/trends/presentation/weekly_weight.dart';
+import 'package:opennutritracker/features/trends/presentation/maintenance_card.dart';
+import 'package:opennutritracker/features/trends/presentation/weekly_checkin.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_range_prefs.dart';
 import 'package:auto_size_text/auto_size_text.dart';
@@ -27,6 +28,7 @@ import 'package:opennutritracker/features/profile/presentation/widgets/set_weigh
 import 'package:opennutritracker/features/profile/presentation/widgets/weight_trend_chart.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_calc.dart';
+import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class TrendsPage extends StatefulWidget {
@@ -107,7 +109,21 @@ class _TrendsView extends StatelessWidget {
               weights: state.weight,
               waterByDay: state.waterByDay,
               trackWater: state.trackWater,
+              stepsByDay: state.stepsByDay,
+              trackSteps: state.trackSteps,
               bodyWeightUnit: state.bodyWeightUnit,
+            ),
+            const SizedBox(height: Dimens.spacing16),
+            // Always over everything logged, like Summary.
+            _CheckinCard(
+              days: state.summaryDays.isEmpty ? state.days : state.summaryDays,
+              weights: state.weight,
+              stepsByDay: state.stepsByDay,
+              trackSteps: state.trackSteps,
+              waterByDay: state.waterByDay,
+              trackWater: state.trackWater,
+              bodyWeightUnit: state.bodyWeightUnit,
+              palette: palette,
             ),
             const SizedBox(height: Dimens.spacing16),
             // The range below Summary: Summary has its own periods, and the
@@ -124,14 +140,44 @@ class _TrendsView extends StatelessWidget {
             ),
             const SizedBox(height: Dimens.spacing16),
             _MacrosTrendCard(
-                days: state.days, rangeDays: state.windowDays, palette: palette),
+              days: state.days,
+              rangeDays: state.windowDays,
+              palette: palette,
+              weightKg: trendWeights(state.weight).lastOrNull?.kg,
+            ),
             const SizedBox(height: Dimens.spacing16),
             if (state.trackWater) ...[
-              _WaterTrendCard(
-                waterByDay: state.waterByDay,
-                goalMl: state.waterGoalMl,
+              _DailyAmountCard(
+                identifier: 'trends-water',
+                title: S.of(context).trendsWaterLabel,
+                byDay: state.waterByDay,
+                goal: state.waterGoalMl,
                 rangeDays: state.windowDays,
                 palette: palette,
+                color: palette.proteinColor,
+                header: (avg, goal) =>
+                    S.of(context).waterChipLabel(avg, goal),
+                value: (n) => '${formatSteps(context, n)} ml',
+              ),
+              const SizedBox(height: Dimens.spacing16),
+            ],
+            if (state.trackSteps) ...[
+              _DailyAmountCard(
+                identifier: 'trends-steps',
+                title: S.of(context).stepsTitle,
+                byDay: state.stepsByDay,
+                goal: state.stepGoal,
+                rangeDays: state.windowDays,
+                palette: palette,
+                color: palette.carbsColor,
+                header: (avg, goal) => S.of(context).stepsChipLabel(
+                  formatSteps(context, avg),
+                  formatSteps(context, goal),
+                ),
+                value: (n) => S.of(context).stepsChipLabel(
+                  formatSteps(context, n),
+                  formatSteps(context, state.stepGoal),
+                ),
               ),
               const SizedBox(height: Dimens.spacing16),
             ],
@@ -141,6 +187,11 @@ class _TrendsView extends StatelessWidget {
               targetWeightKg: state.targetWeightKg,
               rangeDays: state.windowDays,
               palette: palette,
+            ),
+            const SizedBox(height: Dimens.spacing16),
+            MaintenanceCard(
+              days: state.summaryDays.isEmpty ? state.days : state.summaryDays,
+              weights: state.weight,
             ),
           ],
         );
@@ -434,22 +485,35 @@ class _CaloriesTrendCard extends StatelessWidget {
   }
 }
 
-class _WaterTrendCard extends StatelessWidget {
-  final Map<DateTime, int> waterByDay;
-  final int goalMl;
+/// A once-a-day amount (water, steps) over the window, against its goal.
+/// The average is over the days that have one.
+class _DailyAmountCard extends StatelessWidget {
+  final String identifier;
+  final String title;
+  final Map<DateTime, int> byDay;
+  final int goal;
   final int rangeDays;
   final AppPalette palette;
-  const _WaterTrendCard({
-    required this.waterByDay,
-    required this.goalMl,
+  final Color color;
+  final String Function(int avg, int goal) header;
+  final String Function(int value) value;
+  const _DailyAmountCard({
+    required this.identifier,
+    required this.title,
+    required this.byDay,
+    required this.goal,
     required this.rangeDays,
     required this.palette,
+    required this.color,
+    required this.header,
+    required this.value,
   });
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final color = palette.proteinColor;
+    final waterByDay = byDay;
+    final goalMl = goal;
     final today = trendsEndDay(); // the last completed day
     final spots = <FlSpot>[];
     var sum = 0;
@@ -469,7 +533,10 @@ class _WaterTrendCard extends StatelessWidget {
     final maxY =
         [maxWater, goalMl.toDouble()].reduce((a, b) => a > b ? a : b) * 1.15 + 1;
 
-    return AppCard(
+    return Semantics(
+      identifier: identifier,
+      container: true,
+      child: AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,14 +544,14 @@ class _WaterTrendCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AutoSizeText(S.of(context).trendsWaterLabel,
+                child: AutoSizeText(title,
                     style: text.titleMedium,
                     maxLines: 1,
                     minFontSize: 12,
                     overflow: TextOverflow.ellipsis),
               ),
               Text(
-                S.of(context).waterChipLabel(avg, goalMl),
+                header(avg, goalMl),
                 style: text.bodySmall?.copyWith(
                     color: palette.textMuted, fontWeight: FontWeight.w700),
               ),
@@ -492,7 +559,7 @@ class _WaterTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: Dimens.spacing20),
           Semantics(
-            label: S.of(context).trendsWaterLabel,
+            label: title,
             child: SizedBox(
               height: 140,
               child: LineChart(
@@ -511,7 +578,7 @@ class _WaterTrendCard extends StatelessWidget {
                         for (final s in spots)
                           ChartTooltip.line(
                             context,
-                            '${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(s.y.round())} ml',
+                            value(s.y.round()),
                             note: _dayOf(context, today, rangeDays, s.x),
                           ),
                       ],
@@ -545,6 +612,7 @@ class _WaterTrendCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -553,10 +621,14 @@ class _MacrosTrendCard extends StatelessWidget {
   final List<TrackedDayEntity> days;
   final AppPalette palette;
   final int rangeDays;
+
+  /// For protein per kg: the latest 7-day average weight, if any.
+  final double? weightKg;
   const _MacrosTrendCard({
     required this.days,
     required this.palette,
     required this.rangeDays,
+    this.weightKg,
   });
 
   /// Over logged days only, as calories are, against the goals of the same
@@ -605,6 +677,18 @@ class _MacrosTrendCard extends StatelessWidget {
                     style: _rowValue(context, palette)),
               ],
             ),
+            if (color == palette.protein &&
+                (weightKg ?? 0) > 0 &&
+                intake > 0)
+              Semantics(
+                identifier: 'trends-protein-per-kg',
+                child: Text(
+                  S.of(context).trendsProteinPerKgShort(
+                    (intake / weightKg!).toStringAsFixed(1),
+                  ),
+                  style: _rowNote(context, palette),
+                ),
+              ),
             const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -644,6 +728,7 @@ class _WeightCard extends StatelessWidget {
       [for (final e in entries) (date: e.date, kg: e.weightKg)],
       targetWeightKg,
     );
+    final rate = weightRate(entries, DateTime.now());
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
       child: Column(
@@ -671,10 +756,26 @@ class _WeightCard extends StatelessWidget {
               ),
             ],
           ),
-          if (projection != null)
+          // One rate, not two: the 4-week one once there is enough data.
+          if (projection != null && rate == null)
             Text(
               _projectionLabel(context, projection),
               style: text.bodySmall?.copyWith(color: palette.textMuted),
+            ),
+          if (rate != null)
+            Semantics(
+              identifier: 'trends-weight-rate',
+              child: Text(
+                S.of(context).trendsRateLabel(
+                      _CheckinCardState._signed(rate.pctPerWeek, 2),
+                      _rateChange(context, rate.kgPerWeek),
+                    ) +
+                    _weeksToGoal(context, rate.trendKg, rate.kgPerWeek),
+                style: text.bodySmall?.copyWith(
+                  color: palette.textStrong,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           const SizedBox(height: Dimens.spacing12),
           WeightTrendChart(
@@ -683,14 +784,26 @@ class _WeightCard extends StatelessWidget {
             targetWeightKg: targetWeightKg,
             windowDays: rangeDays,
           ),
-          _WeeklyAverages(
-            entries: entries,
-            bodyWeightUnit: bodyWeightUnit,
-            palette: palette,
-          ),
         ],
       ),
     );
+  }
+
+  /// " · ~12 weeks to goal" when the trend heads to the target.
+  String _weeksToGoal(BuildContext context, double trendKg, double kgPerWeek) {
+    final target = targetWeightKg;
+    if (target == null || kgPerWeek.abs() < 0.01) return '';
+    final weeks = (target - trendKg) / kgPerWeek;
+    if (weeks <= 0 || weeks > 520) return '';
+    return ' · ~${weeks.ceil()} ${S.of(context).trendsWeeksToGoalLabel}';
+  }
+
+  String _rateChange(BuildContext context, double kgPerWeek) {
+    final (value, unit) = switch (bodyWeightUnit) {
+      BodyWeightUnit.kg => (kgPerWeek, S.of(context).kgLabel),
+      _ => (kgPerWeek * 2.20462, S.of(context).lbsLabel),
+    };
+    return '${_CheckinCardState._signed(value, 2)} $unit';
   }
 
   /// One-line weight outlook: the weekly rate of change (in the user's unit),
@@ -761,114 +874,6 @@ class _WeightCard extends StatelessWidget {
   }
 }
 
-
-/// Each week's average of the weights logged in it, with the change from the
-/// week before.
-class _WeeklyAverages extends StatelessWidget {
-  final List<WeightLogEntity> entries;
-  final BodyWeightUnit bodyWeightUnit;
-  final AppPalette palette;
-
-  const _WeeklyAverages({
-    required this.entries,
-    required this.bodyWeightUnit,
-    required this.palette,
-  });
-
-  String _weight(BuildContext context, double kg) => formatBodyWeight(
-    kg,
-    bodyWeightUnit,
-    kgLabel: S.of(context).kgLabel,
-    lbLabel: S.of(context).lbsLabel,
-    stLabel: S.of(context).stLabel,
-  );
-
-  String _change(BuildContext context, double kg) {
-    final (value, unit) = switch (bodyWeightUnit) {
-      BodyWeightUnit.kg => (kg, S.of(context).kgLabel),
-      _ => (kg * 2.20462, S.of(context).lbsLabel),
-    };
-    final shown = value.toStringAsFixed(2);
-    if (shown == '0.00' || shown == '-0.00') return '±0 $unit';
-    return '${value > 0 ? '+' : ''}$shown $unit';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final weeks = weeklyWeights(entries, DateTime.now());
-    if (weeks.isEmpty) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
-    final dates = MaterialLocalizations.of(context);
-    // From the calendar, not the place in the list: the newest row is last
-    // week when nothing was weighed this week.
-    final now = DateTime.now();
-    final thisWeek = weekStartOf(DateTime(now.year, now.month, now.day));
-    final lastWeek = DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7);
-    String label(WeeklyWeight w, int i) {
-      if (w.start == thisWeek) return 'This Week';
-      if (w.start == lastWeek) return 'Last Week';
-      final end = DateTime(w.start.year, w.start.month, w.start.day + 6);
-      return '${dates.formatShortMonthDay(w.start)} – '
-          '${dates.formatShortMonthDay(end)}';
-    }
-
-    return Semantics(
-      identifier: 'trends-weekly-weight',
-      container: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: Dimens.spacing16),
-          Text('Weekly Average', style: text.titleMedium),
-          const SizedBox(height: Dimens.spacing8),
-          _SeeMore(
-            identifier: 'trends-weekly-weight-more',
-            rows: [
-          for (final (i, w) in weeks.indexed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label(w, i),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _rowTitle(context),
-                        ),
-                        Text(
-                          '${w.loggedDays} '
-                          '${w.loggedDays == 1 ? 'day' : 'days'} weighed',
-                          style: _rowNote(context, palette),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (i + 1 < weeks.length)
-                    Padding(
-                      padding: const EdgeInsets.only(right: Dimens.spacing12),
-                      child: Text(
-                        _change(context, w.averageKg - weeks[i + 1].averageKg),
-                        style: _rowNote(context, palette),
-                      ),
-                    ),
-                  Text(
-                    _weight(context, w.averageKg),
-                    style: _rowValue(context, palette),
-                  ),
-                ],
-              ),
-            ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Samples for [days] in the shape the averaging helpers take.
 List<DaySample> _samplesOf(List<TrackedDayEntity> days) =>
@@ -978,6 +983,8 @@ class _SummaryCard extends StatefulWidget {
   final List<WeightLogEntity> weights;
   final Map<DateTime, int> waterByDay;
   final bool trackWater;
+  final Map<DateTime, int> stepsByDay;
+  final bool trackSteps;
   final BodyWeightUnit bodyWeightUnit;
   const _SummaryCard({
     required this.days,
@@ -987,6 +994,8 @@ class _SummaryCard extends StatefulWidget {
     required this.weights,
     required this.waterByDay,
     required this.trackWater,
+    this.stepsByDay = const {},
+    this.trackSteps = false,
     required this.bodyWeightUnit,
   });
 
@@ -1121,6 +1130,8 @@ class _SummaryCardState extends State<_SummaryCard> {
           weights: widget.weights,
           waterByDay: widget.waterByDay,
           trackWater: widget.trackWater,
+          stepsByDay: widget.stepsByDay,
+          trackSteps: widget.trackSteps,
           bodyWeightUnit: widget.bodyWeightUnit,
           workouts: locator.isRegistered<GymCubit>()
               ? locator<GymCubit>().state.sessions
@@ -1274,7 +1285,7 @@ class _PeriodAveragesCard extends StatefulWidget {
 }
 
 class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
-  bool _monthly = false;
+  static const _monthly = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1282,15 +1293,10 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     final palette = widget.palette;
-    final unit = EnergyDisplay.unitLabel(context);
     final periods = groupedStats(
       _samplesOf(widget.days),
       _monthly ? monthStartOf : weekStartOf,
     );
-    // With thousands separators, as everywhere else: 2,384.
-    String kcal(double v) => NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    ).format(EnergyDisplay.convert(context, v).round());
     final locale = Localizations.localeOf(context).toString();
     // The days actually counted: the window's first and last day, so a period
     // cut off at either end shows exactly where it starts and stops.
@@ -1315,25 +1321,9 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(s.trendsAveragesTitle, style: text.titleMedium),
-              ),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                ),
-                segments: [
-                  ButtonSegment(value: false, label: Text(s.trendsWeeklyLabel)),
-                  ButtonSegment(value: true, label: Text(s.trendsMonthlyLabel)),
-                ],
-                selected: {_monthly},
-                onSelectionChanged: (v) => setState(() => _monthly = v.first),
-              ),
-            ],
-          ),
+          // The numbers per week are in the check-in; this is the shape.
+          Text(s.trendsAveragesTitle, style: text.titleMedium),
+          _RangeCaption(rangeDays: widget.rangeDays, palette: palette),
           const SizedBox(height: Dimens.spacing16),
           if (periods.isEmpty)
             Text('—', style: text.bodyMedium?.copyWith(color: palette.textMuted))
@@ -1372,56 +1362,6 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
                 ),
               ),
             ),
-            const SizedBox(height: Dimens.spacing12),
-            // Newest period first, so the current one is on top.
-            _SeeMore(
-              identifier: 'trends-averages-more',
-              rows: [
-            for (final p in periods.reversed)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _monthly
-                                ? DateFormat.yMMM(locale).format(p.start)
-                                : spanOf(p.start),
-                            style: _rowTitle(context),
-                          ),
-                          Text(
-                            _monthly
-                                ? '${spanOf(p.start)} · ${s.trendsDaysLoggedShort(p.loggedDays)}'
-                                : s.trendsDaysLoggedShort(p.loggedDays),
-                            style: _rowNote(context, palette),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${kcal(p.avgKcal)} $unit ${s.trendsAvgPerDayLabel}',
-                          style: _rowValue(context, palette),
-                        ),
-                        // Against the goals of the same days.
-                        Text(
-                          '${_signedEnergy(context, p.avgDiff)} '
-                          '${s.trendsVsGoalLabel.toLowerCase()}'
-                          '${_monthly ? ' · ${kcal(p.avgKcal * 7)} $unit ${s.trendsAvgPerWeekLabel}' : ''}',
-                          style: _rowNote(context, palette),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              ],
-            ),
           ],
         ],
       ),
@@ -1448,6 +1388,329 @@ class _RangeCaption extends StatelessWidget {
         style: Theme.of(
           context,
         ).textTheme.bodySmall?.copyWith(color: palette.textMuted),
+      ),
+    );
+  }
+}
+
+/// The bodybuilder's check-in: per week (or month), the average weight and
+/// its change, calories, protein per kg and steps, with how many days each
+/// rests on. Averages on too few days are faded.
+class _CheckinCard extends StatefulWidget {
+  final List<TrackedDayEntity> days;
+  final List<WeightLogEntity> weights;
+  final Map<DateTime, int> stepsByDay;
+  final bool trackSteps;
+  final Map<DateTime, int> waterByDay;
+  final bool trackWater;
+  final BodyWeightUnit bodyWeightUnit;
+  final AppPalette palette;
+
+  const _CheckinCard({
+    required this.days,
+    required this.weights,
+    required this.stepsByDay,
+    required this.trackSteps,
+    required this.waterByDay,
+    required this.trackWater,
+    required this.bodyWeightUnit,
+    required this.palette,
+  });
+
+  @override
+  State<_CheckinCard> createState() => _CheckinCardState();
+}
+
+class _CheckinCardState extends State<_CheckinCard> {
+  bool _monthly = false;
+
+  String _weight(BuildContext context, double kg) => formatBodyWeight(
+    kg,
+    widget.bodyWeightUnit,
+    kgLabel: S.of(context).kgLabel,
+    lbLabel: S.of(context).lbsLabel,
+    stLabel: S.of(context).stLabel,
+  );
+
+  String _change(BuildContext context, double kg, double? pct) {
+    final (value, unit) = switch (widget.bodyWeightUnit) {
+      BodyWeightUnit.kg => (kg, S.of(context).kgLabel),
+      _ => (kg * 2.20462, S.of(context).lbsLabel),
+    };
+    final shown = value.toStringAsFixed(2);
+    final p = pct == null ? '' : ', ${_signed(pct, 1)}%';
+    if (shown == '0.00' || shown == '-0.00') return '±0 $unit$p';
+    return '${value > 0 ? '+' : '−'}${value.abs().toStringAsFixed(2)} $unit$p';
+  }
+
+  static String _signed(double v, int digits) {
+    final shown = v.abs().toStringAsFixed(digits);
+    if (double.parse(shown) == 0) return '±$shown';
+    return '${v > 0 ? '+' : '−'}$shown';
+  }
+
+  String _title(BuildContext context, CheckinRow r) {
+    final s = S.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_monthly) {
+      return r.start == monthStartOf(today)
+          ? s.checkinThisMonth
+          : DateFormat.yMMM(locale).format(r.start);
+    }
+    final thisWeek = weekStartOf(today);
+    final lastWeek = DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7);
+    if (r.start == thisWeek) return s.checkinThisWeek;
+    if (r.start == lastWeek) return s.checkinLastWeek;
+    return formatDateRange(r.start, r.end, locale);
+  }
+
+  void _open(BuildContext context, CheckinRow r, String title) {
+    final last = trendsEndDay();
+    final end = r.end.isAfter(last) ? last : r.end;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WeekDetailScreen(
+          title: title,
+          monday: r.start,
+          end: end,
+          days: [
+            for (final d in widget.days)
+              if (!DateTime(d.day.year, d.day.month, d.day.day)
+                      .isBefore(r.start) &&
+                  !DateTime(d.day.year, d.day.month, d.day.day).isAfter(end))
+                d,
+          ],
+          weights: widget.weights,
+          waterByDay: widget.waterByDay,
+          trackWater: widget.trackWater,
+          stepsByDay: widget.stepsByDay,
+          trackSteps: widget.trackSteps,
+          bodyWeightUnit: widget.bodyWeightUnit,
+          workouts: locator.isRegistered<GymCubit>()
+              ? locator<GymCubit>().state.sessions
+              : const [],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final text = Theme.of(context).textTheme;
+    final palette = widget.palette;
+    final locale = Localizations.localeOf(context).toString();
+    final now = DateTime.now();
+    final rows = checkinRows(
+      days: _samplesOf(widget.days),
+      weights: widget.weights,
+      stepsByDay: widget.trackSteps ? widget.stepsByDay : const {},
+      monthly: _monthly,
+      lastDay: trendsEndDay(),
+      today: DateTime(now.year, now.month, now.day),
+    );
+    final number = NumberFormat.decimalPattern(locale);
+    final strong = _rowValue(context, palette);
+    final faded = strong?.copyWith(color: palette.textMuted);
+
+    Widget value(String v, {bool thin = false, String? sub}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          v,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: thin ? faded : strong,
+        ),
+        if (sub != null)
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _rowNote(context, palette),
+          ),
+      ],
+    );
+
+    // Two even columns, so every week's numbers line up with the last.
+    Widget grid(List<Widget> cells) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cells.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: Dimens.spacing8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: cells[i]),
+              const SizedBox(width: Dimens.spacing16),
+              Expanded(
+                child: i + 1 < cells.length
+                    ? cells[i + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    Widget row(CheckinRow r) {
+      final title = _title(context, r);
+      final days = r.countedDays;
+      final counts = [
+        if (r.loggedDays > 0 || r.avgKcal == null)
+          s.checkinLogged(r.loggedDays, days),
+        s.checkinWeighed(r.weighedDays, r.weighDays),
+      ].join(' · ');
+      final none = value('—', thin: true);
+      final values = <Widget>[
+        if (r.avgWeightKg == null)
+          none
+        else
+          value(
+            _weight(context, r.avgWeightKg!),
+            thin: r.weightThin,
+            sub: r.changeKg == null
+                ? null
+                : _change(context, r.changeKg!, r.changePct),
+          ),
+        if (r.avgKcal == null)
+          none
+        else
+          value(
+            '${number.format(EnergyDisplay.convert(context, r.avgKcal!).round())} '
+            '${EnergyDisplay.unitLabel(context)}',
+            thin: r.kcalThin,
+            sub: s.trendsAvgPerDayLabel,
+          ),
+        if (r.avgProtein == null)
+          none
+        else
+          value(
+            '${r.avgProtein!.round()} g',
+            thin: r.kcalThin,
+            sub: r.proteinPerKg == null
+                ? s.proteinLabel
+                : '${r.proteinPerKg!.toStringAsFixed(1)} g/kg',
+          ),
+        if (widget.trackSteps)
+          r.avgSteps == null
+              ? none
+              : value(
+                  formatSteps(context, r.avgSteps!),
+                  thin: r.stepDays < checkinMinLoggedDays,
+                  sub: s.checkinStepsSub,
+                ),
+      ];
+      return Semantics(
+        identifier: 'trends-checkin-row',
+        container: true,
+        child: InkWell(
+          borderRadius: Dimens.borderRadiusM,
+          onTap: _monthly ? null : () => _open(context, r, title),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Dimens.spacing12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        r.partial ? '$title · ${s.checkinSoFar}' : title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _rowTitle(
+                          context,
+                        )?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (!_monthly)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: palette.textMuted,
+                      ),
+                  ],
+                ),
+                Text(counts, style: _rowNote(context, palette)),
+                const SizedBox(height: Dimens.spacing12),
+                grid(values),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      identifier: 'trends-checkin',
+      container: true,
+      child: AppCard(
+        padding: const EdgeInsets.all(Dimens.spacing20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: AutoSizeText(
+                    _monthly ? s.checkinMonthlyTitle : s.checkinTitle,
+                    style: text.titleMedium,
+                    maxLines: 1,
+                    minFontSize: 12,
+                  ),
+                ),
+                Semantics(
+                  identifier: 'trends-checkin-period',
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(s.trendsWeeklyLabel),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(s.trendsMonthlyLabel),
+                      ),
+                    ],
+                    selected: {_monthly},
+                    onSelectionChanged: (v) =>
+                        setState(() => _monthly = v.first),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Dimens.spacing8),
+            if (rows.isEmpty)
+              Text(s.checkinEmpty, style: _rowNote(context, palette))
+            else ...[
+              _SeeMore(
+                identifier: 'trends-checkin-more',
+                rows: [
+                  for (final (i, r) in rows.indexed)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (i > 0) const Divider(height: 1),
+                        row(r),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: Dimens.spacing4),
+              Text(s.checkinFadedNote, style: _rowNote(context, palette)),
+            ],
+          ],
+        ),
       ),
     );
   }

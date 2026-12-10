@@ -28,4 +28,17 @@ abstract class HealthService {
   /// Null when nothing is recorded or the read was not permitted — the
   /// suggestion calculator treats that as "fall back to BMI".
   Future<double?> readLatestBodyFatPercent();
+
+  /// Asks for read access to steps alone, for the Steps sync. Returns
+  /// whether it was granted.
+  Future<bool> requestStepsPermission();
+
+  /// Steps per day from [from] to [to] (dates, both included), each day
+  /// starting [dayStartMinutes] after midnight. Days without steps are left
+  /// out. Throws if the platform refuses the read.
+  Future<Map<DateTime, int>> readStepsByDay({
+    required DateTime from,
+    required DateTime to,
+    int dayStartMinutes = 0,
+  });
 }

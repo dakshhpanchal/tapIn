@@ -54,6 +54,11 @@ class ConfigDataSource {
     if (profile != null) {
       merged.userKcalAdjustment = profile.userKcalAdjustment;
       merged.lockedKcalGoal = profile.lockedKcalGoal;
+      merged.dailyStepGoal = profile.dailyStepGoal;
+      merged.trackSteps = profile.trackSteps;
+      merged.stepsHealthSync = profile.stepsHealthSync;
+      merged.stepsHabitId = profile.stepsHabitId;
+      merged.lastKcalSuggestionApplied = profile.lastKcalSuggestionApplied;
       merged.userCarbGoalPct = profile.userCarbGoalPct;
       merged.userProteinGoalPct = profile.userProteinGoalPct;
       merged.userFatGoalPct = profile.userFatGoalPct;
@@ -72,6 +77,11 @@ class ConfigDataSource {
       // is what it is.
       merged.userKcalAdjustment = null;
       merged.lockedKcalGoal = null;
+      merged.dailyStepGoal = null;
+      merged.trackSteps = null;
+      merged.stepsHealthSync = null;
+      merged.stepsHabitId = null;
+      merged.lastKcalSuggestionApplied = null;
       merged.userCarbGoalPct = null;
       merged.userProteinGoalPct = null;
       merged.userFatGoalPct = null;
@@ -226,6 +236,26 @@ class ConfigDataSource {
 
   Future<void> setConfigTrackWater(bool track) async {
     await _update((c) => c.trackWater = track);
+  }
+
+  Future<void> setConfigTrackSteps(bool track) async {
+    await _update((c) => c.trackSteps = track);
+  }
+
+  Future<void> setConfigDailyStepGoal(int? steps) async {
+    await _update((c) => c.dailyStepGoal = steps);
+  }
+
+  Future<void> setConfigStepsHealthSync(bool sync) async {
+    await _update((c) => c.stepsHealthSync = sync);
+  }
+
+  Future<void> setConfigStepsHabitId(String? id) async {
+    await _update((c) => c.stepsHabitId = id);
+  }
+
+  Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) async {
+    await _update((c) => c.lastKcalSuggestionApplied = at);
   }
 
   Future<void> setConfigShowMealMacros(bool show) async {

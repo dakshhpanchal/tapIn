@@ -61,6 +61,10 @@ class HomeLoadedState extends HomeState {
   final int waterGoalMl;
   final bool trackWater;
   final List<WaterIntakeEntity> waterIntakes;
+  // Steps for the logical day, null when none were logged.
+  final bool trackSteps;
+  final int? stepsToday;
+  final int stepGoal;
 
   const HomeLoadedState({
     required this.showDisclaimerDialog,
@@ -96,6 +100,9 @@ class HomeLoadedState extends HomeState {
     required this.waterGoalMl,
     required this.waterIntakes,
     this.trackWater = true,
+    this.trackSteps = false,
+    this.stepsToday,
+    this.stepGoal = 8000,
     this.showActivityTracking = true,
     this.showMealMacros = true,
   });
@@ -114,6 +121,9 @@ class HomeLoadedState extends HomeState {
     waterGoalMl,
     waterIntakes,
     trackWater,
+    trackSteps,
+    stepsToday,
+    stepGoal,
     showActivityTracking,
     // Every load is shown: the entries compare by less than is drawn.
     identityHashCode(this),

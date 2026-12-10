@@ -31,6 +31,14 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+// Flutter hands its --dart-define values to Gradle base64-encoded.
+def dartDefines = project.hasProperty('dart-defines')
+    ? project.property('dart-defines').toString().split(',').findAll { it }.collect {
+        new String(it.decodeBase64(), 'UTF-8')
+    }
+    : []
+def noHealthSteps = dartDefines.contains('NO_HEALTH_STEPS=true')
+
 android {
     namespace "com.tapin.app"
     compileSdkVersion 36
@@ -56,6 +64,13 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
+        // --dart-define=NO_HEALTH_STEPS=true: a build without the Health
+        // Connect steps permission, for a store that refuses it. The
+        // flavours' manifests remove it; the app hides the sync switch.
+        if (noHealthSteps) {
+            maybeCreate('full').manifest.srcFile 'src/noHealthSteps/AndroidManifest.xml'
+            maybeCreate('develop').manifest.srcFile 'src/noHealthSteps/AndroidManifest.xml'
+        }
     }
 
     defaultConfig {

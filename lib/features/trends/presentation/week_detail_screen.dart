@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
+import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
@@ -37,6 +39,8 @@ class WeekDetailScreen extends StatefulWidget {
   final List<WeightLogEntity> weights;
   final Map<DateTime, int> waterByDay;
   final bool trackWater;
+  final Map<DateTime, int> stepsByDay;
+  final bool trackSteps;
   final BodyWeightUnit bodyWeightUnit;
   final List<WorkoutSession> workouts;
 
@@ -49,6 +53,8 @@ class WeekDetailScreen extends StatefulWidget {
     required this.weights,
     required this.waterByDay,
     required this.trackWater,
+    this.stepsByDay = const {},
+    this.trackSteps = false,
     required this.bodyWeightUnit,
     required this.workouts,
   });
@@ -68,6 +74,33 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
   List<WeightLogEntity> get weights => widget.weights;
   Map<DateTime, int> get waterByDay => widget.waterByDay;
   bool get trackWater => widget.trackWater;
+  bool get trackSteps => widget.trackSteps;
+
+  /// Steps as last set here, so an edit shows at once.
+  late Map<DateTime, int> stepsByDay = widget.stepsByDay;
+
+  Future<void> _editSteps(DateTime date) async {
+    final result = await showStepsDialog(
+      context,
+      title: S.of(context).stepsDialogDayTitle(
+        DateFormat.MMMEd(Localizations.localeOf(context).toString())
+            .format(date),
+      ),
+      initial: stepsByDay[date],
+      identifier: 'week-steps-dialog',
+    );
+    if (result == null || !locator.isRegistered<DailyStepsUsecase>()) return;
+    await locator<DailyStepsUsecase>().setSteps(date, result.steps);
+    if (!mounted) return;
+    setState(() {
+      stepsByDay = {...stepsByDay};
+      if (result.steps == null) {
+        stepsByDay.remove(date);
+      } else {
+        stepsByDay[date] = result.steps!;
+      }
+    });
+  }
   BodyWeightUnit get bodyWeightUnit => widget.bodyWeightUnit;
   List<WorkoutSession> get workouts => widget.workouts;
 
@@ -181,6 +214,10 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
       for (final d in dates)
         if ((waterByDay[d] ?? 0) > 0) waterByDay[d]!,
     ];
+    final steps = [
+      for (final d in dates)
+        if ((stepsByDay[d] ?? 0) > 0) stepsByDay[d]!,
+    ];
     final workoutCount = dates.fold(
       0,
       (n, d) => n + (workoutsByDay[d]?.length ?? 0),
@@ -256,6 +293,11 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
           'Avg Water',
           '${NumberFormat.decimalPattern(locale).format((water.reduce((a, b) => a + b) / water.length).round())} ml',
         ),
+      if (trackSteps && steps.isNotEmpty)
+        (
+          'Avg Steps',
+          formatSteps(context, steps.reduce((a, b) => a + b) / steps.length),
+        ),
       ('Workouts', '$workoutCount'),
     ];
 
@@ -315,6 +357,8 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
               day: byDay[date],
               weightKg: weightByDay[date],
               waterMl: trackWater ? waterByDay[date] : null,
+              steps: stepsByDay[date],
+              onEditSteps: trackSteps ? () => _editSteps(date) : null,
               workouts: workoutsByDay[date] ?? const [],
               onEditGoal: byDay[date] == null ? null : _editGoal,
               energy: energy,
@@ -337,6 +381,8 @@ class _DayCard extends StatelessWidget {
   final TrackedDayEntity? day;
   final double? weightKg;
   final int? waterMl;
+  final int? steps;
+  final VoidCallback? onEditSteps;
   final List<WorkoutSession> workouts;
   final Future<void> Function(TrackedDayEntity)? onEditGoal;
   final String Function(double) energy;
@@ -351,6 +397,8 @@ class _DayCard extends StatelessWidget {
     required this.day,
     required this.weightKg,
     required this.waterMl,
+    this.steps,
+    this.onEditSteps,
     required this.workouts,
     required this.onEditGoal,
     required this.energy,
@@ -488,12 +536,56 @@ class _DayCard extends StatelessWidget {
                 S.of(context).trendsWaterLabel,
                 '${NumberFormat.decimalPattern(locale).format(waterMl)} ml',
               ),
+            if (onEditSteps != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        S.of(context).stepsTitle,
+                        style: text.bodyMedium,
+                      ),
+                    ),
+                    // Like Goal: in the values' column, the pencil after it.
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              steps == null
+                                  ? '—'
+                                  : formatSteps(context, steps!),
+                              style: value,
+                            ),
+                          ),
+                          Semantics(
+                            identifier: 'week-steps-edit-${date.weekday}',
+                            child: IconButton(
+                              tooltip: 'Edit Steps',
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.edit_rounded,
+                                size: 18,
+                                color: palette.textMuted,
+                              ),
+                              onPressed: onEditSteps,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (weightKg != null)
               line(S.of(context).weightHistoryWeightLabel, weight(weightKg!)),
             for (final w in workouts)
               line('Workout', '${w.name} · ${w.duration.inMinutes} min'),
             if (!logged &&
                 (waterMl ?? 0) == 0 &&
+                onEditSteps == null &&
                 weightKg == null &&
                 workouts.isEmpty)
               Padding(

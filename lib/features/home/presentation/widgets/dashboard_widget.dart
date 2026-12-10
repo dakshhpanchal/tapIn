@@ -25,6 +25,9 @@ class DashboardWidget extends StatefulWidget {
   /// Shown at the top right, where Burned was: the weight.
   final Widget? topRight;
 
+  /// A subcard inside the dashboard, under the ring: the steps.
+  final Widget? bottom;
+
   const DashboardWidget({
     super.key,
     required this.totalKcalSupplied,
@@ -38,6 +41,7 @@ class DashboardWidget extends StatefulWidget {
     required this.totalFatsGoal,
     required this.totalProteinsGoal,
     this.topRight,
+    this.bottom,
   });
 
   @override
@@ -102,86 +106,103 @@ class _DashboardWidgetState extends State<DashboardWidget> {
       child: Column(
         children: [
           AppCard(
-            padding: const EdgeInsets.fromLTRB(Dimens.spacing24, Dimens.spacing20, Dimens.spacing24, Dimens.spacing24),
+            // Even spacing: 20 round the edge and between ring and steps.
+            padding: const EdgeInsets.all(Dimens.spacing20),
             child: Column(
               children: [
-                Row(
+                // The ring sits up between Supplied and Weight rather than
+                // below them; the corners of its box are empty. Stats first,
+                // so they are read first; the weight's pencil is clear of the
+                // ring's box.
+                Stack(
                   children: [
-                    // tapIn: the weight where Burned was. Activities are not
-                    // tracked, so Burned only ever read 0.
-                    Expanded(
-                      child: _MiniStat(
-                        icon: Icons.arrow_downward_rounded,
-                        value: '${displaySupplied.round()}',
-                        label: S.of(context).suppliedLabel,
-                        color: palette.proteinColor,
-                      ),
+                    Row(
+                      children: [
+                        // tapIn: the weight where Burned was. Activities are not
+                        // tracked, so Burned only ever read 0.
+                        Expanded(
+                          child: _MiniStat(
+                            icon: Icons.arrow_downward_rounded,
+                            value: '${displaySupplied.round()}',
+                            label: S.of(context).suppliedLabel,
+                            color: palette.proteinColor,
+                          ),
+                        ),
+                        if (widget.topRight != null)
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.topEnd,
+                              child: widget.topRight,
+                            ),
+                          ),
+                      ],
                     ),
-                    if (widget.topRight != null)
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.topEnd,
-                          child: widget.topRight,
+                    Padding(
+                      padding: const EdgeInsets.only(top: Dimens.spacing32),
+                      child: Center(
+                        child: Semantics(
+                          identifier: 'home-kcal-gauge',
+                          label: '${displayValue.round()} $kcalLabelText',
+                          hint: S.of(context).settingsKcalGoalInfoLabel,
+                          button: true,
+                          excludeSemantics: true,
+                          // excludeSemantics strips the GestureDetector's semantic
+                          // tap action along with the rest of the subtree, so the
+                          // node needs its own onTap for screen readers to be able
+                          // to activate the button it announces.
+                          onTap: _openKcalGoalInfoScreen,
+                          // Tapping the gauge opens the calorie-goal transparency
+                          // screen, so the central number on the dashboard is one
+                          // tap away from its full derivation.
+                          child: Tooltip(
+                            message: S.of(context).settingsKcalGoalInfoLabel,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _openKcalGoalInfoScreen,
+                              child: CircularPercentIndicator(
+                                radius: 90,
+                                lineWidth: 16,
+                                percent: gaugeValue.clamp(0.0, 1.0),
+                                animation: true,
+                                // The dashboard's first-ever build of a session (a
+                                // cold start, or landing on Home right after
+                                // seeding/onboarding) must show the real value
+                                // immediately — animating up from 0% every time
+                                // reads as the data being wrong for a beat, not as
+                                // a nice reveal. Later rebuilds (e.g. logging a
+                                // meal) still animate from the old percent, since
+                                // that's a real, visible change worth animating.
+                                animateToInitialPercent: false,
+                                animationDuration: 800,
+                                curve: AppMotion.emphasized,
+                                circularStrokeCap: CircularStrokeCap.round,
+                                backgroundColor: palette.surfaceMuted,
+                                progressColor: progressColor,
+                                center: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedFlipCounter(
+                                      duration: const Duration(milliseconds: 800),
+                                      curve: AppMotion.emphasized,
+                                      value: displayValue.round(),
+                                      textStyle: textTheme.displaySmall?.copyWith(height: 1),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(kcalLabelText, style: textTheme.bodyMedium?.copyWith(color: palette.textMuted)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: Dimens.spacing16),
-                Semantics(
-                  identifier: 'home-kcal-gauge',
-                  label: '${displayValue.round()} $kcalLabelText',
-                  hint: S.of(context).settingsKcalGoalInfoLabel,
-                  button: true,
-                  excludeSemantics: true,
-                  // excludeSemantics strips the GestureDetector's semantic
-                  // tap action along with the rest of the subtree, so the
-                  // node needs its own onTap for screen readers to be able
-                  // to activate the button it announces.
-                  onTap: _openKcalGoalInfoScreen,
-                  // Tapping the gauge opens the calorie-goal transparency
-                  // screen, so the central number on the dashboard is one
-                  // tap away from its full derivation.
-                  child: Tooltip(
-                    message: S.of(context).settingsKcalGoalInfoLabel,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _openKcalGoalInfoScreen,
-                      child: CircularPercentIndicator(
-                        radius: 90,
-                        lineWidth: 16,
-                        percent: gaugeValue.clamp(0.0, 1.0),
-                        animation: true,
-                        // The dashboard's first-ever build of a session (a
-                        // cold start, or landing on Home right after
-                        // seeding/onboarding) must show the real value
-                        // immediately — animating up from 0% every time
-                        // reads as the data being wrong for a beat, not as
-                        // a nice reveal. Later rebuilds (e.g. logging a
-                        // meal) still animate from the old percent, since
-                        // that's a real, visible change worth animating.
-                        animateToInitialPercent: false,
-                        animationDuration: 800,
-                        curve: AppMotion.emphasized,
-                        circularStrokeCap: CircularStrokeCap.round,
-                        backgroundColor: palette.surfaceMuted,
-                        progressColor: progressColor,
-                        center: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedFlipCounter(
-                              duration: const Duration(milliseconds: 800),
-                              curve: AppMotion.emphasized,
-                              value: displayValue.round(),
-                              textStyle: textTheme.displaySmall?.copyWith(height: 1),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(kcalLabelText, style: textTheme.bodyMedium?.copyWith(color: palette.textMuted)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                if (widget.bottom != null) ...[
+                  const SizedBox(height: Dimens.spacing20),
+                  widget.bottom!,
+                ],
               ],
             ),
           ),

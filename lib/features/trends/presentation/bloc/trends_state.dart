@@ -27,6 +27,9 @@ class TrendsLoaded extends TrendsState {
   final int waterGoalMl;
   final bool trackWater; // Settings → Track water intake
   final double userWeightKg; // for protein per kg
+  final Map<DateTime, int> stepsByDay; // steps per logical day
+  final int stepGoal;
+  final bool trackSteps; // Settings → Track Steps
 
   /// Every tracked day, whatever the range: Summary steps back through weeks
   /// on its own. Empty where a caller does not give it, which then falls
@@ -46,6 +49,9 @@ class TrendsLoaded extends TrendsState {
     this.trackWater = true,
     this.userWeightKg = 0,
     this.summaryDays = const [],
+    this.stepsByDay = const {},
+    this.stepGoal = 8000,
+    this.trackSteps = false,
   });
 
   @override
@@ -62,6 +68,9 @@ class TrendsLoaded extends TrendsState {
         trackWater,
         userWeightKg,
           summaryDays,
+        stepsByDay,
+        stepGoal,
+        trackSteps,
   ];
 }
 

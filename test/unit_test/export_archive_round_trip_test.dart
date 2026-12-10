@@ -16,6 +16,8 @@ import 'package:opennutritracker/core/data/data_source/tracked_day_data_source.d
 import 'package:opennutritracker/core/data/data_source/user_activity_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/weight_log_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/daily_metrics_dbo.dart';
+import 'package:opennutritracker/core/domain/entity/daily_metrics_entity.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_type_dbo.dart';
@@ -39,6 +41,8 @@ import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.da
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/export_data_usecase.dart';
+
+import '../features/steps/steps_test_fakes.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -404,6 +408,52 @@ void main() {
       expect(await original.readAsBytes(), equals(photoBytes));
     },
   );
+
+  test('steps go into daily_metrics.json and read back', () async {
+    final steps = FakeDailyMetricsRepository()
+      ..rows[DateTime(2026, 12, 8)] = DailyMetricsEntity(
+        day: DateTime(2026, 12, 8),
+        steps: 9100,
+        stepsSource: StepsSource.health,
+      );
+    final usecase = ExportDataUsecase(
+      _StubUserActivityRepository(),
+      _StubIntakeRepository(const []),
+      _StubTrackedDayRepository(),
+      _StubRecipeRepository(),
+      _StubCustomMealDataSource([]),
+      _StubWeightLogRepository(),
+      _StubTemplateRepository(),
+      _StubConfigRepository(),
+      _StubFavouriteMealRepository(),
+      dailyMetrics: steps,
+    );
+    final archive = await usecase.assembleArchive(
+      format: ExportFormat.json,
+      userActivityJsonFileName: 'user_activity.json',
+      userIntakeJsonFileName: 'user_intake.json',
+      trackedDayJsonFileName: 'user_tracked_day.json',
+      recipeJsonFileName: 'user_recipes.json',
+      weightLogJsonFileName: 'weight_log.json',
+      customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+    );
+    final entry = archive.findFile(ExportDataUsecase.dailyMetricsJsonFileName);
+    expect(entry, isNotNull);
+    final rows = [
+      for (final r
+          in jsonDecode(utf8.decode(entry!.content as List<int>)) as List)
+        DailyMetricsEntity.fromDBO(
+          DailyMetricsDBO.fromJson(r as Map<String, dynamic>),
+        ),
+    ];
+    expect(rows, [
+      DailyMetricsEntity(
+        day: DateTime(2026, 12, 8),
+        steps: 9100,
+        stepsSource: StepsSource.health,
+      ),
+    ]);
+  });
 
   // `_addUserImage` skips a slug whose file is gone — the OS may have
   // cleared the cache, and losing one image is not worth failing an export

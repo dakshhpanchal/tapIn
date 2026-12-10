@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged over the main manifest when building with
+     the dart define NO_HEALTH_STEPS=true: the same app without the Health
+     Connect steps permission. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.health.READ_STEPS"
+        tools:node="remove" />
+</manifest>

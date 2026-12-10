@@ -212,6 +212,37 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         }
                     }
+                    "readStepsByDay" -> {
+                        val from = call.argument<String>("fromDate")
+                        val to = call.argument<String>("toDate")
+                        val offset = call.argument<Number>("dayStartMinutes")?.toLong() ?: 0L
+                        if (from == null || to == null) {
+                            result.error(
+                                "invalid_arguments",
+                                "readStepsByDay needs fromDate and toDate",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        healthConnectScope.launch {
+                            try {
+                                result.success(
+                                    HealthConnectWorkoutReader.readStepsByDay(
+                                        applicationContext,
+                                        from,
+                                        to,
+                                        offset,
+                                    ),
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: SecurityException) {
+                                result.error("permission_denied", e.message, null)
+                            } catch (e: Exception) {
+                                result.error("health_connect_unavailable", e.message, null)
+                            }
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:meta/meta.dart';
 import 'package:opennutritracker/features/habits/data/habit_repository.dart';
+import 'package:opennutritracker/core/data/repository/daily_metrics_repository.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
@@ -46,6 +47,11 @@ class ExportDataUsecase {
   /// Null where habits are not part of it (tests).
   final HabitRepository? _habits;
 
+  /// Null where steps are not part of it (tests).
+  final DailyMetricsRepository? _dailyMetrics;
+
+  static const dailyMetricsJsonFileName = 'daily_metrics.json';
+
   ExportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -57,7 +63,9 @@ class ExportDataUsecase {
     this._configRepository,
     this._favouriteMealRepository, {
     HabitRepository? habits,
-  }) : _habits = habits;
+    DailyMetricsRepository? dailyMetrics,
+  }) : _habits = habits,
+       _dailyMetrics = dailyMetrics;
 
   /// Exports user activity, intake, tracked day, recipe, weight-log, Custom
   /// activity template and favourites data, plus the profile's goal
@@ -317,6 +325,18 @@ class ExportDataUsecase {
           final bytes = utf8.encode(habits.exportJson());
           archive.addFile(
             ArchiveFile(HabitRepository.backupFileName, bytes.length, bytes),
+          );
+        }
+
+        // tapIn: the day's steps.
+        final dailyMetrics = _dailyMetrics;
+        if (dailyMetrics != null) {
+          final rows = await dailyMetrics.getAllDBO();
+          final bytes = utf8.encode(
+            jsonEncode([for (final r in rows) r.toJson()]),
+          );
+          archive.addFile(
+            ArchiveFile(dailyMetricsJsonFileName, bytes.length, bytes),
           );
         }
 

@@ -7,6 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/data/steps_habit_sync.dart';
+import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
@@ -89,6 +91,12 @@ void _afterFirstScreen(Locale? savedLocale) {
     await Future<void>.delayed(const Duration(milliseconds: 700));
     // Reminders and home-screen widgets: taps made there come in now.
     unawaited(locator<HabitLink>().start());
+    // The habit link first, so synced steps reach the habit too.
+    unawaited(
+      locator<StepsHabitSync>().start().then(
+        (_) => locator<StepsHealthSync>().start(),
+      ),
+    );
     unawaited(_refreshDailyReminder(savedLocale));
     await Future<void>.delayed(const Duration(milliseconds: 800));
     // Drop cached remote-search results that haven't been touched in 90

@@ -79,6 +79,21 @@ class AddConfigUsecase {
     await _configRepository.setConfigTrackWater(track);
   }
 
+  Future<void> setConfigTrackSteps(bool track) =>
+      _configRepository.setConfigTrackSteps(track);
+
+  Future<void> setConfigDailyStepGoal(int? steps) =>
+      _configRepository.setConfigDailyStepGoal(steps);
+
+  Future<void> setConfigStepsHealthSync(bool sync) =>
+      _configRepository.setConfigStepsHealthSync(sync);
+
+  Future<void> setConfigStepsHabitId(String? id) =>
+      _configRepository.setConfigStepsHabitId(id);
+
+  Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) =>
+      _configRepository.setConfigLastKcalSuggestionApplied(at);
+
   Future<void> setConfigShowMealMacros(bool show) async {
     await _configRepository.setConfigShowMealMacros(show);
   }

@@ -2,10 +2,14 @@ package com.tapin.app
 
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import android.content.Context
 import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
 
 /**
  * Reads finished exercise sessions straight from Health Connect.
@@ -36,6 +40,43 @@ object HealthConnectWorkoutReader {
      * back a token, and stopping at the first page would silently drop the
      * older half of a long catch-up import.
      */
+    /**
+     * Steps per day from [fromDate] to [toDate] (inclusive, "yyyy-MM-dd"),
+     * each day starting [dayStartMinutes] after local midnight, as the app's
+     * Diary days do. Health Connect's aggregate removes the double count
+     * where a watch and the phone both record the same walk. Days without
+     * steps are left out. Needs READ_STEPS.
+     */
+    suspend fun readStepsByDay(
+        context: Context,
+        fromDate: String,
+        toDate: String,
+        dayStartMinutes: Long,
+    ): List<Map<String, Any?>> {
+        val client = HealthConnectClient.getOrCreate(context)
+        val start = LocalDate.parse(fromDate).atStartOfDay().plusMinutes(dayStartMinutes)
+        val end = LocalDate.parse(toDate).plusDays(1).atStartOfDay().plusMinutes(dayStartMinutes)
+        val buckets = client.aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
+                metrics = setOf(StepsRecord.COUNT_TOTAL),
+                timeRangeFilter = TimeRangeFilter.between(start, end),
+                timeRangeSlicer = Period.ofDays(1),
+            ),
+        )
+        val days = mutableListOf<Map<String, Any?>>()
+        for (bucket in buckets) {
+            val steps = bucket.result[StepsRecord.COUNT_TOTAL] ?: continue
+            if (steps <= 0) continue
+            days.add(
+                mapOf(
+                    "date" to bucket.startTime.minusMinutes(dayStartMinutes).toLocalDate().toString(),
+                    "steps" to steps,
+                ),
+            )
+        }
+        return days
+    }
+
     suspend fun readExerciseSessions(
         context: Context,
         fromMillis: Long,

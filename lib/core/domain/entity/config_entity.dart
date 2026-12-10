@@ -47,6 +47,11 @@ class ConfigEntity extends Equatable {
   final bool showActivityTracking;
   final bool showMealMacros;
   final bool trackWater;
+  final bool trackSteps;
+  final int dailyStepGoal;
+  final bool stepsHealthSync;
+  final String? stepsHabitId;
+  final DateTime? lastKcalSuggestionApplied;
   final bool notificationsEnabled;
   final int notificationHour;
   final int notificationMinute;
@@ -252,6 +257,11 @@ class ConfigEntity extends Equatable {
     this.showActivityTracking = true,
     this.showMealMacros = true,
     this.trackWater = true,
+    this.trackSteps = false,
+    this.dailyStepGoal = defaultDailyStepGoal,
+    this.stepsHealthSync = false,
+    this.stepsHabitId,
+    this.lastKcalSuggestionApplied,
     this.notificationsEnabled = false,
     this.notificationHour = 8,
     this.notificationMinute = 0,
@@ -373,6 +383,11 @@ class ConfigEntity extends Equatable {
         hideActivityTracking ? false : (dbo.showActivityTracking ?? true),
     showMealMacros: dbo.showMealMacros ?? true,
     trackWater: dbo.trackWater ?? true,
+    trackSteps: dbo.trackSteps ?? false,
+    dailyStepGoal: normaliseStepGoal(dbo.dailyStepGoal),
+    stepsHealthSync: dbo.stepsHealthSync ?? false,
+    stepsHabitId: dbo.stepsHabitId,
+    lastKcalSuggestionApplied: dbo.lastKcalSuggestionApplied,
     notificationsEnabled: dbo.notificationsEnabled ?? false,
     notificationHour: dbo.notificationHour ?? 8,
     notificationMinute: dbo.notificationMinute ?? 0,
@@ -469,6 +484,14 @@ class ConfigEntity extends Equatable {
   // colour stored" — the platform default kicks in. Anything else is
   // accepted as a 32-bit ARGB int (negative values come from packing the
   // top byte's alpha=0xFF, so don't try to reject them on range).
+  static const defaultDailyStepGoal = 8000;
+  static const minDailyStepGoal = 1000;
+  static const maxDailyStepGoal = 50000;
+
+  static int normaliseStepGoal(int? raw) => raw == null
+      ? defaultDailyStepGoal
+      : raw.clamp(minDailyStepGoal, maxDailyStepGoal);
+
   static int? _normaliseAccentColor(int? raw) {
     return raw;
   }
@@ -490,6 +513,11 @@ class ConfigEntity extends Equatable {
     showActivityTracking,
     showMealMacros,
     trackWater,
+    trackSteps,
+    dailyStepGoal,
+    stepsHealthSync,
+    stepsHabitId,
+    lastKcalSuggestionApplied,
     notificationsEnabled,
     notificationHour,
     notificationMinute,

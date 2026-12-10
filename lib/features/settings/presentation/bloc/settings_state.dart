@@ -25,6 +25,10 @@ class SettingsLoadedState extends SettingsState {
   final bool showActivityTracking;
   final bool showMealMacros;
   final bool trackWater;
+  final bool trackSteps;
+  final int dailyStepGoal;
+  final String? stepsHabitId;
+  final bool stepsHealthSync;
   final bool notificationsEnabled;
   final int notificationHour;
   final int notificationMinute;
@@ -63,6 +67,10 @@ class SettingsLoadedState extends SettingsState {
     this.showActivityTracking = true,
     this.showMealMacros = true,
     this.trackWater = true,
+    this.trackSteps = false,
+    this.dailyStepGoal = 8000,
+    this.stepsHabitId,
+    this.stepsHealthSync = false,
     this.notificationsEnabled = false,
     this.notificationHour = 8,
     this.notificationMinute = 0,
@@ -93,6 +101,10 @@ class SettingsLoadedState extends SettingsState {
     showActivityTracking,
     showMealMacros,
     trackWater,
+    trackSteps,
+    dailyStepGoal,
+    stepsHabitId,
+    stepsHealthSync,
     notificationsEnabled,
     notificationHour,
     notificationMinute,

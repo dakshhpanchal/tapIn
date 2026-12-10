@@ -61,13 +61,18 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..userCarbGoalPct = (fields[6] as num?)?.toDouble()
       ..userProteinGoalPct = (fields[7] as num?)?.toDouble()
       ..userFatGoalPct = (fields[8] as num?)?.toDouble()
-      ..lockedKcalGoal = (fields[43] as num?)?.toDouble();
+      ..lockedKcalGoal = (fields[43] as num?)?.toDouble()
+      ..dailyStepGoal = (fields[44] as num?)?.toInt()
+      ..trackSteps = fields[45] as bool?
+      ..stepsHealthSync = fields[46] as bool?
+      ..stepsHabitId = fields[47] as String?
+      ..lastKcalSuggestionApplied = fields[48] as DateTime?;
   }
 
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(44)
+      ..writeByte(49)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -155,7 +160,17 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(42)
       ..write(obj.trackWater)
       ..writeByte(43)
-      ..write(obj.lockedKcalGoal);
+      ..write(obj.lockedKcalGoal)
+      ..writeByte(44)
+      ..write(obj.dailyStepGoal)
+      ..writeByte(45)
+      ..write(obj.trackSteps)
+      ..writeByte(46)
+      ..write(obj.stepsHealthSync)
+      ..writeByte(47)
+      ..write(obj.stepsHabitId)
+      ..writeByte(48)
+      ..write(obj.lastKcalSuggestionApplied);
   }
 
   @override
@@ -238,7 +253,14 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
       ..userCarbGoalPct = (json['userCarbGoalPct'] as num?)?.toDouble()
       ..userProteinGoalPct = (json['userProteinGoalPct'] as num?)?.toDouble()
       ..userFatGoalPct = (json['userFatGoalPct'] as num?)?.toDouble()
-      ..lockedKcalGoal = (json['lockedKcalGoal'] as num?)?.toDouble();
+      ..lockedKcalGoal = (json['lockedKcalGoal'] as num?)?.toDouble()
+      ..dailyStepGoal = (json['dailyStepGoal'] as num?)?.toInt()
+      ..trackSteps = json['trackSteps'] as bool?
+      ..stepsHealthSync = json['stepsHealthSync'] as bool?
+      ..stepsHabitId = json['stepsHabitId'] as String?
+      ..lastKcalSuggestionApplied = json['lastKcalSuggestionApplied'] == null
+          ? null
+          : DateTime.parse(json['lastKcalSuggestionApplied'] as String);
 
 Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'hasAcceptedDisclaimer': instance.hasAcceptedDisclaimer,
@@ -287,6 +309,12 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'localeSyncSeeded': instance.localeSyncSeeded,
   'trackWater': instance.trackWater,
   'lockedKcalGoal': instance.lockedKcalGoal,
+  'dailyStepGoal': instance.dailyStepGoal,
+  'trackSteps': instance.trackSteps,
+  'stepsHealthSync': instance.stepsHealthSync,
+  'stepsHabitId': instance.stepsHabitId,
+  'lastKcalSuggestionApplied': instance.lastKcalSuggestionApplied
+      ?.toIso8601String(),
 };
 
 const _$AppThemeDBOEnumMap = {

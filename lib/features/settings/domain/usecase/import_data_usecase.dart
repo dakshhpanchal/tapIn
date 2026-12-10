@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:opennutritracker/features/habits/data/habit_repository.dart';
+import 'package:opennutritracker/features/settings/domain/usecase/export_data_usecase.dart';
+import 'package:opennutritracker/core/data/dbo/daily_metrics_dbo.dart';
+import 'package:opennutritracker/core/data/repository/daily_metrics_repository.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
@@ -68,6 +71,9 @@ class ImportDataUsecase {
   final HabitRepository? _habits;
   final void Function()? _onHabitsRestored;
 
+  /// Null where steps are not part of it (tests).
+  final DailyMetricsRepository? _dailyMetrics;
+
   ImportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -81,7 +87,9 @@ class ImportDataUsecase {
     RestoreTrackedDays? restoreTrackedDays,
     HabitRepository? habits,
     void Function()? onHabitsRestored,
+    DailyMetricsRepository? dailyMetrics,
   }) : _habits = habits,
+       _dailyMetrics = dailyMetrics,
        _onHabitsRestored = onHabitsRestored,
        _pickFile = pickFile,
        _restoreTrackedDays = restoreTrackedDays;
@@ -189,6 +197,14 @@ class ImportDataUsecase {
             ),
           );
 
+    // tapIn steps, absent from zips written before there were any.
+    final metricsFile = archive.findFile(
+      ExportDataUsecase.dailyMetricsJsonFileName,
+    );
+    final metricDBOs = metricsFile == null
+        ? null
+        : _decodeJsonList(metricsFile, DailyMetricsDBO.fromJson);
+
     final keyedBy = _decodeBoundary(
       archive.findFile(TrackedDayBoundaryRecord.jsonFileName),
       TrackedDayBoundaryRecord.fromJson,
@@ -225,6 +241,15 @@ class ImportDataUsecase {
           mealKcalSharesPct: goalSettings.mealKcalSharesPct,
           dailyWaterGoalMl: goalSettings.dailyWaterGoalMl,
         );
+        if (goalSettings.dailyStepGoal != null) {
+          await _configRepository.setConfigDailyStepGoal(
+            goalSettings.dailyStepGoal,
+          );
+        }
+      }
+
+      if (metricDBOs != null && _dailyMetrics != null) {
+        await _dailyMetrics.saveAllDBO(metricDBOs);
       }
 
       if (habits != null && _habits != null) {

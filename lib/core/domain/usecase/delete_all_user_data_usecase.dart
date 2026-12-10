@@ -70,6 +70,7 @@ class DeleteAllUserDataUsecase {
         _hiveDBProvider.trackedDayBox.clear(),
         _hiveDBProvider.weightLogBox.clear(),
         _hiveDBProvider.waterIntakeBox.clear(),
+        ?_hiveDBProvider.dailyMetricsBoxIfOpen?.clear(),
         _hiveDBProvider.fastingBox.clear(),
         _hiveDBProvider.favouriteMealBox.clear(),
       ]);

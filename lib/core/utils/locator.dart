@@ -1,6 +1,8 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
+import 'package:opennutritracker/features/habits/data/steps_habit_sync.dart';
+import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
 import 'package:opennutritracker/features/habits/data/habit_repository.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
@@ -20,7 +22,10 @@ import 'package:opennutritracker/core/data/data_source/profile_data_source.dart'
 import 'package:opennutritracker/core/data/data_source/tracked_day_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/daily_metrics_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/water_intake_data_source.dart';
+import 'package:opennutritracker/core/data/repository/daily_metrics_repository.dart';
+import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:opennutritracker/core/data/data_source/weight_log_data_source.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/custom_activity_template_repository.dart';
@@ -206,6 +211,9 @@ Future<void> initLocator() async {
   );
   // Reminders and home-screen widgets.
   locator.registerLazySingleton<HabitLink>(() => HabitLink(locator()));
+  locator.registerLazySingleton<StepsHabitSync>(
+    () => StepsHabitSync(locator(), locator(), locator(), locator()),
+  );
   // One client for the app rather than one per interpret call: a fresh
   // http.Client carries its own connection pool and is never closed here,
   // so building one each time the user taps Search would accumulate
@@ -601,6 +609,9 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<DeleteWaterIntakeUsecase>(
     () => DeleteWaterIntakeUsecase(locator()),
   );
+  locator.registerLazySingleton<DailyStepsUsecase>(
+    () => DailyStepsUsecase(locator()),
+  );
   locator.registerLazySingleton(
     () => GetKcalGoalUsecase(locator(), locator(), locator()),
   );
@@ -620,6 +631,7 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       habits: locator(),
+      dailyMetrics: locator(),
     ),
   );
   locator.registerLazySingleton(
@@ -634,6 +646,7 @@ Future<void> initLocator() async {
       locator(),
       habits: locator(),
       onHabitsRestored: () => locator<HabitsCubit>().load(),
+      dailyMetrics: locator(),
       restoreTrackedDays:
           (
             write, {
@@ -714,6 +727,9 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<WaterIntakeRepository>(
     () => WaterIntakeRepository(locator()),
   );
+  locator.registerLazySingleton<DailyMetricsRepository>(
+    () => DailyMetricsRepository(locator()),
+  );
   locator.registerLazySingleton<RecipeRepository>(
     () => RecipeRepository(locator()),
   );
@@ -759,6 +775,9 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<WaterIntakeDataSource>(
     () => WaterIntakeDataSource(hiveDBProvider),
   );
+  locator.registerLazySingleton<DailyMetricsDataSource>(
+    () => DailyMetricsDataSource(hiveDBProvider),
+  );
   locator.registerLazySingleton(() => CustomMealDataSource(hiveDBProvider));
   locator.registerLazySingleton(() => RecipeDataSource(hiveDBProvider));
   locator.registerLazySingleton(
@@ -778,6 +797,9 @@ Future<void> initLocator() async {
   // service that reports itself unavailable instead of failing startup.
   final healthService = await healthProbe;
   locator.registerLazySingleton<HealthService>(() => healthService);
+  locator.registerLazySingleton<StepsHealthSync>(
+    () => StepsHealthSync(locator(), locator(), locator()),
+  );
 
   await ensureConfigInitialized(locator());
   // Before any screen reads the intake log: brings Open Food Facts rows a

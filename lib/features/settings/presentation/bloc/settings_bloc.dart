@@ -67,6 +67,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
           showActivityTracking: userConfig.showActivityTracking,
           showMealMacros: userConfig.showMealMacros,
           trackWater: userConfig.trackWater,
+          trackSteps: userConfig.trackSteps,
+          dailyStepGoal: userConfig.dailyStepGoal,
+          stepsHabitId: userConfig.stepsHabitId,
+          stepsHealthSync: userConfig.stepsHealthSync,
           notificationsEnabled: userConfig.notificationsEnabled,
           notificationHour: userConfig.notificationHour,
           notificationMinute: userConfig.notificationMinute,
@@ -137,6 +141,18 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   Future<void> setTrackWater(bool trackWater) {
     return _addConfigUsecase.setConfigTrackWater(trackWater);
   }
+
+  Future<void> setTrackSteps(bool track) =>
+      _addConfigUsecase.setConfigTrackSteps(track);
+
+  Future<void> setDailyStepGoal(int steps) =>
+      _addConfigUsecase.setConfigDailyStepGoal(steps);
+
+  Future<void> setStepsHealthSync(bool sync) =>
+      _addConfigUsecase.setConfigStepsHealthSync(sync);
+
+  Future<void> setStepsHabitId(String? id) =>
+      _addConfigUsecase.setConfigStepsHabitId(id);
 
   Future<void> setShowMealMacros(bool showMealMacros) {
     return _addConfigUsecase.setConfigShowMealMacros(showMealMacros);

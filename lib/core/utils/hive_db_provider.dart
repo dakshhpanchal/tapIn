@@ -13,6 +13,7 @@ import 'package:opennutritracker/core/data/dbo/profile_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/daily_metrics_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
@@ -59,6 +60,7 @@ class HiveDBProvider extends ChangeNotifier {
   // dialog's "undo last" can roll a single entry back without losing the
   // rest of the day.
   static const waterIntakeBoxName = 'WaterIntakeBox';
+  static const dailyMetricsBoxName = 'DailyMetricsBox';
   // #84: persisted fasting sessions, one record per start. The data layer
   // intentionally keeps cancelled and completed sessions side by side with no
   // success/failure label on the record — see `FastingSessionDBO`.
@@ -97,6 +99,7 @@ class HiveDBProvider extends ChangeNotifier {
     trackedDayBoxName,
     weightLogBoxName,
     waterIntakeBoxName,
+    dailyMetricsBoxName,
     fastingBoxName,
     favouriteMealBoxName,
     habitBoxName,
@@ -158,6 +161,7 @@ class HiveDBProvider extends ChangeNotifier {
   Box<TrackedDayDBO>? _trackedDayBox;
   Box<WeightLogDBO>? _weightLogBox;
   Box<WaterIntakeDBO>? _waterIntakeBox;
+  Box<DailyMetricsDBO>? _dailyMetricsBox;
   Box<FastingSessionDBO>? _fastingBox;
   Box<FavouriteMealDBO>? _favouriteMealBox;
   Box<String>? _habitBox;
@@ -184,6 +188,12 @@ class HiveDBProvider extends ChangeNotifier {
       _requireBox(_weightLogBox, weightLogBoxName);
   Box<WaterIntakeDBO> get waterIntakeBox =>
       _requireBox(_waterIntakeBox, waterIntakeBoxName);
+  Box<DailyMetricsDBO> get dailyMetricsBox =>
+      _requireBox(_dailyMetricsBox, dailyMetricsBoxName);
+
+  /// Null while a profile switch is under way, or where it was never opened.
+  Box<DailyMetricsDBO>? get dailyMetricsBoxIfOpen =>
+      _switching ? null : _dailyMetricsBox;
   Box<FastingSessionDBO> get fastingBox =>
       _requireBox(_fastingBox, fastingBoxName);
   Box<FavouriteMealDBO> get favouriteMealBox =>
@@ -283,6 +293,7 @@ class HiveDBProvider extends ChangeNotifier {
       _open<TrackedDayDBO>(name(trackedDayBoxName), (b) => _trackedDayBox = b),
       _open<WeightLogDBO>(name(weightLogBoxName), (b) => _weightLogBox = b),
       _open<WaterIntakeDBO>(name(waterIntakeBoxName), (b) => _waterIntakeBox = b),
+      _open<DailyMetricsDBO>(name(dailyMetricsBoxName), (b) => _dailyMetricsBox = b),
       _open<FastingSessionDBO>(name(fastingBoxName), (b) => _fastingBox = b),
       _open<FavouriteMealDBO>(name(favouriteMealBoxName), (b) => _favouriteMealBox = b),
       _open<String>(name(habitBoxName), (b) => _habitBox = b),
@@ -301,6 +312,7 @@ class HiveDBProvider extends ChangeNotifier {
       if (_trackedDayBox != null) _trackedDayBox!.close(),
       if (_weightLogBox != null) _weightLogBox!.close(),
       if (_waterIntakeBox != null) _waterIntakeBox!.close(),
+      if (_dailyMetricsBox != null) _dailyMetricsBox!.close(),
       if (_fastingBox != null) _fastingBox!.close(),
       if (_favouriteMealBox != null) _favouriteMealBox!.close(),
       if (_habitBox != null) _habitBox!.close(),
@@ -312,6 +324,7 @@ class HiveDBProvider extends ChangeNotifier {
     _trackedDayBox = null;
     _weightLogBox = null;
     _waterIntakeBox = null;
+    _dailyMetricsBox = null;
     _fastingBox = null;
     _favouriteMealBox = null;
     _habitBox = null;

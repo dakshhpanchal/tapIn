@@ -104,6 +104,37 @@ class HealthPackageService implements HealthService {
   }
 
   @override
+  Future<bool> requestStepsPermission() async {
+    // Android only: the steps feature reads Health Connect.
+    if (_platform != HealthTargetPlatform.android) return false;
+    const types = [HealthDataType.STEPS];
+    final granted = await _health.requestAuthorization(
+      types,
+      permissions: const [HealthDataAccess.READ],
+    );
+    if (!granted) return false;
+    return await _health.hasPermissions(
+          types,
+          permissions: const [HealthDataAccess.READ],
+        ) !=
+        false;
+  }
+
+  @override
+  Future<Map<DateTime, int>> readStepsByDay({
+    required DateTime from,
+    required DateTime to,
+    int dayStartMinutes = 0,
+  }) async {
+    if (_platform != HealthTargetPlatform.android) return const {};
+    return _workoutReader.readStepsByDay(
+      from: from,
+      to: to,
+      dayStartMinutes: dayStartMinutes,
+    );
+  }
+
+  @override
   Future<bool> isAvailable() async {
     if (_platform == HealthTargetPlatform.unsupported) return false;
     return await _health.isHealthConnectAvailable();

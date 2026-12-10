@@ -221,6 +221,20 @@ class ConfigDBO extends HiveObject {
   // Per profile.
   @HiveField(43)
   double? lockedKcalGoal;
+  // tapIn: steps. All per profile. Null goal means 8000; trackSteps and
+  // stepsHealthSync null mean off.
+  @HiveField(44)
+  int? dailyStepGoal;
+  @HiveField(45)
+  bool? trackSteps;
+  @HiveField(46)
+  bool? stepsHealthSync;
+  // The measurable habit the day's steps are kept in step with, if any.
+  @HiveField(47)
+  String? stepsHabitId;
+  // When a suggested change to the calorie goal was last applied.
+  @HiveField(48)
+  DateTime? lastKcalSuggestionApplied;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,

@@ -95,6 +95,21 @@ class ConfigRepository {
     await _configDataSource.setConfigTrackWater(track);
   }
 
+  Future<void> setConfigTrackSteps(bool track) =>
+      _configDataSource.setConfigTrackSteps(track);
+
+  Future<void> setConfigDailyStepGoal(int? steps) =>
+      _configDataSource.setConfigDailyStepGoal(steps);
+
+  Future<void> setConfigStepsHealthSync(bool sync) =>
+      _configDataSource.setConfigStepsHealthSync(sync);
+
+  Future<void> setConfigStepsHabitId(String? id) =>
+      _configDataSource.setConfigStepsHabitId(id);
+
+  Future<void> setConfigLastKcalSuggestionApplied(DateTime? at) =>
+      _configDataSource.setConfigLastKcalSuggestionApplied(at);
+
   Future<void> setConfigShowMealMacros(bool show) async {
     await _configDataSource.setConfigShowMealMacros(show);
   }

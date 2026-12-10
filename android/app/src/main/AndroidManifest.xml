@@ -37,6 +37,12 @@
          Android now uses; iOS still reads body fat from HealthKit. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED"/>
+    <!-- tapIn: the day's steps, for the Steps feature (Home, Trends, the
+         weekly check-in). Asked for only when "Sync Steps From Health
+         Connect" is turned on. A build with the dart define NO_HEALTH_STEPS=true
+         removes it (android/app/src/noHealthSteps) for a store that refuses
+         it; steps are then typed in. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
 
     <!-- Provide required visibility configuration for API level 30 and above -->
     <queries>

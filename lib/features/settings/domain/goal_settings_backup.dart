@@ -43,6 +43,10 @@ class GoalSettingsBackup {
   final Map<String, int>? mealKcalSharesPct;
   final int? dailyWaterGoalMl;
 
+  /// tapIn: steps a day. Absent from older files; an out-of-range value is
+  /// left out rather than failing the restore.
+  final int? dailyStepGoal;
+
   const GoalSettingsBackup({
     this.kcalAdjustment,
     this.carbGoalPct,
@@ -50,7 +54,15 @@ class GoalSettingsBackup {
     this.fatGoalPct,
     this.mealKcalSharesPct,
     this.dailyWaterGoalMl,
+    this.dailyStepGoal,
   });
+
+  static int? _validStepGoal(Object? raw) =>
+      raw is int &&
+          raw >= ConfigEntity.minDailyStepGoal &&
+          raw <= ConfigEntity.maxDailyStepGoal
+      ? raw
+      : null;
 
   /// The goals stored in [config], with any value [fromJson] would reject
   /// written as null instead. A corrupt stored value is already ignored by
@@ -76,6 +88,7 @@ class GoalSettingsBackup {
           ? {for (final k in _mealKeys) k: shares[k]!}
           : null,
       dailyWaterGoalMl: _waterGoalError(water) == null ? water : null,
+      dailyStepGoal: _validStepGoal(config.dailyStepGoal),
     );
   }
 
@@ -121,6 +134,7 @@ class GoalSettingsBackup {
           ? null
           : {for (final k in _mealKeys) k: shares[k]!},
       dailyWaterGoalMl: water,
+      dailyStepGoal: _validStepGoal(json['dailyStepGoal']),
     );
   }
 
@@ -132,6 +146,7 @@ class GoalSettingsBackup {
     'fatGoalPct': fatGoalPct,
     'mealKcalSharesPct': mealKcalSharesPct,
     'dailyWaterGoalMl': dailyWaterGoalMl,
+    if (dailyStepGoal != null) 'dailyStepGoal': dailyStepGoal,
   };
 
   static double? _optionalDouble(Map<String, dynamic> json, String key) {

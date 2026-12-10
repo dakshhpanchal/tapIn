@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/calc/calendar_day_calc.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_calc.dart';
 
 part 'trends_event.dart';
@@ -20,6 +24,14 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
   final GetUserUsecase _getUserUsecase;
   final GetConfigUsecase _getConfigUsecase;
   final GetWaterIntakeUsecase _getWaterIntakeUsecase;
+  final DailyStepsUsecase? _dailySteps;
+  StreamSubscription<StepsChange>? _stepsChanges;
+
+  @override
+  Future<void> close() async {
+    await _stepsChanges?.cancel();
+    return super.close();
+  }
 
   /// The range of the last [LoadTrendsEvent], so a [RefreshTrendsEvent]
   /// keeps the chip the user picked. Null until the page first loads.
@@ -30,8 +42,19 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
     this._getWeightLogUsecase,
     this._getUserUsecase,
     this._getConfigUsecase,
-    this._getWaterIntakeUsecase,
-  ) : super(const TrendsInitial()) {
+    this._getWaterIntakeUsecase, {
+    DailyStepsUsecase? dailyStepsUsecase,
+  }) : _dailySteps =
+           dailyStepsUsecase ??
+           (locator.isRegistered<DailyStepsUsecase>()
+               ? locator<DailyStepsUsecase>()
+               : null),
+       super(const TrendsInitial()) {
+    // Steps set on Home or in the linked habit show here too.
+    _stepsChanges = _dailySteps?.changes.listen((_) {
+      if (state is TrendsLoaded) add(const RefreshTrendsEvent());
+    });
+
     on<RefreshTrendsEvent>((event, emit) {
       final rangeDays = _rangeDays;
       if (rangeDays != null) add(LoadTrendsEvent(rangeDays: rangeDays));
@@ -94,6 +117,10 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
           waterByDay[d] = (waterByDay[d] ?? 0) + e.amountMl;
         }
 
+        final stepsByDay = config.trackSteps && _dailySteps != null
+            ? await _dailySteps.stepsByDay()
+            : const <DateTime, int>{};
+
         // For a fixed chip the window is the chip; for "All" it stretches back
         // to exactly the earliest data point (across days, weight, and water)
         // so the charts begin at the first entry rather than padding empty
@@ -142,6 +169,9 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
           trackWater: config.trackWater,
           userWeightKg: user.weightKG,
           summaryDays: summaryDays,
+          stepsByDay: stepsByDay,
+          stepGoal: config.dailyStepGoal,
+          trackSteps: config.trackSteps && _dailySteps != null,
         ));
       } catch (e) {
         emit(TrendsFailed(e.toString()));

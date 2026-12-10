@@ -40,6 +40,9 @@ import 'package:opennutritracker/features/settings/presentation/widgets/nutrient
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
+import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
+import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
+import 'package:opennutritracker/features/steps/presentation/steps_settings_actions.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -373,6 +376,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     reloadDiaryAndTrends();
                   },
                 ),
+                _SettingsSwitchTile(
+                  identifier: 'settings-track-steps',
+                  palette: palette,
+                  icon: Icons.directions_walk_rounded,
+                  title: S.of(context).settingsTrackSteps,
+                  subtitle: S.of(context).settingsTrackStepsSubtitle,
+                  value: state.trackSteps,
+                  onChanged: (bool value) => StepsSettingsActions(
+                    _settingsBloc,
+                  ).setTrackSteps(
+                    context,
+                    value,
+                    linkedHabitId: state.stepsHabitId,
+                  ),
+                ),
+                if (state.trackSteps) ...[
+                  _SettingsTile(
+                    identifier: 'settings-step-goal',
+                    palette: palette,
+                    icon: Icons.flag_rounded,
+                    title: S.of(context).settingsStepGoal,
+                    subtitle: S.of(context).settingsStepGoalValue(
+                      formatSteps(context, state.dailyStepGoal),
+                    ),
+                    onTap: () => StepsSettingsActions(
+                      _settingsBloc,
+                    ).editGoal(context, state.dailyStepGoal),
+                  ),
+                  _SettingsTile(
+                    identifier: 'settings-steps-habit',
+                    palette: palette,
+                    icon: Icons.link_rounded,
+                    title: S.of(context).settingsStepsHabit,
+                    subtitle:
+                        StepsSettingsActions(
+                          _settingsBloc,
+                        ).habitById(state.stepsHabitId)?.name ??
+                        S.of(context).settingsStepsHabitSubtitle,
+                    onTap: () => StepsSettingsActions(
+                      _settingsBloc,
+                    ).pickHabit(context, state.stepsHabitId),
+                  ),
+                  if (healthStepsSupported)
+                    _SettingsSwitchTile(
+                      identifier: 'settings-steps-health-sync',
+                      palette: palette,
+                      icon: Icons.favorite_rounded,
+                      title: S.of(context).settingsStepsHealthSync,
+                      subtitle: S.of(context).settingsStepsHealthSyncSubtitle,
+                      value: state.stepsHealthSync,
+                      onChanged: (bool value) => StepsSettingsActions(
+                        _settingsBloc,
+                      ).setHealthSync(context, value),
+                    ),
+                ],
                 _SettingsSwitchTile(
                   palette: palette,
                   icon: Icons.bar_chart_rounded,

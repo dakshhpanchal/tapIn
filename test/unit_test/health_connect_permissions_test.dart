@@ -152,12 +152,17 @@ void main() {
       expect(declared, contains('READ_TOTAL_CALORIES_BURNED'));
     });
 
-    test('the three permissions Play refused are not declared', () {
+    // tapIn: READ_STEPS is back, for a feature that needs it (Steps: Home,
+    // Trends and the weekly check-in, synced only when the user turns it
+    // on). It needs the Play Console declaration to cover it; a build for a
+    // store that still refuses it uses --dart-define=NO_HEALTH_STEPS=true,
+    // whose manifest removes it (checked below).
+    test('the permissions Play refused, and nothing uses, are not declared',
+        () {
       expect(
         declared.intersection({
           'READ_BODY_FAT',
           'READ_DISTANCE',
-          'READ_STEPS',
         }),
         isEmpty,
         reason:
@@ -168,13 +173,21 @@ void main() {
       );
     });
 
-    test('no health permission is declared beyond those two', () {
+    test('the no-steps build removes READ_STEPS', () {
+      final xml = File(
+        'android/app/src/noHealthSteps/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(healthIn(xml).removed, {'READ_STEPS'});
+      expect(healthIn(xml).kept, isEmpty);
+    });
+
+    test('no health permission is declared beyond those three', () {
       // Catches a new read added here without the declaration form being
       // updated to match. A plugin merging one in never reaches this set —
       // that is the separate plugin test below.
       expect(
         declared,
-        {'READ_EXERCISE', 'READ_TOTAL_CALORIES_BURNED'},
+        {'READ_EXERCISE', 'READ_TOTAL_CALORIES_BURNED', 'READ_STEPS'},
         reason:
             'Every declared Health Connect permission has to be justified by '
             'a feature in the Play Console declaration form. Adding one here '
@@ -264,8 +277,11 @@ void main() {
         // The shared matcher, not a pattern of its own: attribute order and
         // quote style are free in XML, and the check that decides what
         // actually shipped is the last place to be picky about spelling.
+        // READ_STEPS is there unless built with NO_HEALTH_STEPS.
+        final kept = healthIn(mergedManifest.readAsStringSync()).kept
+          ..remove('READ_STEPS');
         expect(
-          healthIn(mergedManifest.readAsStringSync()).kept,
+          kept,
           {'READ_EXERCISE', 'READ_TOTAL_CALORIES_BURNED'},
           reason:
               '${mergedManifest.path} ships a health permission set the '

@@ -23,6 +23,36 @@ class HealthConnectWorkoutReader {
   HealthConnectWorkoutReader({MethodChannel? channel})
     : _methodChannel = channel ?? _channel;
 
+  /// Steps per day, `from` to `to` inclusive, from Health Connect's
+  /// aggregate (which drops the double count of a watch and a phone).
+  Future<Map<DateTime, int>> readStepsByDay({
+    required DateTime from,
+    required DateTime to,
+    int dayStartMinutes = 0,
+  }) async {
+    String date(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final days = await _methodChannel.invokeListMethod<dynamic>(
+      'readStepsByDay',
+      <String, dynamic>{
+        'fromDate': date(from),
+        'toDate': date(to),
+        'dayStartMinutes': dayStartMinutes,
+      },
+    );
+    final result = <DateTime, int>{};
+    for (final day in days ?? const []) {
+      if (day is! Map) continue;
+      final parsed = DateTime.tryParse('${day['date']}');
+      final steps = day['steps'];
+      if (parsed == null || steps is! num) continue;
+      result[DateTime(parsed.year, parsed.month, parsed.day)] = steps.round();
+    }
+    return result;
+  }
+
   /// Sessions starting within `[from, to)`.
   ///
   /// Throws [PlatformException] when the platform refuses — code

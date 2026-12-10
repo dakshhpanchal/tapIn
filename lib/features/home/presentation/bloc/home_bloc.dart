@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,6 +13,7 @@ import 'package:opennutritracker/core/domain/entity/water_intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_water_intake_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_intake_usecase.dart';
@@ -54,6 +57,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final GetWaterIntakeUsecase _getWaterIntakeUsecase;
   final AddWaterIntakeUsecase _addWaterIntakeUsecase;
   final DeleteWaterIntakeUsecase _deleteWaterIntakeUsecase;
+  final DailyStepsUsecase? _dailySteps;
+  StreamSubscription<StepsChange>? _stepsChanges;
   final CalorieWidgetStore _calorieWidgetStore;
 
   DateTime currentDay = DateTime.now();
@@ -75,8 +80,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._addWaterIntakeUsecase,
     this._deleteWaterIntakeUsecase, {
     CalorieWidgetStore? calorieWidgetStore,
+    DailyStepsUsecase? dailyStepsUsecase,
   }) : _calorieWidgetStore = calorieWidgetStore ?? HomeWidgetCalorieStore(),
+       _dailySteps =
+           dailyStepsUsecase ??
+           (locator.isRegistered<DailyStepsUsecase>()
+               ? locator<DailyStepsUsecase>()
+               : null),
        super(HomeInitial()) {
+    // Steps set elsewhere (the linked habit, a sync) show here too.
+    _stepsChanges = _dailySteps?.changes.listen((change) {
+      if (state is HomeLoadedState && change.day == currentDay) {
+        add(const LoadItemsEvent());
+      }
+    });
     on<LoadItemsEvent>((event, emit) async {
       // What is on screen stays until the new is ready: no spinner, and the
       // place in the list is kept.
@@ -176,6 +193,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           .map((entry) => entry.amountMl)
           .fold<int>(0, (sum, ml) => sum + ml);
 
+      final stepsToday = configData.trackSteps
+          ? await _dailySteps?.stepsOn(loadDay)
+          : null;
+
       final user = await _getUserUsecase.getUserData();
       final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal(
         userEntity: user,
@@ -257,6 +278,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           ),
           waterIntakes: waterIntakes,
           trackWater: configData.trackWater,
+          trackSteps: configData.trackSteps && _dailySteps != null,
+          stepsToday: stepsToday,
+          stepGoal: configData.dailyStepGoal,
         ),
       );
       await _publishCalorieWidget(
@@ -468,6 +492,26 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _updateDiaryPage(DateTime day) async {
     locator<DiaryBloc>().add(const LoadDiaryYearEvent());
     locator<CalendarDayBloc>().add(RefreshCalendarDayEvent());
+  }
+
+  /// Sets the logical day's steps (not adds to them); null clears them.
+  Future<void> setStepsToday(int? steps) async {
+    final steps0 = _dailySteps;
+    if (steps0 == null) return;
+    final config = await _getConfigUsecase.getConfig();
+    final day = DayBoundaryCalc.currentLogicalDayMinutes(
+      config.dayStartOffsetTotalMinutes,
+    );
+    final changed = await steps0.setSteps(day, steps);
+    // A change is heard on the stream; an unchanged value still closes the
+    // dialog onto a fresh view.
+    if (!changed) add(const LoadItemsEvent());
+  }
+
+  @override
+  Future<void> close() async {
+    await _stepsChanges?.cancel();
+    return super.close();
   }
 
   /// Logs a single water intake entry and reloads the home view so the

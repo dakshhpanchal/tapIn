@@ -10,6 +10,7 @@ import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/url_const.dart';
+import 'package:opennutritracker/features/trends/presentation/maintenance_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -85,6 +86,8 @@ class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
               _ActivityCard(breakdown: breakdown),
               const SizedBox(height: Dimens.spacing12),
               _ResultCard(breakdown: breakdown),
+              const SizedBox(height: Dimens.spacing12),
+              const MaintenanceCard(),
               const SizedBox(height: Dimens.spacing12),
               _MacroCard(breakdown: breakdown),
               const SizedBox(height: Dimens.spacing16),

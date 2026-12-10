@@ -30,6 +30,7 @@ import 'package:opennutritracker/features/home/presentation/widgets/intake_verti
 import 'package:opennutritracker/features/home/presentation/widgets/fasting_home_chip.dart';
 import 'package:opennutritracker/features/gym/presentation/today_workout_row.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_home_card.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/quick_steps_widget.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/quick_water_widget.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
@@ -114,6 +115,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             state.waterMlToday,
             state.waterGoalMl,
             state.trackWater,
+            state.trackSteps,
+            state.stepsToday,
+            state.stepGoal,
           );
         } else {
           return _getLoadingContent();
@@ -172,6 +176,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     int waterMlToday,
     int waterGoalMl,
     bool trackWater,
+    bool trackSteps,
+    int? stepsToday,
+    int stepGoal,
   ) {
     if (showDisclaimerDialog) {
       _showDisclaimerDialog(context);
@@ -193,9 +200,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: QuickWaterWidget(
-                    waterMlToday: waterMlToday,
-                    waterGoalMl: waterGoalMl,
+                  child: Wrap(
+                    spacing: Dimens.spacing8,
+                    runSpacing: Dimens.spacing8,
+                    children: [
+                      QuickWaterWidget(
+                        waterMlToday: waterMlToday,
+                        waterGoalMl: waterGoalMl,
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -218,6 +231,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 weightKg: userWeightKg,
                 bodyWeightUnit: bodyWeightUnit,
               ),
+              // Steps as a subcard inside the dashboard, under the ring.
+              bottom: trackSteps
+                  ? QuickStepsWidget(
+                      stepsToday: stepsToday,
+                      stepGoal: stepGoal,
+                      embedded: true,
+                    )
+                  : null,
             ),
             // Day-one / empty-day guidance: when nothing is logged yet, point
             // the way to the centre + rather than leaving a silent dashboard.
