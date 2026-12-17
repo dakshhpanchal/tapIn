@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/physical_activity_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -52,17 +51,17 @@ class ActivityItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AutoSizeText(
+                  Text(
                     physicalActivityEntity.getName(context),
                     style: text.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: palette.textStrong,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: Dimens.spacing4),
-                  AutoSizeText(
+                  Text(
                     physicalActivityEntity.getDescription(context),
                     style: text.bodyMedium?.copyWith(color: palette.textMuted),
                     maxLines: 2,

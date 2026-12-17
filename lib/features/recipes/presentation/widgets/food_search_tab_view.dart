@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
@@ -339,7 +338,7 @@ class _PickableMealCard extends StatelessWidget {
                 ),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
-                  child: AutoSizeText.rich(
+                  child: Text.rich(
                     TextSpan(
                       text: meal.name ?? '?',
                       style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),

@@ -1125,6 +1125,8 @@
   "settingsAccentSubtitleMaterialYou": "Material You",
   "settingsAccentSubtitleCustom": "Custom",
   "settingsAccentSubtitleDefault": "Default",
+  "settingsAccentDefaultTitle": "tapIn Default",
+  "settingsAccentDefaultSubtitle": "The colours tapIn comes with.",
   "settingsAccentPresetsHeader": "Pick a Colour",
   "settingsAccentCustomColour": "Custom colour…",
   "settingsAccentCustomSubtitle": "Open the hue picker for a precise choice",

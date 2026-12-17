@@ -34,7 +34,7 @@ New interactive widgets take `Semantics(identifier: 'kebab-case')`, locale-indep
 
 ### 4. Everything else, in one line each
 
-- Row titles: `Expanded` on the title plus `maxLines` + ellipsis, `AutoSizeText` for prominent headers. Never `Flexible(title)` beside a `Spacer()` — that starves the title. Wrapping body copy, and Rows sized by their content, are exempt.
+- Row titles: `Expanded` on the title plus `maxLines` + ellipsis, `AutoSizeText` for prominent headers only (list-row names stay one size, two lines max). Never `Flexible(title)` beside a `Spacer()` — that starves the title. Wrapping body copy, and Rows sized by their content, are exempt.
 - `lib/generated/` and `env.g.dart` are gitignored — their absence from a diff is correct, never ask for them. Every other `*.g.dart` is committed: a changed `@HiveType` / `@HiveField` / `@JsonSerializable` without its regenerated file is a real finding.
 - `locator<T>()` on a `registerFactory` type returns a **fresh** instance in its initial state, not the screen's — reading `.state` off one is a bug `flutter analyze` cannot see.
 - The same constructor call with the same arguments at three or more sites: point at it once.
@@ -219,7 +219,7 @@ Three rules cover it:
 
 1. **Flex-constrain the title.** Wrap it in `Expanded` (or `Flexible`) so it can never overflow its `Row`, and don't let it share flex with a competing `Spacer()`. A `Flexible(title)` + `Spacer()` + `Flexible(value)` arrangement splits the width three ways and starves the title — give the title an `Expanded` and place a fixed `SizedBox` before a trailing value instead.
 2. **Bound the lines.** Set `maxLines` (usually `1` for a title) and `overflow: TextOverflow.ellipsis` so it can never silently wrap.
-3. **Let prominent titles shrink to fit.** For section headers and user-content names, use `AutoSizeText` (already a dependency, `auto_size_text`) with a sensible `minFontSize` rather than a plain `Text`, so a long label scales down to stay on one line and only ellipsizes in the extreme. Plain `Text` with `maxLines` + `ellipsis` is fine for short, secondary numeric labels.
+3. **Let prominent headers shrink to fit; keep list names one size.** For section headers, use `AutoSizeText` (already a dependency, `auto_size_text`) with a sensible `minFontSize`, so a long label scales down to stay on one line. Names in list rows (foods, recipes, activities, search results) use plain `Text` with `maxLines: 2` + ellipsis instead: shrinking made a long name a different size from the rows around it. Plain `Text` with `maxLines` + `ellipsis` is also fine for short, secondary numeric labels.
 
 Genuine multi-line body or description copy (disclaimers, helper text) is meant to wrap and is exempt. Like the accessibility-identifier rule above, this is convention rather than lint — reviewers point at it on PRs that add or restructure row-based headers and cards.
 

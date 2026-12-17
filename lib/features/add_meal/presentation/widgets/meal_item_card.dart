@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
@@ -58,7 +57,7 @@ class MealItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AutoSizeText.rich(
+                  Text.rich(
                     TextSpan(
                       text: mealEntity.name ?? "?",
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(

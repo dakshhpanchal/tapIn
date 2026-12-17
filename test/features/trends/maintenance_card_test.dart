@@ -61,9 +61,12 @@ class _Config extends Fake implements GetConfigUsecase, AddConfigUsecase {
 class _Breakdown extends Fake implements KcalGoalBreakdownEntity {
   final double total;
   final double formula;
-  _Breakdown({this.total = 2300, this.formula = 2300});
+  final double adjustment;
+  _Breakdown({this.total = 2300, this.formula = 2300, this.adjustment = 0});
   @override
   double get tdeeKcal => formula;
+  @override
+  double get effectiveAdjustmentKcal => adjustment;
   @override
   double get activityKcal => 0;
   @override
@@ -189,12 +192,32 @@ void main() {
   ) async {
     // Maintenance 2,000 from the logs; the formula 2,050 and the goal
     // 1,900, a plan of -150: 1,850 needed, 50 off the goal now.
-    breakdowns.breakdown = _Breakdown(total: 1900, formula: 2050);
+    breakdowns.breakdown = _Breakdown(
+      total: 1900,
+      formula: 2050,
+      adjustment: -150,
+    );
     await _pump(tester, days: days, weights: weights);
     expect(find.text('Suggested Goal Change'), findsNothing);
     expect(
       find.text(
         'Your goal of 1,900 kcal is within 100 kcal of the 1,850 kcal your '
+        'plan needs. Nothing to change.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('maintaining, with the goal moved below the formula by hand: '
+      'no plan to lose, so nothing to change', (tester) async {
+    // The formula says 2,185 but the user set 2,000 to maintain, which the
+    // logs confirm. That gap is not a deficit the plan asked for.
+    breakdowns.breakdown = _Breakdown(total: 2000, formula: 2185);
+    await _pump(tester, days: days, weights: weights);
+    expect(find.text('Suggested Goal Change'), findsNothing);
+    expect(
+      find.text(
+        'Your goal of 2,000 kcal is within 100 kcal of the 2,000 kcal your '
         'plan needs. Nothing to change.',
       ),
       findsOneWidget,

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -926,12 +925,11 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // User content inside a Row: shrink to fit before
-                  // ellipsizing, never wrap (AGENTS.md).
-                  AutoSizeText(
+                  // Names keep one size in every row: up to two lines,
+                  // then an ellipsis (AGENTS.md).
+                  Text(
                     title,
-                    maxLines: 1,
-                    minFontSize: 12,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
                       decoration: row.skipped

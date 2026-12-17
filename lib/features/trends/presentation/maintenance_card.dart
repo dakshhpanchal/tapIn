@@ -118,11 +118,11 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
       lastDay.day - (maintenanceWindowDays - 1),
     );
     final from = config.maintenanceFrom;
-    // The plan is how far the goal sits from the formula's maintenance,
-    // whatever set it: the goal type, a manual adjustment or a locked total.
-    final planned = breakdown == null
-        ? 0.0
-        : breakdown.totalKcalGoal - breakdown.activityKcal - breakdown.tdeeKcal;
+    // The plan is the weight goal's own deficit or surplus: none to
+    // maintain. A manual adjustment or a locked total is the user moving
+    // the goal toward their real maintenance, not a plan to lose or gain,
+    // so it does not count here.
+    final planned = breakdown?.effectiveAdjustmentKcal ?? 0.0;
     final estimate = result.estimate;
     final current = breakdown == null
         ? null

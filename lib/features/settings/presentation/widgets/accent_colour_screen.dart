@@ -38,6 +38,16 @@ class _AccentColourScreenState extends State<AccentColourScreen> {
     _settingsBloc.add(LoadSettingsEvent());
   }
 
+  /// Back to the colours tapIn ships with: no system colours, no accent.
+  void _selectDefault() {
+    _settingsBloc.setUseMaterialYou(false);
+    _settingsBloc.setAccentColor(null);
+    final theme = Provider.of<ThemeModeProvider>(context, listen: false);
+    theme.updateUseMaterialYou(false);
+    theme.updateAccentColor(null);
+    _settingsBloc.add(LoadSettingsEvent());
+  }
+
   void _selectColor(Color color) {
     final argb = color.toARGB32();
     _settingsBloc.setAccentColor(argb);
@@ -66,6 +76,7 @@ class _AccentColourScreenState extends State<AccentColourScreen> {
           final accent = Theme.of(context).colorScheme.primary;
           final materialYouActive = isAndroid && state.useMaterialYou;
           final currentArgb = state.accentColor;
+          final defaultActive = !materialYouActive && currentArgb == null;
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               Dimens.spacing16,
@@ -74,6 +85,38 @@ class _AccentColourScreenState extends State<AccentColourScreen> {
               Dimens.spacing32,
             ),
             children: [
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: Dimens.spacing4),
+                child: Semantics(
+                  identifier: 'accent-option-default',
+                  child: ListTile(
+                    leading: _SwatchTile.iconChip(
+                      Icons.restart_alt_rounded,
+                      AppPalette.baseLight.accent,
+                    ),
+                    title: Text(
+                      S.of(context).settingsAccentDefaultTitle,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    subtitle: Text(
+                      S.of(context).settingsAccentDefaultSubtitle,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: palette.textMuted,
+                          ),
+                    ),
+                    trailing: Icon(
+                      defaultActive
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      color: defaultActive ? accent : palette.textMuted,
+                    ),
+                    onTap: _selectDefault,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Dimens.spacing12),
               if (isAndroid)
                 AppCard(
                   padding: const EdgeInsets.symmetric(vertical: Dimens.spacing4),
