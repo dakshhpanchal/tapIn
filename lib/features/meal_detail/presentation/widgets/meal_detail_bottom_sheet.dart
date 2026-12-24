@@ -15,6 +15,9 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/util/quick_serving_option.dart';
+import 'package:opennutritracker/features/weighing/pending_weighing.dart';
+import 'package:opennutritracker/features/weighing/weighing_flow.dart';
+import 'package:opennutritracker/features/weighing/weighing_store.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealDetailBottomSheet extends StatefulWidget {
@@ -267,6 +270,12 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                           ),
                         ),
                       ),
+                      if (!productMissingRequiredInfo)
+                        _WeighButton(
+                          product: widget.product,
+                          type: widget.intakeTypeEntity,
+                          day: widget.day,
+                        ),
                       productMissingRequiredInfo
                           ? Text(
                               S.of(context).missingProductInfo,
@@ -514,5 +523,70 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
         ),
       ),
     ];
+  }
+}
+
+/// Logs what was taken from a shared bottle or jar: its weight before use,
+/// then after. While a before-weight waits, finishes it instead.
+class _WeighButton extends StatelessWidget {
+  final MealEntity product;
+  final IntakeTypeEntity type;
+  final DateTime day;
+
+  const _WeighButton({
+    required this.product,
+    required this.type,
+    required this.day,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Left out where the store is not set up, as in a test of another part.
+    if (!locator.isRegistered<WeighingStore>()) return const SizedBox.shrink();
+    final store = locator<WeighingStore>();
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final waiting = store.forKey(PendingWeighing.keyOf(product));
+        final s = S.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: Dimens.spacing8),
+          child: Semantics(
+            identifier: waiting == null ? 'meal-detail-weigh' : 'meal-detail-weigh-after',
+            container: true,
+            child: SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                icon: const Icon(Icons.scale_rounded),
+                label: Text(
+                  waiting == null
+                      ? s.weighStartAction
+                      : s.weighFinishAction(
+                          '${waiting.beforeGrams.toStringAsFixed(waiting.beforeGrams % 1 == 0 ? 0 : 1)} g',
+                        ),
+                ),
+                onPressed: () async {
+                  // Either way the food screen is done with: back to Home,
+                  // where the weighing waits or the intake shows.
+                  final done = waiting == null
+                      ? await startWeighing(
+                          context,
+                          meal: product,
+                          type: type,
+                          day: day,
+                        )
+                      : await finishWeighing(context, waiting);
+                  if (done && context.mounted) {
+                    Navigator.of(
+                      context,
+                    ).popUntil(namedRouteOrFirst(NavigationOptions.mainRoute));
+                  }
+                },
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

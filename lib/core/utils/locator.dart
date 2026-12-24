@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
 import 'package:opennutritracker/features/habits/data/steps_habit_sync.dart';
 import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
+import 'package:opennutritracker/features/weighing/weighing_store.dart';
 import 'package:opennutritracker/features/habits/data/habit_repository.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
@@ -797,6 +798,9 @@ Future<void> initLocator() async {
   // service that reports itself unavailable instead of failing startup.
   final healthService = await healthProbe;
   locator.registerLazySingleton<HealthService>(() => healthService);
+  locator.registerLazySingleton<WeighingStore>(
+    () => WeighingStore(locator()),
+  );
   locator.registerLazySingleton<StepsHealthSync>(
     () => StepsHealthSync(locator(), locator(), locator()),
   );

@@ -68,13 +68,14 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..stepsHabitId = fields[47] as String?
       ..lastKcalSuggestionApplied = fields[48] as DateTime?
       ..kcalSuggestions = fields[49] as bool?
-      ..maintenanceFrom = fields[50] as DateTime?;
+      ..maintenanceFrom = fields[50] as DateTime?
+      ..pendingWeighings = fields[51] as String?;
   }
 
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(51)
+      ..writeByte(52)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -176,7 +177,9 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(49)
       ..write(obj.kcalSuggestions)
       ..writeByte(50)
-      ..write(obj.maintenanceFrom);
+      ..write(obj.maintenanceFrom)
+      ..writeByte(51)
+      ..write(obj.pendingWeighings);
   }
 
   @override
@@ -270,7 +273,8 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
       ..kcalSuggestions = json['kcalSuggestions'] as bool?
       ..maintenanceFrom = json['maintenanceFrom'] == null
           ? null
-          : DateTime.parse(json['maintenanceFrom'] as String);
+          : DateTime.parse(json['maintenanceFrom'] as String)
+      ..pendingWeighings = json['pendingWeighings'] as String?;
 
 Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'hasAcceptedDisclaimer': instance.hasAcceptedDisclaimer,
@@ -327,6 +331,7 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
       ?.toIso8601String(),
   'kcalSuggestions': instance.kcalSuggestions,
   'maintenanceFrom': instance.maintenanceFrom?.toIso8601String(),
+  'pendingWeighings': instance.pendingWeighings,
 };
 
 const _$AppThemeDBOEnumMap = {

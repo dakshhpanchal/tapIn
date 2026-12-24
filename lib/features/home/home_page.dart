@@ -34,6 +34,7 @@ import 'package:opennutritracker/features/home/presentation/widgets/quick_steps_
 import 'package:opennutritracker/features/home/presentation/widgets/quick_water_widget.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
+import 'package:opennutritracker/features/weighing/pending_weighings_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class HomePage extends StatefulWidget {
@@ -271,6 +272,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onItemTappedCallback: onActivityItemTapped,
                 onItemDragCallback: onActivityItemDrag,
               ),
+            // Bottles and jars weighed before use, waiting for the weight
+            // after.
+            const PendingWeighingsCard(),
             // Today's workout (Upper, Lower...) or rest day, above the meals.
             const TodayWorkoutRow(),
             const HabitsHomeCard(),

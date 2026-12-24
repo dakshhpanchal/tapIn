@@ -241,6 +241,10 @@ class ConfigDBO extends HiveObject {
   // Maintenance From Your Logs leaves out the days before this one.
   @HiveField(50)
   DateTime? maintenanceFrom;
+  // Foods weighed before use and waiting for their after-weight, as JSON
+  // (see PendingWeighing). Per profile.
+  @HiveField(51)
+  String? pendingWeighings;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,
