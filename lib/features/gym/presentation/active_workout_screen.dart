@@ -102,34 +102,36 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                 ),
               ],
             ),
-            body: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                Dimens.spacing16,
-                Dimens.spacing8,
-                Dimens.spacing16,
-                120,
-              ),
-              children: [
-                for (var i = 0; i < session.exercises.length; i++)
-                  _ExerciseCard(
-                    key: ValueKey(
-                      '${session.id}-$i-${session.exercises[i].exerciseId}',
-                    ),
-                    index: i,
-                    exercise: session.exercises[i],
-                    previous: lastPerformance(
-                      state.sessions,
-                      session.exercises[i].exerciseId,
-                    ),
-                    useLb: state.useLb,
-                  ),
-                const SizedBox(height: Dimens.spacing8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add Exercise'),
-                  onPressed: () => _addExercise(context, cubit),
+            body: _BottomGestureGuard(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  Dimens.spacing16,
+                  Dimens.spacing8,
+                  Dimens.spacing16,
+                  120,
                 ),
-              ],
+                children: [
+                  for (var i = 0; i < session.exercises.length; i++)
+                    _ExerciseCard(
+                      key: ValueKey(
+                        '${session.id}-$i-${session.exercises[i].exerciseId}',
+                      ),
+                      index: i,
+                      exercise: session.exercises[i],
+                      previous: lastPerformance(
+                        state.sessions,
+                        session.exercises[i].exerciseId,
+                      ),
+                      useLb: state.useLb,
+                    ),
+                  const SizedBox(height: Dimens.spacing8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add Exercise'),
+                    onPressed: () => _addExercise(context, cubit),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -813,4 +815,31 @@ Future<bool> askUpdatePlan(
     ),
   );
   return result ?? false;
+}
+
+/// Swiping up from the bottom edge (home / recents) starts in the system
+/// gesture strip. Without this, the list scrolls a bit before Android takes
+/// the touch over.
+class _BottomGestureGuard extends StatelessWidget {
+  final Widget child;
+
+  const _BottomGestureGuard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.systemGestureInsetsOf(context).bottom;
+    if (inset <= 0) return child;
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: inset,
+          child: const AbsorbPointer(child: SizedBox.expand()),
+        ),
+      ],
+    );
+  }
 }

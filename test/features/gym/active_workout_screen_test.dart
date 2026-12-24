@@ -92,6 +92,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a swipe from the bottom gesture strip does not scroll', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.view.systemGestureInsets = const FakeViewPadding(bottom: 32 * 3);
+    addTearDown(tester.view.reset);
+    for (final name in ['Squat', 'Row', 'Curl']) {
+      await cubit.addExercise(await cubit.createExercise(name));
+    }
+
+    await tester.pumpWidget(app());
+    await tester.pump();
+    double offset() => tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .pixels;
+
+    await tester.dragFrom(const Offset(180, 630), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(offset(), 0);
+
+    await tester.dragFrom(const Offset(180, 400), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(offset(), greaterThan(0));
+  });
+
   testWidgets('adding a set copies the previous one and the menu deletes it', (
     tester,
   ) async {
