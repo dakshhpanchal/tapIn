@@ -162,6 +162,8 @@ Future<void> seedGymDemo() async {
                         ? (week >= 4 ? 5 : 0)
                         : kg + (week ~/ 2) * 2.5,
                     reps: reps - (i == sets - 1 && week.isOdd ? 1 : 0),
+                    // Easier early sets, the last one closer to failure.
+                    rir: i == sets - 1 ? 0 : 2,
                     done: true,
                   ),
               ],

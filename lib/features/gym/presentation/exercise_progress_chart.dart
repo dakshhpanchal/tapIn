@@ -15,12 +15,16 @@ class ProgressPoint {
   final double weight;
   final int reps;
 
+  /// RIR of that set; null when not entered (counts as 0).
+  final int? rir;
+
   /// The workout this point comes from, so it can be opened.
   final String? sessionId;
   const ProgressPoint({
     required this.date,
     required this.weight,
     required this.reps,
+    this.rir,
     this.sessionId,
   });
 }
@@ -189,7 +193,9 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                           ),
                         ),
                         TextSpan(
-                          text: ' ${widget.unit} × ${p.reps} reps',
+                          text:
+                              ' ${widget.unit} × ${p.reps} reps'
+                              '${rirSuffix(p.rir)}',
                           style: text.bodyMedium?.copyWith(
                             color: palette.textMuted,
                             fontWeight: FontWeight.w600,
@@ -686,6 +692,7 @@ List<ProgressPoint> progressPoints(
       date: p.date,
       weight: plates ? p.bestWeightKg : toDisplayWeight(p.bestWeightKg, useLb),
       reps: p.topReps,
+      rir: p.topRir,
       sessionId: p.sessionId,
     ),
 ];

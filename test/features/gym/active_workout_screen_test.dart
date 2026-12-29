@@ -75,7 +75,15 @@ void main() {
     var set = cubit.state.active!.exercises.single.sets.single;
     expect(set.weightKg, 62.5);
     expect(set.reps, 8);
+    expect(set.rir, isNull); // blank counts as 0
     expect(set.done, isFalse);
+
+    await tester.enterText(fields.at(2), '2');
+    await tester.pump();
+    expect(cubit.state.active!.exercises.single.sets.single.rir, 2);
+    await tester.enterText(fields.at(2), '');
+    await tester.pump();
+    expect(cubit.state.active!.exercises.single.sets.single.rir, isNull);
 
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
@@ -315,11 +323,9 @@ void main() {
       await tester.pump();
       expect(find.text('plates'), findsOneWidget);
 
-      // The second exercise card: its weight field is the 3rd text field
-      // overall (bench: weight, reps; pec deck: weight, reps; then the boxes).
-      final weightField = find
-          .byType(TextField)
-          .at(4); // weight, reps, setting, note per card
+      // The second exercise card's weight field: each card has weight,
+      // reps, RIR, setting and note.
+      final weightField = find.byType(TextField).at(5);
       await tester.enterText(weightField, '18');
       await tester.pump();
       final set = cubit.state.active!.exercises[1].sets.first;
@@ -493,14 +499,15 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit Workout'));
     await tester.pumpAndSettle();
-    // name, then per set weight + reps: set 1 = fields 1,2; set 2 = 3,4.
+    // name, then per set weight, reps, RIR: set 1 = fields 1-3; set 2 = 4-6.
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Chest day');
     await tester.enterText(fields.at(2), '10'); // set 1: 8 -> 10 reps
+    await tester.enterText(fields.at(3), '2'); // set 1: 2 reps left
     await tester.tap(find.text('Add Set'));
     await tester.pump();
     // The new third set starts from the one above (60 x 7); make it 5 reps.
-    await tester.enterText(find.byType(TextField).at(6), '5');
+    await tester.enterText(find.byType(TextField).at(8), '5');
     // Drop the second set (60 x 7).
     await tester.tap(find.byTooltip('Delete Set').at(1));
     await tester.pump();
@@ -511,10 +518,12 @@ void main() {
     expect(saved.id, logged.id);
     expect(saved.name, 'Chest day');
     expect(saved.exercises.single.sets.map((s) => s.reps), [10, 5]);
+    // RIR is not copied to a new set: blank, which counts as 0.
+    expect(saved.exercises.single.sets.map((s) => s.rir), [2, null]);
     expect(saved.exercises.single.sets.every((s) => s.weightKg == 60), isTrue);
     // The detail screen behind shows the corrected numbers.
     expect(find.text('Chest day'), findsWidgets);
-    expect(find.text('60 kg × 10'), findsOneWidget);
+    expect(find.text('60 kg × 10 · RIR 2'), findsOneWidget);
     expect(find.text('60 kg × 8'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

@@ -3,13 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/notification_service.dart';
+import 'package:opennutritracker/features/gym/domain/gym_calc.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
 
 /// What the running-workout notification says, worked out from the workout.
 class WorkoutLiveSummary {
+  /// "Bench press · set 2 of 3", or the workout's name when there is no set
+  /// to do.
   final String title;
 
-  /// "Bench press · set 2 of 3", or a word on what to do when there is none.
+  /// What that set was last time ("Last time: 60 kg × 8"), else the workout's
+  /// name, or a word on what to do.
   final String text;
   final int doneSets;
   final int totalSets;
@@ -35,10 +40,14 @@ class WorkoutLiveSummary {
       '${startedAt.millisecondsSinceEpoch}';
 }
 
-/// The notification for [session]: its name, where the user is up to, and how
-/// many sets are ticked. Skipped exercises are left out, like on the workout
-/// screen.
-WorkoutLiveSummary summarizeWorkout(WorkoutSession session) {
+/// The notification for [session]: where the user is up to, what that set was
+/// last time (from the finished [history]), and how many sets are ticked.
+/// Skipped exercises are left out, like on the workout screen.
+WorkoutLiveSummary summarizeWorkout(
+  WorkoutSession session, {
+  Iterable<WorkoutSession> history = const [],
+  bool useLb = false,
+}) {
   final counted = [
     for (final e in session.exercises)
       if (!e.skipped) e,
@@ -49,6 +58,7 @@ WorkoutLiveSummary summarizeWorkout(WorkoutSession session) {
     (n, e) => n + e.sets.where((s) => s.done).length,
   );
 
+  var title = session.name;
   String text;
   if (counted.isEmpty || totalSets == 0) {
     text = 'Add an exercise to start logging';
@@ -58,11 +68,23 @@ WorkoutLiveSummary summarizeWorkout(WorkoutSession session) {
     // The first set not ticked yet, in the first exercise that has one.
     final current = counted.firstWhere((e) => e.sets.any((s) => !s.done));
     final index = current.sets.indexWhere((s) => !s.done);
-    text = '${current.name} · set ${index + 1} of ${current.sets.length}';
+    title = '${current.name} · set ${index + 1} of ${current.sets.length}';
+    final before = lastPerformance(
+      history,
+      current.exerciseId,
+      excludeSessionId: session.id,
+    );
+    final last = before == null ? null : previousSet(current, index, before);
+    text = last == null
+        ? session.name
+        : 'Last time: '
+              '${weightShown(last.weightKg, plates: before!.plates, useLb: useLb)} '
+              '${unitFor(plates: before.plates, useLb: useLb)}'
+              ' × ${last.reps}${rirSuffix(last.rir)}';
   }
 
   return WorkoutLiveSummary(
-    title: session.name,
+    title: title,
     text: text,
     doneSets: doneSets,
     totalSets: totalSets,
@@ -89,7 +111,11 @@ class WorkoutLiveUpdate {
   /// Brings the notification in line with [active]: shown and updated while a
   /// workout is running, removed when there is none (including one left over
   /// from before the app was closed).
-  Future<void> sync(WorkoutSession? active) async {
+  Future<void> sync(
+    WorkoutSession? active, {
+    Iterable<WorkoutSession> history = const [],
+    bool useLb = false,
+  }) async {
     if (!_supported) return;
     try {
       if (active == null) {
@@ -101,7 +127,7 @@ class WorkoutLiveUpdate {
         return;
       }
       _clearedStale = true;
-      final summary = summarizeWorkout(active);
+      final summary = summarizeWorkout(active, history: history, useLb: useLb);
       if (summary.key == _lastKey) return;
       _lastKey = summary.key;
       await _ensurePermission();

@@ -56,8 +56,8 @@ void main() {
     ]);
     expect(gains, hasLength(1));
     expect(gains.single.name, 'Bench press');
-    expect(gains.single.first, (weightKg: 60.0, reps: 5));
-    expect(gains.single.latest, (weightKg: 70.0, reps: 5));
+    expect(gains.single.first, (weightKg: 60.0, reps: 5, rir: null));
+    expect(gains.single.latest, (weightKg: 70.0, reps: 5, rir: null));
     expect(gains.single.sessions, 2);
   });
 
@@ -82,7 +82,7 @@ void main() {
         SetEntry(weightKg: 70, reps: 3, done: true, warmup: true),
       ],
     );
-    expect(topSet(e), (weightKg: 60.0, reps: 8));
+    expect(topSet(e), (weightKg: 60.0, reps: 8, rir: null));
   });
 
   test('an exercise done only once has nothing to compare yet', () {
@@ -189,5 +189,29 @@ void main() {
       expect(history.map((p) => p.plates), [false, true]);
       expect(history.map((p) => p.sessionId), ['a', 'c']);
     });
+  });
+
+  test('same weight and reps with more RIR counts as better', () {
+    WorkoutSession day(String id, int d, int? rir) => WorkoutSession(
+      id: id,
+      name: 'Push',
+      startedAt: DateTime(2026, 11, d),
+      endedAt: DateTime(2026, 11, d, 1),
+      exercises: [
+        WorkoutExercise(
+          exerciseId: 'b',
+          name: 'Bench',
+          muscle: MuscleGroup.chest,
+          sets: [SetEntry(weightKg: 60, reps: 8, done: true, rir: rir)],
+        ),
+      ],
+    );
+    var g = exerciseGains([day('a', 1, null), day('b', 8, 2)]).single;
+    expect(g.latest.rir, 2);
+    expect(gainStatus(g), GainStatus.improved);
+    g = exerciseGains([day('a', 1, 2), day('b', 8, 0)]).single;
+    expect(gainStatus(g), GainStatus.less);
+    g = exerciseGains([day('a', 1, null), day('b', 8, 0)]).single;
+    expect(gainStatus(g), GainStatus.same);
   });
 }

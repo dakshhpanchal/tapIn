@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
@@ -257,6 +258,21 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                             totalFatsGoal: trackedDay.fatGoal ?? 0.0,
                             totalProteinsGoal: trackedDay.proteinGoal ?? 0.0,
                           ),
+                          if (totalGrams(_allIntakes).round() > 0) ...[
+                            const SizedBox(height: Dimens.spacing8),
+                            Semantics(
+                              identifier: 'diary-food-weight',
+                              child: Text(
+                                S.of(context).foodWeightEaten(
+                                  gramsText(
+                                    totalGrams(_allIntakes),
+                                    Localizations.localeOf(context).toString(),
+                                  ),
+                                ),
+                                style: textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -34,6 +34,56 @@ void main() {
     expect(estimateOneRepMax(100, 0), 0);
   });
 
+  test('RIR counts as reps that were left: blank is 0', () {
+    // 8 reps with 2 left is like 10 to failure.
+    expect(estimateOneRepMax(100, 8, rir: 2), estimateOneRepMax(100, 10));
+    // A single with reps left is more than the weight.
+    expect(estimateOneRepMax(100, 1, rir: 1), estimateOneRepMax(100, 2));
+    expect(estimateOneRepMax(100, 10, rir: 5), estimateOneRepMax(100, 12));
+    expect(
+      setOneRepMax(const SetEntry(weightKg: 100, reps: 5, done: true)),
+      estimateOneRepMax(100, 5),
+    );
+    final e = WorkoutExercise(
+      exerciseId: 'b',
+      name: 'Bench',
+      muscle: MuscleGroup.chest,
+      sets: const [
+        SetEntry(weightKg: 100, reps: 5, done: true, rir: 3),
+        SetEntry(weightKg: 100, reps: 6, done: true),
+      ],
+    );
+    expect(bestOneRepMax(e), estimateOneRepMax(100, 8));
+  });
+
+  test('RIR is saved only when entered', () {
+    const blank = SetEntry(weightKg: 60, reps: 8);
+    expect(blank.toJson().containsKey('rir'), isFalse);
+    expect(SetEntry.fromJson(blank.toJson()).rir, isNull);
+    expect(blank.rirOrZero, 0);
+    final withRir = blank.copyWith(rir: 2);
+    expect(SetEntry.fromJson(withRir.toJson()).rir, 2);
+    expect(withRir.copyWith(reps: 9).rir, 2);
+    expect(withRir.copyWith(clearRir: true).rir, isNull);
+  });
+
+  test('previousSet matches working set numbers, skipping warm-ups', () {
+    WorkoutExercise ex(List<SetEntry> sets) => WorkoutExercise(
+      exerciseId: 'b',
+      name: 'Bench',
+      muscle: MuscleGroup.chest,
+      sets: sets,
+    );
+    final before = ex(const [
+      SetEntry(weightKg: 20, reps: 10, done: true, warmup: true),
+      SetEntry(weightKg: 60, reps: 8, done: true, rir: 1),
+    ]);
+    final now = ex(const [SetEntry(warmup: true), SetEntry(), SetEntry()]);
+    expect(previousSet(now, 0, before), isNull);
+    expect(previousSet(now, 1, before)!.rir, 1);
+    expect(previousSet(now, 2, before), isNull);
+  });
+
   test('volume counts finished working sets only', () {
     final e = _ex('bench', [
       _set(40, 10, warmup: true),

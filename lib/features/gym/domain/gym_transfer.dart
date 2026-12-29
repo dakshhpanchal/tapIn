@@ -30,7 +30,8 @@ import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 /// stack position) rather than kg, and `"setting"` is free text for the
 /// machine setup. `"sets"` is a number (that many empty sets) or a list with a
 /// `weight` and `reps` per set; leave `reps` at 0 for a plan, the reps are
-/// logged when the workout is done.
+/// logged when the workout is done. A logged set in "history" may also have
+/// `"rir"` (reps in reserve, 0–10); missing means 0.
 const gymTransferFormat = 'tapin-workouts';
 const gymTransferVersion = 1;
 
@@ -98,6 +99,14 @@ MuscleGroup? _muscle(Object? raw) {
 double _number(Object? v) =>
     v is num ? v.toDouble() : double.tryParse('$v'.replaceAll(',', '.')) ?? 0;
 
+/// A set's reps in reserve from the file: a whole number 0–10, or null when
+/// missing or not a number (blank counts as 0).
+int? _rir(Object? v) {
+  if (v == null) return null;
+  final n = v is num ? v.toDouble() : double.tryParse('$v'.trim());
+  return n?.round().clamp(0, 10);
+}
+
 /// Builds the JSON text for [exercises], [routines] (as "workouts") and
 /// finished [sessions] (as "history").
 String exportGymJson({
@@ -156,6 +165,7 @@ String exportGymJson({
                     {
                       'weight': set.weightKg,
                       'reps': set.reps,
+                      if (set.rir != null) 'rir': set.rir,
                       if (set.warmup) 'warmup': true,
                     },
                 ],
@@ -371,6 +381,7 @@ GymImportPlan parseGymImport(
               reps: _number(s['reps']).round(),
               done: true,
               warmup: s['warmup'] == true,
+              rir: _rir(s['rir']),
             ),
       ];
       if (sets.isEmpty) continue;
@@ -508,7 +519,7 @@ const gymImportExample = '''{
       "durationMinutes": 55,
       "exercises": [
         {"exercise": "Bench Press", "muscle": "chest", "setting": "Flat Bench",
-         "sets": [{"weight": 60, "reps": 8}, {"weight": 60, "reps": 7}]}
+         "sets": [{"weight": 60, "reps": 8, "rir": 2}, {"weight": 60, "reps": 7}]}
       ]
     }
   ]
@@ -529,7 +540,7 @@ Rules:
 - Weights are kilograms. If I write weights as plates (for example "8p"), set "plates": true on that exercise and use the plate number as the weight.
 - Machine settings or other notes in braces go in "setting" as plain text. Omit "setting" if there is none.
 - An optional "note" on a workout exercise is a standing tip shown while doing it (for example "keep elbows tucked"). Omit it if there is none.
-- "history" entries (only if I give dated sessions): {"name": "...", "date": "YYYY-MM-DDTHH:MM:SS", "durationMinutes": <number>, "exercises": [{"exercise": "...", "sets": [{"weight": <number>, "reps": <number>}]}]}.
+- "history" entries (only if I give dated sessions): {"name": "...", "date": "YYYY-MM-DDTHH:MM:SS", "durationMinutes": <number>, "exercises": [{"exercise": "...", "sets": [{"weight": <number>, "reps": <number>, "rir": <number, only if I wrote reps in reserve>}]}]}.
 
 Example:
 $gymImportExample''';

@@ -149,8 +149,12 @@ class MealNutrimentsEntity extends Equatable {
     // 2. Extension function asDoubleOrNull does not work on a dynamic data
     // type, so cast to it Object?
     return MealNutrimentsEntity(
+      // A label with only kJ: 4.184 kJ to the kcal.
       energyKcal100:
-          (offNutriments.energy_kcal_100g as Object?).asDoubleOrNull(),
+          (offNutriments.energy_kcal_100g as Object?).asDoubleOrNull() ??
+              _kjToKcal(
+                (offNutriments.energy_kj_100g as Object?).asDoubleOrNull(),
+              ),
       carbohydrates100:
           (offNutriments.carbohydrates_100g as Object?).asDoubleOrNull(),
       fat100: (offNutriments.fat_100g as Object?).asDoubleOrNull(),
@@ -170,8 +174,12 @@ class MealNutrimentsEntity extends Equatable {
         (offNutriments.cholesterol_100g as Object?).asDoubleOrNull(),
       ),
       // #237: Minerals
+      // A label with only salt: sodium is salt / 2.5.
       sodium100: _gToMg(
-        (offNutriments.sodium_100g as Object?).asDoubleOrNull(),
+        (offNutriments.sodium_100g as Object?).asDoubleOrNull() ??
+            _saltToSodium(
+              (offNutriments.salt_100g as Object?).asDoubleOrNull(),
+            ),
       ),
       potassium100: _gToMg(
         (offNutriments.potassium_100g as Object?).asDoubleOrNull(),
@@ -223,6 +231,11 @@ class MealNutrimentsEntity extends Equatable {
   /// pivots into the app's units, and FDC publishes these nutrients in mg and
   /// µg natively.
   static double? _gToMg(double? grams) => grams == null ? null : grams * 1000;
+
+  static double? _kjToKcal(double? kj) => kj == null ? null : kj / 4.184;
+
+  static double? _saltToSodium(double? salt) =>
+      salt == null ? null : salt / 2.5;
 
   static double? _gToUg(double? grams) =>
       grams == null ? null : grams * 1000000;

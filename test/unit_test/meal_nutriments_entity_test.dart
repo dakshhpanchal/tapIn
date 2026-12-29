@@ -197,6 +197,39 @@ void main() {
           niacin_100g: niacin,
         );
 
+    test('a label with only kJ or only salt still gives kcal and sodium', () {
+      final dto = OFFProductNutrimentsDTO.fromJson({
+        'energy-kj_100g': 1674,
+        'carbohydrates_100g': 60,
+        'fat_100g': 5,
+        'proteins_100g': 10,
+        'sugars_100g': 2,
+        'saturated-fat_100g': 1,
+        'fiber_100g': 3,
+        'salt_100g': 1.815,
+      });
+      final e = MealNutrimentsEntity.fromOffNutriments(dto);
+      expect(e.energyKcal100, closeTo(400, 0.1));
+      expect(e.sodium100, closeTo(726, 0.001));
+      // When both are given, the label's own kcal and sodium win.
+      final both = MealNutrimentsEntity.fromOffNutriments(
+        OFFProductNutrimentsDTO.fromJson({
+          'energy-kcal_100g': 398,
+          'energy-kj_100g': 1795,
+          'carbohydrates_100g': 65,
+          'fat_100g': 7,
+          'proteins_100g': 18,
+          'sugars_100g': 1,
+          'saturated-fat_100g': 1.4,
+          'fiber_100g': 14,
+          'sodium_100g': 0.00505,
+          'salt_100g': 0.0126,
+        }),
+      );
+      expect(both.energyKcal100, 398);
+      expect(both.sodium100, closeTo(5.05, 0.0001));
+    });
+
     test('maps core macros correctly', () {
       final entity = MealNutrimentsEntity.fromOffNutriments(buildDto(
         energyKcal: 200.0,

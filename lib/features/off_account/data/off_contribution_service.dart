@@ -139,6 +139,10 @@ class OffProductSubmission {
     nutrient('fiber', fiber, 'g');
     nutrient('proteins', proteins, 'g');
     nutrient('salt', salt, 'g');
+    // Sodium too: Open Food Facts keeps it as its own value, so a product
+    // with a wrong sodium keeps it when only the salt is corrected.
+    final saltG = salt;
+    nutrient('sodium', saltG == null ? null : saltG / 2.5, 'g');
     return fields;
   }
 }

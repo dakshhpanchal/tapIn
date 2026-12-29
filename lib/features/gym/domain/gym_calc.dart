@@ -1,13 +1,19 @@
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 
-/// Epley estimate of the one-rep max. A single rep is the weight itself, and
-/// anything past 12 reps is too far from a max to extrapolate, so it counts as
-/// 12.
-double estimateOneRepMax(double weightKg, int reps) {
+/// Epley estimate of the one-rep max. Reps left in reserve ([rir]) count as
+/// reps that could have been done: 8 reps at 2 RIR is treated like 10 to
+/// failure. A single rep to failure is the weight itself, and anything past
+/// 12 reps is too far from a max to extrapolate, so it counts as 12.
+double estimateOneRepMax(double weightKg, int reps, {int rir = 0}) {
   if (weightKg <= 0 || reps <= 0) return 0;
-  if (reps == 1) return weightKg;
-  return weightKg * (1 + (reps > 12 ? 12 : reps) / 30);
+  final toFailure = reps + (rir > 0 ? rir : 0);
+  if (toFailure == 1) return weightKg;
+  return weightKg * (1 + (toFailure > 12 ? 12 : toFailure) / 30);
 }
+
+/// [estimateOneRepMax] for a logged set, with its RIR (blank counts as 0).
+double setOneRepMax(SetEntry s) =>
+    estimateOneRepMax(s.weightKg, s.reps, rir: s.rirOrZero);
 
 /// A set that was really done: ticked, with at least one rep. A set ticked
 /// with no reps is treated as skipped, not as a set of zero.
@@ -35,25 +41,28 @@ int sessionSetCount(WorkoutSession s) =>
 double bestWeight(WorkoutExercise e) =>
     workingSets(e).fold(0.0, (m, s) => s.weightKg > m ? s.weightKg : m);
 
-double bestOneRepMax(WorkoutExercise e) => workingSets(e).fold(
-  0.0,
-  (m, s) => estimateOneRepMax(s.weightKg, s.reps) > m
-      ? estimateOneRepMax(s.weightKg, s.reps)
-      : m,
-);
+double bestOneRepMax(WorkoutExercise e) => workingSets(e).fold(0.0, (m, s) {
+  final est = setOneRepMax(s);
+  return est > m ? est : m;
+});
 
 /// The heaviest finished working set of [e], with the most reps among sets at
-/// that weight: the number to compare from one workout to the next.
-({double weightKg, int reps}) topSet(WorkoutExercise e) {
+/// that weight (then the most reps left in reserve): the number to compare
+/// from one workout to the next.
+TopSet topSet(WorkoutExercise e) {
   var weight = 0.0;
   var reps = 0;
+  int? rir;
   for (final s in workingSets(e)) {
-    if (s.weightKg > weight || (s.weightKg == weight && s.reps > reps)) {
+    if (s.weightKg > weight ||
+        (s.weightKg == weight && s.reps > reps) ||
+        (s.weightKg == weight && s.reps == reps && s.rirOrZero > (rir ?? 0))) {
       weight = s.weightKg;
       reps = s.reps;
+      rir = s.rir;
     }
   }
-  return (weightKg: weight, reps: reps);
+  return (weightKg: weight, reps: reps, rir: rir);
 }
 
 /// One point on an exercise's progress chart: how that exercise went in one
@@ -65,6 +74,9 @@ typedef ExercisePoint = ({
   double oneRepMaxKg,
   double volumeKg,
   int topReps,
+
+  /// RIR of the top set; null when not entered (counts as 0).
+  int? topRir,
 
   /// The weight was logged in machine plates, not kg or lb.
   bool plates,
@@ -88,6 +100,7 @@ List<ExercisePoint> exerciseHistory(
         oneRepMaxKg: bestOneRepMax(e),
         volumeKg: exerciseVolume(e),
         topReps: topSet(e).reps,
+        topRir: topSet(e).rir,
         plates: e.plates,
       ));
     }
@@ -117,6 +130,20 @@ WorkoutExercise? lastPerformance(
     }
   }
   return found;
+}
+
+/// The set in [before] (the last time the exercise was done) that matches set
+/// [index] of [current]: the same working set number. Null for warm-ups and
+/// sets beyond what was done then.
+SetEntry? previousSet(
+  WorkoutExercise current,
+  int index,
+  WorkoutExercise before,
+) {
+  if (current.sets[index].warmup) return null;
+  final n = current.sets.take(index + 1).where((s) => !s.warmup).length;
+  final done = workingSets(before).toList();
+  return n > done.length ? null : done[n - 1];
 }
 
 enum RecordKind { weight, reps, oneRepMax, volume }
@@ -234,7 +261,8 @@ int workoutWeekStreak(List<WeekCount> weeks) {
   return streak;
 }
 
-typedef TopSet = ({double weightKg, int reps});
+/// RIR is null when not entered, which counts as 0.
+typedef TopSet = ({double weightKg, int reps, int? rir});
 
 /// How one exercise has moved from its first logged session to its latest, as
 /// the heaviest set actually done each time (weight and reps). For plate
@@ -260,9 +288,12 @@ GainStatus gainStatus(ExerciseGain g) {
   if (weight > 0) return GainStatus.improved;
   if (weight < 0) return GainStatus.less;
   final reps = g.latest.reps - g.first.reps;
-  return reps > 0
+  if (reps != 0) return reps > 0 ? GainStatus.improved : GainStatus.less;
+  // Same weight and reps with more left in the tank is progress too.
+  final rir = (g.latest.rir ?? 0) - (g.first.rir ?? 0);
+  return rir > 0
       ? GainStatus.improved
-      : reps < 0
+      : rir < 0
       ? GainStatus.less
       : GainStatus.same;
 }

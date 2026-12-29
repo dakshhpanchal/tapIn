@@ -150,7 +150,8 @@ class _SessionDetail extends StatelessWidget {
                           Text(
                             '${weightShown(e.sets[i].weightKg, plates: e.plates, useLb: useLb)} '
                             '${unitFor(plates: e.plates, useLb: useLb)}'
-                            ' × ${e.sets[i].reps}',
+                            ' × ${e.sets[i].reps}'
+                            '${rirSuffix(e.sets[i].rir)}',
                           ),
                         ],
                       ),

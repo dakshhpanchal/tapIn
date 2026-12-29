@@ -10,16 +10,25 @@ import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
 class EditableSet {
   final TextEditingController weight;
   final TextEditingController reps;
+
+  /// Reps in reserve; blank counts as 0.
+  final TextEditingController rir;
   final bool warmup;
   final Key key = UniqueKey();
 
-  EditableSet({String weight = '', String reps = '', this.warmup = false})
-    : weight = TextEditingController(text: weight),
-      reps = TextEditingController(text: reps);
+  EditableSet({
+    String weight = '',
+    String reps = '',
+    String rir = '',
+    this.warmup = false,
+  }) : weight = TextEditingController(text: weight),
+       reps = TextEditingController(text: reps),
+       rir = TextEditingController(text: rir);
 
   void dispose() {
     weight.dispose();
     reps.dispose();
+    rir.dispose();
   }
 }
 
@@ -51,6 +60,7 @@ class EditableExercise {
             ? ''
             : weightShown(set.weightKg, plates: e.plates, useLb: useLb),
         reps: set.reps == 0 ? '' : '${set.reps}',
+        rir: set.rir == null ? '' : '${set.rir}',
         warmup: set.warmup,
       ),
   ], note: note);
@@ -71,6 +81,7 @@ class EditableExercise {
           reps: reps,
           done: loggedOnly,
           warmup: s.warmup,
+          rir: loggedOnly ? int.tryParse(s.rir.text.trim()) : null,
         ),
       );
     }
@@ -152,8 +163,10 @@ class ExerciseEditCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showReps)
-                  const Expanded(child: Center(child: Text('Reps'))),
+                if (showReps) ...const [
+                  Expanded(child: Center(child: Text('Reps'))),
+                  Expanded(child: Center(child: Text('RIR'))),
+                ],
                 const SizedBox(width: 40),
               ],
             ),
@@ -169,8 +182,12 @@ class ExerciseEditCard extends StatelessWidget {
                     ),
                   ),
                   Expanded(child: _field(e.sets[s].weight, decimal: true)),
-                  if (showReps)
+                  if (showReps) ...[
                     Expanded(child: _field(e.sets[s].reps, decimal: false)),
+                    Expanded(
+                      child: _field(e.sets[s].rir, decimal: false, hint: '0'),
+                    ),
+                  ],
                   IconButton(
                     tooltip: 'Delete Set',
                     visualDensity: VisualDensity.compact,
@@ -213,24 +230,28 @@ class ExerciseEditCard extends StatelessWidget {
   static int _workingNumber(EditableExercise e, int index) =>
       e.sets.take(index + 1).where((s) => !s.warmup).length;
 
-  static Widget _field(TextEditingController c, {required bool decimal}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: TextField(
-          controller: c,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(
-              RegExp(decimal ? r'[0-9.,]' : r'[0-9]'),
-            ),
-          ],
-          decoration: const InputDecoration(
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(vertical: 10),
-          ),
+  static Widget _field(
+    TextEditingController c, {
+    required bool decimal,
+    String? hint,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: TextField(
+      controller: c,
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(
+          RegExp(decimal ? r'[0-9.,]' : r'[0-9]'),
         ),
-      );
+      ],
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: hint,
+        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+      ),
+    ),
+  );
 }
 
 /// A new set for [e] starting from the one above it, the usual next step.

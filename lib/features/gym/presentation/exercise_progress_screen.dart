@@ -277,7 +277,8 @@ class _HistoryListState extends State<_HistoryList> {
               title: Text(dateText(p.date)),
               subtitle: Text(
                 'Heaviest ${weightShown(p.bestWeightKg, plates: p.plates, useLb: widget.useLb)} '
-                '${unitFor(plates: p.plates, useLb: widget.useLb)} \u00d7 ${p.topReps}',
+                '${unitFor(plates: p.plates, useLb: widget.useLb)} \u00d7 ${p.topReps}'
+                '${rirSuffix(p.topRir)}',
                 style: TextStyle(color: mutedColor(context)),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

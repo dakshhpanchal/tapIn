@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
+import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
@@ -147,9 +148,7 @@ Future<bool> finishWeighing(
   if (after == null || !context.mounted) return false;
   final used = double.parse((weighing.beforeGrams - after).toStringAsFixed(1));
   if (used <= 0) {
-    messenger?.showSnackBar(
-      SnackBar(content: Text(s.weighAfterNotLess)),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text(s.weighAfterNotLess)));
     return false;
   }
   if (used > maxWeighedUseGrams) {
@@ -159,15 +158,20 @@ Future<bool> finishWeighing(
     return false;
   }
   final meal = weighing.meal;
-  // Weighed in grams; a drink measured per millilitre counts them as such.
-  final unit = meal.isLiquid && !meal.isSolid
+  // Weighed in grams; a drink measured per millilitre is logged in ml, so
+  // the grams are turned into ml with its density (honey 1.42 g/ml).
+  final byVolume = meal.isLiquid && !meal.isSolid;
+  final unit = byVolume
       ? UnitDropdownItem.ml.toString()
       : UnitDropdownItem.g.toString();
+  final amount = byVolume
+      ? double.parse((used / densityOf(meal)).toStringAsFixed(1))
+      : used;
   final usedLabel = _grams(context, used);
   await locator<MealDetailBloc>().addIntake(
     context,
     unit,
-    used.toString(),
+    amount.toString(),
     weighing.type,
     meal,
     weighing.day,

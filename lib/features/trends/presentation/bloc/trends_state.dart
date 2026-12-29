@@ -30,6 +30,7 @@ class TrendsLoaded extends TrendsState {
   final Map<DateTime, int> stepsByDay; // steps per logical day
   final int stepGoal;
   final bool trackSteps; // Settings → Track Steps
+  final Map<DateTime, int> foodGramsByDay; // grams of food eaten per day
 
   /// Every tracked day, whatever the range: Summary steps back through weeks
   /// on its own. Empty where a caller does not give it, which then falls
@@ -52,6 +53,7 @@ class TrendsLoaded extends TrendsState {
     this.stepsByDay = const {},
     this.stepGoal = 8000,
     this.trackSteps = false,
+    this.foodGramsByDay = const {},
   });
 
   @override
@@ -71,6 +73,7 @@ class TrendsLoaded extends TrendsState {
         stepsByDay,
         stepGoal,
         trackSteps,
+        foodGramsByDay,
   ];
 }
 

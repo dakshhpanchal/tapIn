@@ -490,6 +490,7 @@ class _ExerciseCard extends StatelessWidget {
                   ),
                 ),
                 const Expanded(flex: 2, child: Center(child: Text('Reps'))),
+                const Expanded(flex: 2, child: Center(child: Text('RIR'))),
                 const SizedBox(width: 48),
               ],
             ),
@@ -551,18 +552,13 @@ class _ExerciseCard extends StatelessWidget {
   /// warm-ups and sets beyond what was done before.
   String? _previousFor(int s) {
     final before = previous;
-    if (before == null || exercise.sets[s].warmup) return null;
-    var n = 0;
-    for (var i = 0; i <= s; i++) {
-      if (!exercise.sets[i].warmup) n++;
-    }
-    final done = workingSets(before).toList();
-    if (n > done.length) return null;
-    final set = done[n - 1];
+    if (before == null) return null;
+    final set = previousSet(exercise, s, before);
+    if (set == null) return null;
     // In the unit it was logged in, even if the exercise has been switched.
     return '${weightShown(set.weightKg, plates: before.plates, useLb: useLb)} '
         '${unitFor(plates: before.plates, useLb: useLb)}'
-        ' × ${set.reps}';
+        ' × ${set.reps}${rirSuffix(set.rir)}';
   }
 
   /// Working sets are numbered 1, 2, 3...; warm-ups show "W".
@@ -607,18 +603,21 @@ class _SetRow extends StatefulWidget {
 class _SetRowState extends State<_SetRow> {
   late final TextEditingController _weight;
   late final TextEditingController _reps;
+  late final TextEditingController _rir;
 
   @override
   void initState() {
     super.initState();
     _weight = TextEditingController(text: _weightText(widget.set));
     _reps = TextEditingController(text: _repsText(widget.set));
+    _rir = TextEditingController(text: _rirText(widget.set));
   }
 
   String _weightText(SetEntry s) => s.weightKg == 0
       ? ''
       : weightShown(s.weightKg, plates: widget.plates, useLb: widget.useLb);
   String _repsText(SetEntry s) => s.reps == 0 ? '' : '${s.reps}';
+  String _rirText(SetEntry s) => s.rir == null ? '' : '${s.rir}';
 
   @override
   void didUpdateWidget(_SetRow old) {
@@ -635,22 +634,30 @@ class _SetRowState extends State<_SetRow> {
     if (int.tryParse(_reps.text) != int.tryParse(reps) && _reps.text != reps) {
       _reps.text = reps;
     }
+    final rir = _rirText(widget.set);
+    if (int.tryParse(_rir.text) != int.tryParse(rir) && _rir.text != rir) {
+      _rir.text = rir;
+    }
   }
 
   @override
   void dispose() {
     _weight.dispose();
     _reps.dispose();
+    _rir.dispose();
     super.dispose();
   }
 
   void _emit() {
     final w = double.tryParse(_weight.text.replaceAll(',', '.')) ?? 0;
     final r = int.tryParse(_reps.text) ?? 0;
+    final rir = int.tryParse(_rir.text);
     widget.onChanged(
       widget.set.copyWith(
         weightKg: weightStored(w, plates: widget.plates, useLb: widget.useLb),
         reps: r,
+        rir: rir,
+        clearRir: rir == null,
       ),
     );
   }
@@ -706,6 +713,7 @@ class _SetRowState extends State<_SetRow> {
           ),
           Expanded(flex: 2, child: _field(_weight, decimal: true)),
           Expanded(flex: 2, child: _field(_reps, decimal: false)),
+          Expanded(flex: 2, child: _field(_rir, decimal: false, hint: '0')),
           SizedBox(
             width: 48,
             child: Checkbox(
@@ -718,7 +726,11 @@ class _SetRowState extends State<_SetRow> {
     );
   }
 
-  Widget _field(TextEditingController c, {required bool decimal}) => Padding(
+  Widget _field(
+    TextEditingController c, {
+    required bool decimal,
+    String? hint,
+  }) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: TextField(
       controller: c,
@@ -730,9 +742,10 @@ class _SetRowState extends State<_SetRow> {
         ),
       ],
       onChanged: (_) => _emit(),
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(vertical: 10),
+        hintText: hint,
+        contentPadding: const EdgeInsets.symmetric(vertical: 10),
       ),
     ),
   );

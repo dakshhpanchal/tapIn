@@ -151,6 +151,10 @@ void main() {
       60,
     ]);
     expect(back.sessions.single.exercises.single.setting, 'Flat Bench');
+    expect(back.sessions.single.exercises.single.sets.map((s) => s.rir), [
+      2,
+      null,
+    ]);
     expect(back.warnings, isEmpty);
   });
 

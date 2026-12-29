@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/meal_detail/presentation/serving_unit_prefs.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -371,6 +374,14 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       widget.intakeTypeEntity,
       widget.product,
       widget.day,
+    );
+
+    // Opens on the same unit next time.
+    unawaited(
+      ServingUnitPrefs.save(
+        widget.product,
+        widget.mealDetailBloc.state.selectedUnit,
+      ),
     );
 
     // Refresh Home Page

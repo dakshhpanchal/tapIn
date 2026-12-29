@@ -86,26 +86,42 @@ class SetEntry {
   final bool done;
   final bool warmup;
 
+  /// Reps in reserve: how many more reps were left. Null when not entered,
+  /// which counts as 0 (to failure); see [rirOrZero].
+  final int? rir;
+
   const SetEntry({
     this.weightKg = 0,
     this.reps = 0,
     this.done = false,
     this.warmup = false,
+    this.rir,
   });
 
-  SetEntry copyWith({double? weightKg, int? reps, bool? done, bool? warmup}) =>
-      SetEntry(
-        weightKg: weightKg ?? this.weightKg,
-        reps: reps ?? this.reps,
-        done: done ?? this.done,
-        warmup: warmup ?? this.warmup,
-      );
+  int get rirOrZero => rir ?? 0;
+
+  /// Use [clearRir] to blank the RIR; a null [rir] keeps the current one.
+  SetEntry copyWith({
+    double? weightKg,
+    int? reps,
+    bool? done,
+    bool? warmup,
+    int? rir,
+    bool clearRir = false,
+  }) => SetEntry(
+    weightKg: weightKg ?? this.weightKg,
+    reps: reps ?? this.reps,
+    done: done ?? this.done,
+    warmup: warmup ?? this.warmup,
+    rir: clearRir ? null : (rir ?? this.rir),
+  );
 
   Map<String, dynamic> toJson() => {
     'w': weightKg,
     'r': reps,
     'd': done,
     'wu': warmup,
+    if (rir != null) 'rir': rir,
   };
 
   factory SetEntry.fromJson(Map<String, dynamic> json) => SetEntry(
@@ -113,6 +129,7 @@ class SetEntry {
     reps: (json['r'] as num?)?.toInt() ?? 0,
     done: (json['d'] as bool?) ?? false,
     warmup: (json['wu'] as bool?) ?? false,
+    rir: (json['rir'] as num?)?.toInt(),
   );
 }
 

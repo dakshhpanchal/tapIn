@@ -9,6 +9,11 @@ class OFFProductNutrimentsDTO {
   // Energy Values
   @JsonKey(name: 'energy-kcal_100g')
   final dynamic energy_kcal_100g; // can be String, int, double or null
+  // kJ, for products whose label gives only kilojoules.
+  @JsonKey(name: 'energy-kj_100g')
+  final dynamic energy_kj_100g;
+  // Salt in g, for products that give salt but not sodium.
+  final dynamic salt_100g;
   // @JsonKey(name: 'energy-kcal')
   // final double? energy_kcal;
   // @JsonKey(name: 'energy-kcal_serving')
@@ -133,6 +138,8 @@ class OFFProductNutrimentsDTO {
     this.trans_fat_100g,
     this.cholesterol_100g,
     this.sodium_100g,
+    this.energy_kj_100g,
+    this.salt_100g,
     this.potassium_100g,
     this.magnesium_100g,
     this.calcium_100g,

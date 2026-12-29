@@ -88,6 +88,8 @@ void main() {
         expect(f['nutriment_fiber'], '4');
         expect(f['nutriment_proteins'], '9');
         expect(f['nutriment_salt'], '0.25');
+        expect(f['nutriment_sodium'], '0.1');
+        expect(f['nutriment_sodium_unit'], 'g');
         expect(f['app_name'], 'tapIn');
         expect(f['app_version'], '2.5.0');
         expect(f['comment'], 'Added with tapIn');

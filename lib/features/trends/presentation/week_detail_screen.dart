@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
 import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
+import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
@@ -41,6 +42,7 @@ class WeekDetailScreen extends StatefulWidget {
   final bool trackWater;
   final Map<DateTime, int> stepsByDay;
   final bool trackSteps;
+  final Map<DateTime, int> foodGramsByDay;
   final BodyWeightUnit bodyWeightUnit;
   final List<WorkoutSession> workouts;
 
@@ -55,6 +57,7 @@ class WeekDetailScreen extends StatefulWidget {
     required this.trackWater,
     this.stepsByDay = const {},
     this.trackSteps = false,
+    this.foodGramsByDay = const {},
     required this.bodyWeightUnit,
     required this.workouts,
   });
@@ -218,6 +221,10 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
       for (final d in dates)
         if ((stepsByDay[d] ?? 0) > 0) stepsByDay[d]!,
     ];
+    final grams = [
+      for (final d in dates)
+        if ((widget.foodGramsByDay[d] ?? 0) > 0) widget.foodGramsByDay[d]!,
+    ];
     final workoutCount = dates.fold(
       0,
       (n, d) => n + (workoutsByDay[d]?.length ?? 0),
@@ -293,6 +300,11 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
           'Avg Water',
           '${NumberFormat.decimalPattern(locale).format((water.reduce((a, b) => a + b) / water.length).round())} ml',
         ),
+      if (grams.isNotEmpty)
+        (
+          S.of(context).foodWeightAvgLabel,
+          gramsText(grams.reduce((a, b) => a + b) / grams.length, locale),
+        ),
       if (trackSteps && steps.isNotEmpty)
         (
           'Avg Steps',
@@ -358,6 +370,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
               weightKg: weightByDay[date],
               waterMl: trackWater ? waterByDay[date] : null,
               steps: stepsByDay[date],
+              foodGrams: widget.foodGramsByDay[date],
               onEditSteps: trackSteps ? () => _editSteps(date) : null,
               workouts: workoutsByDay[date] ?? const [],
               onEditGoal: byDay[date] == null ? null : _editGoal,
@@ -382,6 +395,7 @@ class _DayCard extends StatelessWidget {
   final double? weightKg;
   final int? waterMl;
   final int? steps;
+  final int? foodGrams;
   final VoidCallback? onEditSteps;
   final List<WorkoutSession> workouts;
   final Future<void> Function(TrackedDayEntity)? onEditGoal;
@@ -398,6 +412,7 @@ class _DayCard extends StatelessWidget {
     required this.weightKg,
     required this.waterMl,
     this.steps,
+    this.foodGrams,
     this.onEditSteps,
     required this.workouts,
     required this.onEditGoal,
@@ -531,6 +546,11 @@ class _DayCard extends StatelessWidget {
                     '${(d.proteinTracked ?? 0).round()} g',
               ),
             ],
+            if ((foodGrams ?? 0) > 0)
+              line(
+                S.of(context).foodWeightTitle,
+                gramsText(foodGrams!, locale),
+              ),
             if (waterMl != null && waterMl! > 0)
               line(
                 S.of(context).trendsWaterLabel,

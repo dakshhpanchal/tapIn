@@ -7,11 +7,13 @@ import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/calc/calendar_day_calc.dart';
+import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_calc.dart';
 
@@ -25,6 +27,7 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
   final GetConfigUsecase _getConfigUsecase;
   final GetWaterIntakeUsecase _getWaterIntakeUsecase;
   final DailyStepsUsecase? _dailySteps;
+  final GetIntakeUsecase? _intakes;
   StreamSubscription<StepsChange>? _stepsChanges;
 
   @override
@@ -44,7 +47,13 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
     this._getConfigUsecase,
     this._getWaterIntakeUsecase, {
     DailyStepsUsecase? dailyStepsUsecase,
-  }) : _dailySteps =
+    GetIntakeUsecase? intakeUsecase,
+  }) : _intakes =
+           intakeUsecase ??
+           (locator.isRegistered<GetIntakeUsecase>()
+               ? locator<GetIntakeUsecase>()
+               : null),
+       _dailySteps =
            dailyStepsUsecase ??
            (locator.isRegistered<DailyStepsUsecase>()
                ? locator<DailyStepsUsecase>()
@@ -121,6 +130,14 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
             ? await _dailySteps.stepsByDay()
             : const <DateTime, int>{};
 
+        // Grams eaten per day, on the same days as the calories.
+        final gramsByDay = _intakes == null
+            ? const <DateTime, int>{}
+            : foodGramsByDay(
+                await _intakes.getAllIntakes(),
+                config.dayStartOffsetTotalMinutes,
+              );
+
         // For a fixed chip the window is the chip; for "All" it stretches back
         // to exactly the earliest data point (across days, weight, and water)
         // so the charts begin at the first entry rather than padding empty
@@ -172,6 +189,7 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
           stepsByDay: stepsByDay,
           stepGoal: config.dailyStepGoal,
           trackSteps: config.trackSteps && _dailySteps != null,
+          foodGramsByDay: gramsByDay,
         ));
       } catch (e) {
         emit(TrendsFailed(e.toString()));

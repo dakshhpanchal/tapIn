@@ -378,7 +378,8 @@ class _GainRow extends StatelessWidget {
     final unit = unitFor(plates: gain.plates, useLb: useLb);
     String shown(double kg) =>
         weightShown(kg, plates: gain.plates, useLb: useLb);
-    String setText(TopSet t) => '${shown(t.weightKg)} $unit × ${t.reps}';
+    String setText(TopSet t) =>
+        '${shown(t.weightKg)} $unit × ${t.reps}${rirSuffix(t.rir)}';
     // What changed: a heavier set, or more reps at the same weight.
     final weightDiff = gain.latest.weightKg - gain.first.weightKg;
     final repDiff = gain.latest.reps - gain.first.reps;
@@ -394,8 +395,11 @@ class _GainRow extends StatelessWidget {
       change = '+$repDiff reps';
       up = true;
     } else if (weightDiff == 0 && repDiff == 0) {
-      change = 'Same';
-      up = false;
+      final rirDiff = (gain.latest.rir ?? 0) - (gain.first.rir ?? 0);
+      change = rirDiff == 0
+          ? 'Same'
+          : '${rirDiff > 0 ? '+' : '−'}${rirDiff.abs()} RIR';
+      up = rirDiff > 0;
     } else {
       change = weightDiff < 0
           ? '−${shown(-weightDiff)} $unit'

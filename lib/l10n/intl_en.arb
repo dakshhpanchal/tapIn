@@ -1616,5 +1616,21 @@
   "@weighLogged": {"placeholders": {"grams": {"type": "String"}, "name": {"type": "String"}}},
   "weighPendingSubtitle": "{before} at {time} · Tap to weigh after",
   "@weighPendingSubtitle": {"placeholders": {"before": {"type": "String"}, "time": {"type": "String"}}},
-  "weighCancelTooltip": "Cancel weighing"
+  "weighCancelTooltip": "Cancel weighing",
+  "foodWeightTitle": "Food Weight",
+  "foodWeightAvgLabel": "Avg Food Weight",
+  "foodWeightHeader": "Avg {grams}",
+  "@foodWeightHeader": {"placeholders": {"grams": {"type": "String"}}},
+  "foodWeightSub": "Food a day",
+  "foodWeightEaten": "{grams} eaten",
+  "@foodWeightEaten": {"placeholders": {"grams": {"type": "String"}}},
+  "mineralHighBody": "{name} looks too high: {value} per 100 g. Check the label.",
+  "@mineralHighBody": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}}},
+  "mineralFixAction": "Fix",
+  "mineralFixTitle": "Correct {name}",
+  "@mineralFixTitle": {"placeholders": {"name": {"type": "String"}}},
+  "mineralFixLabel": "mg per 100 g",
+  "mineralFixInvalid": "Enter a smaller amount",
+  "mineralFixed": "{name} corrected in your log",
+  "@mineralFixed": {"placeholders": {"name": {"type": "String"}}}
 }

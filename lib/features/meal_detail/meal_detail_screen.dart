@@ -28,6 +28,8 @@ import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_info_button.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_title_expanded.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/off_disclaimer.dart';
+import 'package:opennutritracker/features/meal_detail/presentation/serving_unit_prefs.dart';
+import 'package:opennutritracker/features/meal_detail/presentation/widgets/unusual_mineral_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealDetailScreen extends StatefulWidget {
@@ -163,6 +165,28 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     super.didChangeDependencies();
   }
 
+  /// The unit this food was last logged in, when it still fits the food (a
+  /// serving needs a serving size; weights and volumes need that kind of
+  /// food). Null otherwise.
+  String? _rememberedUnit() {
+    final unit = ServingUnitPrefs.read(meal);
+    if (unit == null) return null;
+    final g = UnitDropdownItem.g.toString();
+    final oz = UnitDropdownItem.oz.toString();
+    final ml = UnitDropdownItem.ml.toString();
+    final flOz = UnitDropdownItem.flOz.toString();
+    final ok = switch (unit) {
+      _ when unit == UnitDropdownItem.serving.toString() =>
+        meal.scalableServingQuantity != null,
+      _ when unit == g || unit == oz => !meal.isLiquid,
+      _ when unit == ml || unit == flOz => meal.isLiquid || !meal.isSolid,
+      _ when unit == UnitDropdownItem.gml.toString() =>
+        !meal.isLiquid && !meal.isSolid,
+      _ => false,
+    };
+    return ok ? unit : null;
+  }
+
   /// Pick the default unit and quantity from the meal's shape. Serving-based
   /// meals default to 1 serving; otherwise to 100 g/ml (or 1 oz/fl oz in
   /// imperial). Guarded so it only runs while the user hasn't chosen yet, and
@@ -176,8 +200,16 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     final preferServing =
         meal.scalableServingQuantity != null && !_defaultToRawFoodUnits;
 
+    final remembered = _rememberedUnit();
     _applyingInitialSelection = true;
     try {
+      if (_initialUnit == "" && remembered != null) {
+        // The unit this food was last logged in.
+        _initialUnit = remembered;
+        _mealDetailBloc.add(
+          UpdateKcalEvent(meal: meal, selectedUnit: _initialUnit),
+        );
+      }
       if (_initialUnit == "") {
         // `scalableServingQuantity`, not `hasServingValues` (#629): the latter
         // is true for a record whose serving is unparseable text, and nothing
@@ -203,7 +235,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       if (_initialQuantity == "") {
         // Gated the same way as the unit above, so a bare "1" can never end
         // up beside a weight unit.
-        if (preferServing) {
+        if (remembered != null) {
+          final one =
+              remembered == UnitDropdownItem.serving.toString() ||
+              remembered == UnitDropdownItem.oz.toString() ||
+              remembered == UnitDropdownItem.flOz.toString();
+          _initialQuantity = one ? "1" : _initialQuantityMetric;
+          quantityTextController.text = _initialQuantity;
+        } else if (preferServing) {
           _initialQuantity = "1";
           quantityTextController.text = "1";
         } else if (_usesImperialUnits) {
@@ -498,6 +537,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       padding: EdgeInsets.only(bottom: 16.0),
                       child: LinearProgressIndicator(minHeight: 2),
                     ),
+                  UnusualMineralCard(
+                    meal: meal,
+                    // Reopening the food shows the corrected values.
+                    onFixed: () => Navigator.of(context).maybePop(),
+                  ),
                   MealDetailNutrimentsTable(
                     product: meal,
                     usesImperialUnits: _usesImperialUnits,

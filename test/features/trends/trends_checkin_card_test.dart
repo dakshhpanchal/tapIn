@@ -99,6 +99,7 @@ void main() {
     ],
     stepsByDay: {d(0): 9000, d(1): 11000},
     trackSteps: trackSteps,
+    foodGramsByDay: {d(0): 1500, d(1): 2100},
   );
 
   testWidgets('last week: weight, calories, protein per kg and steps', (
@@ -151,4 +152,23 @@ void main() {
     await tester.pump();
     expect(find.text('Monthly Check-in'), findsOneWidget);
   });
+
+  testWidgets(
+    'food weight shows in Trends, Summary, the check-in and the week',
+    (tester) async {
+      await _pump(tester, state());
+      final card = find.bySemanticsIdentifier('trends-checkin');
+      expect(
+        find.descendant(of: card, matching: find.text('1,800 g')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsIdentifier('trends-food-weight'), findsOneWidget);
+      await tester.tap(
+        find.descendant(of: card, matching: find.text('Last Week')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Avg Food Weight'), findsOneWidget);
+      expect(find.text('2,100 g'), findsOneWidget); // the day's own line
+    },
+  );
 }

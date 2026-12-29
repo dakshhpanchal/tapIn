@@ -42,8 +42,8 @@ void main() {
           _ex('Row', [false, false]),
         ]),
       );
-      expect(s.title, 'Push day');
-      expect(s.text, 'Bench press · set 3 of 3');
+      expect(s.title, 'Bench press · set 3 of 3');
+      expect(s.text, 'Push day');
       expect(s.doneSets, 2);
       expect(s.totalSets, 5);
       expect(s.segments, [3, 2]);
@@ -56,7 +56,7 @@ void main() {
           _ex('Row', [true, false]),
         ]),
       );
-      expect(s.text, 'Row · set 2 of 2');
+      expect(s.title, 'Row · set 2 of 2');
       expect(s.doneSets, 4);
     });
 
@@ -66,7 +66,7 @@ void main() {
           _ex('Bench press', [false, true, true]),
         ]),
       );
-      expect(s.text, 'Bench press · set 1 of 3');
+      expect(s.title, 'Bench press · set 1 of 3');
     });
 
     test('leaves out skipped exercises, like the workout screen', () {
@@ -76,7 +76,7 @@ void main() {
           _ex('Row', [false, false]),
         ]),
       );
-      expect(s.text, 'Row · set 1 of 2');
+      expect(s.title, 'Row · set 1 of 2');
       expect(s.totalSets, 2);
       expect(s.doneSets, 0);
       expect(s.segments, [2]);
@@ -90,6 +90,43 @@ void main() {
       );
       expect(s.text, 'All sets done. Finish when you are ready.');
       expect(s.doneSets, s.totalSets);
+    });
+
+    test('shows that set from the last time, with its RIR', () {
+      final last = WorkoutSession(
+        id: 'old',
+        name: 'Push day',
+        startedAt: DateTime(2026, 11, 4, 7, 30),
+        endedAt: DateTime(2026, 11, 4, 8, 30),
+        exercises: [
+          WorkoutExercise(
+            exerciseId: 'Bench press',
+            name: 'Bench press',
+            muscle: MuscleGroup.chest,
+            sets: const [
+              SetEntry(weightKg: 20, reps: 10, done: true, warmup: true),
+              SetEntry(weightKg: 60, reps: 8, done: true, rir: 2),
+              SetEntry(weightKg: 62.5, reps: 6, done: true),
+            ],
+          ),
+        ],
+      );
+      final now = _session([
+        _ex('Bench press', [true, false]),
+      ]);
+      var s = summarizeWorkout(now, history: [last]);
+      expect(s.title, 'Bench press · set 2 of 2');
+      expect(s.text, 'Last time: 62.5 kg × 6');
+
+      final first = _session([
+        _ex('Bench press', [false, false]),
+      ]);
+      s = summarizeWorkout(first, history: [last]);
+      expect(s.text, 'Last time: 60 kg × 8 · RIR 2');
+
+      // No history: the workout's name.
+      s = summarizeWorkout(first);
+      expect(s.text, 'Push day');
     });
 
     test('an empty workout asks for an exercise', () {
@@ -157,8 +194,8 @@ void main() {
         ]),
       );
       final args = shown().single.arguments as Map;
-      expect(args['title'], 'Push day');
-      expect(args['text'], 'Bench press · set 2 of 2');
+      expect(args['title'], 'Bench press · set 2 of 2');
+      expect(args['text'], 'Push day');
       expect(args['doneSets'], 1);
       expect(args['totalSets'], 2);
       expect(args['segments'], [2]);

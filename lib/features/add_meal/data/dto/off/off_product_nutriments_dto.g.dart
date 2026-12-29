@@ -21,6 +21,8 @@ OFFProductNutrimentsDTO _$OFFProductNutrimentsDTOFromJson(
   trans_fat_100g: json['trans-fat_100g'],
   cholesterol_100g: json['cholesterol_100g'],
   sodium_100g: json['sodium_100g'],
+  energy_kj_100g: json['energy-kj_100g'],
+  salt_100g: json['salt_100g'],
   potassium_100g: json['potassium_100g'],
   magnesium_100g: json['magnesium_100g'],
   calcium_100g: json['calcium_100g'],
@@ -39,6 +41,8 @@ Map<String, dynamic> _$OFFProductNutrimentsDTOToJson(
   OFFProductNutrimentsDTO instance,
 ) => <String, dynamic>{
   'energy-kcal_100g': instance.energy_kcal_100g,
+  'energy-kj_100g': instance.energy_kj_100g,
+  'salt_100g': instance.salt_100g,
   'carbohydrates_100g': instance.carbohydrates_100g,
   'fat_100g': instance.fat_100g,
   'proteins_100g': instance.proteins_100g,

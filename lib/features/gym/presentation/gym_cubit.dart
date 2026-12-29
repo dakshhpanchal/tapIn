@@ -90,7 +90,10 @@ class GymCubit extends Cubit<GymState> {
     super.onChange(change);
     // Only once the stored workout has been read, so the app opening does not
     // look like "no workout" and clear a notification that is still right.
-    if (change.nextState.loaded) _liveUpdate?.sync(change.nextState.active);
+    final next = change.nextState;
+    if (next.loaded) {
+      _liveUpdate?.sync(next.active, history: next.sessions, useLb: next.useLb);
+    }
   }
 
   Future<void> load() async {
