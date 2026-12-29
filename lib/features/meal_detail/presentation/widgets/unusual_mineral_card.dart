@@ -20,7 +20,20 @@ class UnusualMineralCard extends StatelessWidget {
   /// Called after a fix is saved, so the page can close or reload.
   final VoidCallback? onFixed;
 
-  const UnusualMineralCard({super.key, required this.meal, this.onFixed});
+  /// The food's name as logged, shown first; for the Diary, where several
+  /// foods can be listed.
+  final String? foodName;
+
+  const UnusualMineralCard({
+    super.key,
+    required this.meal,
+    this.onFixed,
+    this.foodName,
+    this.canFix = true,
+  });
+
+  /// False hides Fix, for a warning with no one food to correct.
+  final bool canFix;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +43,7 @@ class UnusualMineralCard extends StatelessWidget {
     final number = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     );
-    final canFix = (meal.code ?? '').isNotEmpty;
+    final canFix = this.canFix && (meal.code ?? '').isNotEmpty;
     return Semantics(
       identifier: 'meal-detail-mineral-warning',
       container: true,
@@ -52,12 +65,16 @@ class UnusualMineralCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        S
-                            .of(context)
-                            .mineralHighBody(
-                              f.name,
-                              '${number.format(f.value.round())} mg',
-                            ),
+                        foodName == null
+                            ? S.of(context).mineralHighBody(
+                                f.name,
+                                '${number.format(f.value.round())} mg',
+                              )
+                            : S.of(context).mineralHighFoodBody(
+                                foodName!,
+                                f.name,
+                                '${number.format(f.value.round())} mg',
+                              ),
                         style: TextStyle(color: scheme.onErrorContainer),
                       ),
                     ),

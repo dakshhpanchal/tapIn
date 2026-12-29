@@ -101,15 +101,41 @@ class FoodNutrientFix {
     return a / b;
   }
 
-  IntakeDBO _withMeal(IntakeDBO i, MealDBO meal) => IntakeDBO(
+  IntakeDBO _withMeal(
+    IntakeDBO i,
+    MealDBO meal, [
+    List<RecipeIngredientDBO>? ingredients,
+  ]) => IntakeDBO(
     id: i.id,
     unit: i.unit,
     amount: i.amount,
     type: i.type,
     meal: meal,
     dateTime: i.dateTime,
-    ingredients: i.ingredients,
+    ingredients: ingredients ?? i.ingredients,
   );
+
+  /// An entry's own ingredients with the food fixed; null when none changed.
+  List<RecipeIngredientDBO>? _fixIngredients(List<RecipeIngredientDBO>? list) {
+    if (list == null) return null;
+    var changed = false;
+    final out = [
+      for (final i in list)
+        if (fixMeal(i.snapshotMeal) case final fixed?)
+          (() {
+            changed = true;
+            return RecipeIngredientDBO(
+              snapshotMeal: fixed,
+              amount: i.amount,
+              unit: i.unit,
+              convertedAmountG: i.convertedAmountG,
+            );
+          })()
+        else
+          i,
+    ];
+    return changed ? out : null;
+  }
 
   MealDBO _scaled(MealDBO meal, double factor) {
     final json = _plain(meal);
@@ -147,8 +173,29 @@ class FoodNutrientFix {
     final intakeUpdates = <dynamic, IntakeDBO>{};
     for (final MapEntry(:key, value: i) in intakes.toMap().entries) {
       final fixed = fixMeal(i.meal);
+      final ownIngredients = _fixIngredients(i.ingredients);
       if (fixed != null) {
         intakeUpdates[key] = _withMeal(i, fixed);
+      } else if (ownIngredients != null) {
+        // Changed from the recipe, so its totals are worked out from them.
+        final before = _compute.compute(
+          i.ingredients!.map(RecipeIngredientEntity.fromDBO).toList(),
+        );
+        final after = _compute.compute(
+          ownIngredients.map(RecipeIngredientEntity.fromDBO).toList(),
+        );
+        final b = _nutrient(
+          MealNutrimentsDBO.fromProductNutrimentsEntity(before.perHundredG),
+          this.key,
+        );
+        final a = _nutrient(
+          MealNutrimentsDBO.fromProductNutrimentsEntity(after.perHundredG),
+          this.key,
+        );
+        final meal = b != null && a != null && b > 0
+            ? _scaled(i.meal, a / b)
+            : i.meal;
+        intakeUpdates[key] = _withMeal(i, meal, ownIngredients);
       } else if (i.meal.source == MealSourceDBO.recipe &&
           factors[i.meal.code] != null) {
         intakeUpdates[key] = _withMeal(

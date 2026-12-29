@@ -1617,13 +1617,6 @@
   "weighPendingSubtitle": "{before} at {time} · Tap to weigh after",
   "@weighPendingSubtitle": {"placeholders": {"before": {"type": "String"}, "time": {"type": "String"}}},
   "weighCancelTooltip": "Cancel weighing",
-  "foodWeightTitle": "Food Weight",
-  "foodWeightAvgLabel": "Avg Food Weight",
-  "foodWeightHeader": "Avg {grams}",
-  "@foodWeightHeader": {"placeholders": {"grams": {"type": "String"}}},
-  "foodWeightSub": "Food a day",
-  "foodWeightEaten": "{grams} eaten",
-  "@foodWeightEaten": {"placeholders": {"grams": {"type": "String"}}},
   "mineralHighBody": "{name} looks too high: {value} per 100 g. Check the label.",
   "@mineralHighBody": {"placeholders": {"name": {"type": "String"}, "value": {"type": "String"}}},
   "mineralFixAction": "Fix",
@@ -1632,5 +1625,9 @@
   "mineralFixLabel": "mg per 100 g",
   "mineralFixInvalid": "Enter a smaller amount",
   "mineralFixed": "{name} corrected in your log",
-  "@mineralFixed": {"placeholders": {"name": {"type": "String"}}}
+  "@mineralFixed": {"placeholders": {"name": {"type": "String"}}},
+  "mineralHighFoodBody": "{food}: {name} looks too high ({value} per 100 g). Check the label.",
+  "@mineralHighFoodBody": {"placeholders": {"food": {"type": "String"}, "name": {"type": "String"}, "value": {"type": "String"}}},
+  "openFoodAction": "Open Food",
+  "openRecipeAction": "Open Recipe"
 }

@@ -427,10 +427,18 @@ class _GainRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall,
                   ),
+                  // Always two lines, first workout over latest, so every
+                  // row has the same shape.
+                  Text(
+                    setText(gain.first),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: mutedColor(context)),
+                  ),
                   Text(
                     gain.sessions < 2
-                        ? setText(gain.latest)
-                        : '${setText(gain.first)} → ${setText(gain.latest)}',
+                        ? 'No second workout yet'
+                        : '→ ${setText(gain.latest)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: mutedColor(context)),

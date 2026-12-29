@@ -40,9 +40,6 @@ class CheckinRow {
   final double? avgSteps;
   final int stepDays;
 
-  /// Grams of food a day, over the days that have any.
-  final double? avgFoodGrams;
-
   /// Days in the period up to the last finished day: 7 for a past week.
   final int countedDays;
 
@@ -63,7 +60,6 @@ class CheckinRow {
     required this.proteinPerKg,
     required this.avgSteps,
     required this.stepDays,
-    this.avgFoodGrams,
     required this.countedDays,
     required this.weighDays,
   });
@@ -87,7 +83,6 @@ List<CheckinRow> checkinRows({
   required Iterable<DaySample> days,
   required Iterable<WeightLogEntity> weights,
   Map<DateTime, int> stepsByDay = const {},
-  Map<DateTime, int> foodGramsByDay = const {},
   required bool monthly,
   required DateTime lastDay,
   required DateTime today,
@@ -117,13 +112,6 @@ List<CheckinRow> checkinRows({
     steps.putIfAbsent(periodOf(d), () => []).add(n);
   }
 
-  final grams = <DateTime, List<int>>{};
-  for (final MapEntry(key: day, value: g) in foodGramsByDay.entries) {
-    final d = _date(day);
-    if (d.isAfter(last) || g <= 0) continue;
-    grams.putIfAbsent(periodOf(d), () => []).add(g);
-  }
-
   final starts = {...food.keys, ...weight.keys, ...steps.keys}.toList()
     ..sort();
   final rows = <CheckinRow>[];
@@ -134,7 +122,6 @@ List<CheckinRow> checkinRows({
     final avgKg = kgs == null ? null : kgs.reduce((a, b) => a + b) / kgs.length;
     final stats = food[start] == null ? null : periodStats(start, food[start]!);
     final stepList = steps[start];
-    final gramList = grams[start];
     final weightForProtein = avgKg ?? lastWeight;
     final countedEnd = end.isAfter(last) ? last : end;
     final weighEnd = end.isAfter(now) ? now : end;
@@ -171,9 +158,6 @@ List<CheckinRow> checkinRows({
             ? null
             : stepList.reduce((a, b) => a + b) / stepList.length,
         stepDays: stepList?.length ?? 0,
-        avgFoodGrams: gramList == null
-            ? null
-            : gramList.reduce((a, b) => a + b) / gramList.length,
         countedDays: span(countedEnd),
         weighDays: span(weighEnd),
       ),

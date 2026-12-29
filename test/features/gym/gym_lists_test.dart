@@ -131,6 +131,25 @@ void main() {
       expect(find.text('1 workout'), findsOneWidget);
     });
 
+    testWidgets('every row is two lines: first workout over latest', (
+      tester,
+    ) async {
+      await open(tester, const GymProgressScreen());
+      expect(find.text('60 kg × 8 · RIR 0'), findsOneWidget);
+      expect(find.text('→ 70 kg × 8 · RIR 0'), findsOneWidget);
+      expect(find.text('40 kg × 6 · RIR 0'), findsOneWidget);
+      expect(find.text('No second workout yet'), findsOneWidget);
+      // The same height for a long row and a one-workout row.
+      double rowHeight(String name) => tester
+          .getSize(
+            find
+                .ancestor(of: find.text(name), matching: find.byType(InkWell))
+                .first,
+          )
+          .height;
+      expect(rowHeight('Overhead press'), rowHeight('Bench press'));
+    });
+
     testWidgets('searches by name and says when nothing matches', (
       tester,
     ) async {

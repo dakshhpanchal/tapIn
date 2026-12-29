@@ -17,6 +17,7 @@ class ProgressPoint {
 
   /// RIR of that set; null when not entered (counts as 0).
   final int? rir;
+  int get rirOrZero => rir ?? 0;
 
   /// The workout this point comes from, so it can be opened.
   final String? sessionId;
@@ -83,10 +84,11 @@ enum ProgressStyle {
       .firstWhere((s) => s.name == name, orElse: () => ProgressStyle.barsLine);
 }
 
-enum _Change { first, weight, reps, same, less }
+enum _Change { first, weight, reps, rir, same, less }
 
 /// What changed from the workout before [i]: more weight, more reps at the
-/// same weight, nothing, or less.
+/// same weight, more reps in reserve at the same weight and reps, nothing, or
+/// less.
 _Change _changeAt(List<ProgressPoint> p, int i) {
   if (i == 0) return _Change.first;
   final a = p[i - 1], b = p[i];
@@ -95,6 +97,8 @@ _Change _changeAt(List<ProgressPoint> p, int i) {
   if (b.weight < a.weight - e) return _Change.less;
   if (b.reps > a.reps) return _Change.reps;
   if (b.reps < a.reps) return _Change.less;
+  if (b.rirOrZero > a.rirOrZero) return _Change.rir;
+  if (b.rirOrZero < a.rirOrZero) return _Change.less;
   return _Change.same;
 }
 
@@ -147,6 +151,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         : AppPalette.light;
     final weightColor = theme.colorScheme.primary;
     final repsColor = palette.proteinColor;
+    final rirColor = palette.carbsColor;
     final text = theme.textTheme;
     final p = pts[sel];
     final change = _changeAt(pts, sel);
@@ -157,11 +162,14 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         weightColor,
       ),
       _Change.reps => ('+${p.reps - pts[sel - 1].reps} reps', repsColor),
+      _Change.rir => ('+${p.rirOrZero - pts[sel - 1].rirOrZero} RIR', rirColor),
       _Change.same => ('Same', palette.textMuted),
       _Change.less => (
         p.weight < pts[sel - 1].weight
             ? '−${_num(pts[sel - 1].weight - p.weight)} ${widget.unit}'
-            : '−${pts[sel - 1].reps - p.reps} reps',
+            : p.reps < pts[sel - 1].reps
+            ? '−${pts[sel - 1].reps - p.reps} reps'
+            : '−${pts[sel - 1].rirOrZero - p.rirOrZero} RIR',
         theme.colorScheme.error,
       ),
     };
@@ -273,7 +281,8 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         Semantics(
           label:
               'Weight and reps for each workout. Selected: ${dateText(p.date)}, '
-              '${_num(p.weight)} ${widget.unit} for ${p.reps} reps.',
+              '${_num(p.weight)} ${widget.unit} for ${p.reps} reps, '
+              'RIR ${p.rirOrZero}.',
           child: LayoutBuilder(
             builder: (context, box) {
               void pick(double dx) {
@@ -293,13 +302,14 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                 onTapDown: (d) => pick(d.localPosition.dx),
                 onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
                 child: CustomPaint(
-                  size: Size(box.maxWidth, 200),
+                  size: Size(box.maxWidth, 200 + _ChartPainter.rirLane),
                   painter: _ChartPainter(
                     style: _style,
                     points: pts,
                     selected: sel,
                     weightColor: weightColor,
                     repsColor: repsColor,
+                    rirColor: rirColor,
                     muted: palette.textMuted,
                     ink: palette.textStrong,
                     grid: palette.border,
@@ -318,6 +328,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
           children: [
             _legend(context, weightColor, _style.weightLegend),
             _legend(context, repsColor, _style.repsLegend),
+            _legend(context, rirColor, 'RIR, above the dates'),
           ],
         ),
       ],
@@ -348,12 +359,19 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
 }
 
 class _ChartPainter extends CustomPainter {
-  static const left = 36.0, right = 36.0, top = 16.0, bottom = 26.0;
+  static const left = 36.0, right = 36.0, top = 16.0;
+
+  /// Height of the RIR row above the dates. Always shown: a set without RIR
+  /// counts as 0.
+  static const rirLane = 18.0;
 
   final ProgressStyle style;
   final List<ProgressPoint> points;
   final int selected;
-  final Color weightColor, repsColor, muted, ink, grid, error, surface;
+  final Color weightColor, repsColor, rirColor, muted, ink, grid, error;
+  final Color surface;
+
+  static const bottom = 26.0 + rirLane;
 
   _ChartPainter({
     required this.style,
@@ -361,6 +379,7 @@ class _ChartPainter extends CustomPainter {
     required this.selected,
     required this.weightColor,
     required this.repsColor,
+    required this.rirColor,
     required this.muted,
     required this.ink,
     required this.grid,
@@ -439,7 +458,7 @@ class _ChartPainter extends CustomPainter {
     // The chosen workout, shaded behind everything.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(_x(selected) - _cw / 2, 0, _cw, _h - bottom + 6),
+        Rect.fromLTWH(_x(selected) - _cw / 2, 0, _cw, _h - 26 + 6),
         const Radius.circular(6),
       ),
       _fill(grid.withValues(alpha: .5)),
@@ -471,6 +490,7 @@ class _ChartPainter extends CustomPainter {
       case ProgressStyle.butterflyColours:
         _butterfly(colourful: true);
     }
+    _rirRow();
     _dates();
   }
 
@@ -516,6 +536,25 @@ class _ChartPainter extends CustomPainter {
   void _repsAxisRight() {
     for (final v in _repsTicks) {
       _text(_num(v), _w - right + 6, _ry(v), repsColor, align: TextAlign.left);
+    }
+  }
+
+  /// Each workout's RIR in a row above the dates. A set without RIR counts
+  /// as 0 and is drawn faded.
+  void _rirRow() {
+    final y = _h - 26 - rirLane / 2 + 2;
+    _text('RIR', left - 6, y, rirColor, size: 9, align: TextAlign.right);
+    final every = math.max(1, (16 / _cw).ceil());
+    for (var i = 0; i < points.length; i++) {
+      if ((points.length - 1 - i) % every != 0 && i != selected) continue;
+      final p = points[i];
+      _text(
+        '${p.rirOrZero}',
+        _x(i),
+        y,
+        p.rir == null ? rirColor.withValues(alpha: .45) : rirColor,
+        size: i == selected ? 11 : 9,
+      );
     }
   }
 

@@ -141,6 +141,17 @@ void main() {
       expect(fields['nutriment_proteins'], '7.125');
     });
 
+    test('a few mg of sodium is not rounded away', () {
+      // 5.05 mg sodium per 100 g, as on a pack of oats.
+      final fields = const OffProductSubmission(
+        barcode: '8904320006433',
+        name: 'Rolled Oats',
+        salt: 0.012625,
+      ).toFields(language: 'en', appVersion: '1', comment: 'c');
+      expect(fields['nutriment_salt'], '0.012625');
+      expect(fields['nutriment_sodium'], '0.00505');
+    });
+
     test('a refusal from Open Food Facts surfaces its reason', () async {
       final service = _service(
         (r) async => http.Response(

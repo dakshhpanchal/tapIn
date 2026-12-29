@@ -5,8 +5,6 @@ import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_nutriments_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/physical_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
-import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
-import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:opennutritracker/core/utils/csv_row_parser.dart';
 
 /// Serializes the three exportable Hive datasets (intakes, user activities,
@@ -68,9 +66,6 @@ class CsvDataExporter {
     'vitamin_b6_per_100g',
     'vitamin_b12_per_100g',
     'niacin_per_100g',
-    // Worked out on export (drinks by their density), for spreadsheets; the
-    // importer ignores it.
-    'grams',
     // Appended last so an older CSV still parses. Mirrors
     // `MealDBO.dataVersion`: a row with `meal_source` of `off` and no value
     // here was written before #775 and holds its micronutrients in raw
@@ -159,7 +154,6 @@ class CsvDataExporter {
         _num(n.vitaminB6100),
         _num(n.vitaminB12100),
         _num(n.niacin100),
-        _num(_grams(intake)),
         _num(meal.dataVersion?.toDouble()),
       ];
       buf.writeln(cells.join(','));
@@ -379,12 +373,6 @@ class CsvDataExporter {
   /// Render a nullable numeric cell. Null and non-finite values (NaN, and
   /// an infinity a build before [_double] could store) become empty, so
   /// the importer reads them back as null instead of refusing the file.
-  /// The entry's weight in grams to 0.1 g, or null when it has none.
-  static double? _grams(IntakeDBO intake) {
-    final g = intakeGrams(IntakeEntity.fromIntakeDBO(intake));
-    return g == null || !g.isFinite ? null : (g * 10).round() / 10;
-  }
-
   static String _num(double? value) {
     if (value == null || !value.isFinite) return '';
     // Drop trailing `.0` for whole numbers so the CSV is easier to read

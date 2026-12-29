@@ -116,7 +116,7 @@ void main() {
       ]);
       var s = summarizeWorkout(now, history: [last]);
       expect(s.title, 'Bench press · set 2 of 2');
-      expect(s.text, 'Last time: 62.5 kg × 6');
+      expect(s.text, 'Last time: 62.5 kg × 6 · RIR 0');
 
       final first = _session([
         _ex('Bench press', [false, false]),

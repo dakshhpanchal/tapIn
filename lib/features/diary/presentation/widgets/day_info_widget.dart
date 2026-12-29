@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
+import 'package:opennutritracker/features/meal_detail/presentation/widgets/unusual_mineral_card.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
+import 'package:opennutritracker/core/utils/calc/mineral_check.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
@@ -184,6 +187,16 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
         .setDiarySortPreference(mealType.name, sortType.index);
   }
 
+  static List<MealEntity> _recipeIngredients(String id) {
+    try {
+      // Recipes are stored under their own keys, so look them up by id.
+      final recipe = locator<RecipeRepository>().getRecipeById(id);
+      return [for (final i in recipe?.ingredients ?? const []) i.snapshotMeal];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final trackedDay = widget.trackedDayEntity;
@@ -258,21 +271,6 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                             totalFatsGoal: trackedDay.fatGoal ?? 0.0,
                             totalProteinsGoal: trackedDay.proteinGoal ?? 0.0,
                           ),
-                          if (totalGrams(_allIntakes).round() > 0) ...[
-                            const SizedBox(height: Dimens.spacing8),
-                            Semantics(
-                              identifier: 'diary-food-weight',
-                              child: Text(
-                                S.of(context).foodWeightEaten(
-                                  gramsText(
-                                    totalGrams(_allIntakes),
-                                    Localizations.localeOf(context).toString(),
-                                  ),
-                                ),
-                                style: textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -287,6 +285,24 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
             // user's per-nutrient targets from Settings → Nutrient goals
             // when they've configured any (#173). No-op when there's
             // nothing logged for the current day yet.
+            // Foods with a mineral far too high (a label in mg read as g).
+            for (final issue in mineralIssues(
+              _allIntakes,
+              recipeIngredients: _recipeIngredients,
+            ))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Dimens.spacing16,
+                  Dimens.spacing8,
+                  Dimens.spacing16,
+                  0,
+                ),
+                child: UnusualMineralCard(
+                  meal: issue.target,
+                  foodName: issue.shownName,
+                  canFix: issue.fixable,
+                ),
+              ),
             if (_allIntakes.isNotEmpty)
               DailyNutrientPanel(
                 intakes: _allIntakes,

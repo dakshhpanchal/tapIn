@@ -11,7 +11,6 @@ import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/low_kcal_warning_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/calc/calorie_goal_calc.dart';
-import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
@@ -138,18 +137,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.didChangeAppLifecycleState(state);
   }
 
-  /// "1,240 g eaten" for the day's entries, or null when nothing has a weight.
-  static String? _foodWeightNote(
-    BuildContext context,
-    List<IntakeEntity> intakes,
-  ) {
-    final grams = totalGrams(intakes);
-    if (grams.round() <= 0) return null;
-    return S.of(context).foodWeightEaten(
-      gramsText(grams, Localizations.localeOf(context).toString()),
-    );
-  }
-
   Widget _getLoadingContent() {
     return const Center(child: CircularProgressIndicator());
   }
@@ -245,12 +232,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 weightKg: userWeightKg,
                 bodyWeightUnit: bodyWeightUnit,
               ),
-              ringNote: _foodWeightNote(context, [
-                ...breakfastIntakeList,
-                ...lunchIntakeList,
-                ...dinnerIntakeList,
-                ...snackIntakeList,
-              ]),
               // Steps as a subcard inside the dashboard, under the ring.
               bottom: trackSteps
                   ? QuickStepsWidget(

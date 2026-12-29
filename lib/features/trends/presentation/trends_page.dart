@@ -21,7 +21,6 @@ import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/food_weight_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
@@ -112,7 +111,6 @@ class _TrendsView extends StatelessWidget {
               trackWater: state.trackWater,
               stepsByDay: state.stepsByDay,
               trackSteps: state.trackSteps,
-              foodGramsByDay: state.foodGramsByDay,
               bodyWeightUnit: state.bodyWeightUnit,
             ),
             const SizedBox(height: Dimens.spacing16),
@@ -124,7 +122,6 @@ class _TrendsView extends StatelessWidget {
               trackSteps: state.trackSteps,
               waterByDay: state.waterByDay,
               trackWater: state.trackWater,
-              foodGramsByDay: state.foodGramsByDay,
               bodyWeightUnit: state.bodyWeightUnit,
               palette: palette,
             ),
@@ -149,23 +146,6 @@ class _TrendsView extends StatelessWidget {
               weightKg: trendWeights(state.weight).lastOrNull?.kg,
             ),
             const SizedBox(height: Dimens.spacing16),
-            if (state.foodGramsByDay.isNotEmpty) ...[
-              _DailyAmountCard(
-                identifier: 'trends-food-weight',
-                title: S.of(context).foodWeightTitle,
-                byDay: state.foodGramsByDay,
-                goal: 0,
-                rangeDays: state.windowDays,
-                palette: palette,
-                color: palette.fatColor,
-                header: (avg, _) => S.of(context).foodWeightHeader(
-                  gramsText(avg, Localizations.localeOf(context).toString()),
-                ),
-                value: (n) =>
-                    gramsText(n, Localizations.localeOf(context).toString()),
-              ),
-              const SizedBox(height: Dimens.spacing16),
-            ],
             if (state.trackWater) ...[
               _DailyAmountCard(
                 identifier: 'trends-water',
@@ -1005,7 +985,6 @@ class _SummaryCard extends StatefulWidget {
   final bool trackWater;
   final Map<DateTime, int> stepsByDay;
   final bool trackSteps;
-  final Map<DateTime, int> foodGramsByDay;
   final BodyWeightUnit bodyWeightUnit;
   const _SummaryCard({
     required this.days,
@@ -1017,7 +996,6 @@ class _SummaryCard extends StatefulWidget {
     required this.trackWater,
     this.stepsByDay = const {},
     this.trackSteps = false,
-    this.foodGramsByDay = const {},
     required this.bodyWeightUnit,
   });
 
@@ -1136,18 +1114,6 @@ class _SummaryCardState extends State<_SummaryCard> {
           ),
         ));
       }
-      final grams = [
-        for (var d = periodStart;
-            !d.isAfter(weekEnd);
-            d = DateTime(d.year, d.month, d.day + 1))
-          if ((widget.foodGramsByDay[d] ?? 0) > 0) widget.foodGramsByDay[d]!,
-      ];
-      if (grams.isNotEmpty) {
-        tiles.add((
-          s.foodWeightAvgLabel,
-          gramsText(grams.reduce((a, b) => a + b) / grams.length, locale),
-        ));
-      }
       final sorted = [...logged]..sort((a, b) => a.kcal.compareTo(b.kcal));
       tiles
         ..add((s.trendsHighestDayLabel, '${kcal(sorted.last.kcal)} $unit'))
@@ -1166,7 +1132,6 @@ class _SummaryCardState extends State<_SummaryCard> {
           trackWater: widget.trackWater,
           stepsByDay: widget.stepsByDay,
           trackSteps: widget.trackSteps,
-          foodGramsByDay: widget.foodGramsByDay,
           bodyWeightUnit: widget.bodyWeightUnit,
           workouts: locator.isRegistered<GymCubit>()
               ? locator<GymCubit>().state.sessions
@@ -1438,7 +1403,6 @@ class _CheckinCard extends StatefulWidget {
   final bool trackSteps;
   final Map<DateTime, int> waterByDay;
   final bool trackWater;
-  final Map<DateTime, int> foodGramsByDay;
   final BodyWeightUnit bodyWeightUnit;
   final AppPalette palette;
 
@@ -1449,7 +1413,6 @@ class _CheckinCard extends StatefulWidget {
     required this.trackSteps,
     required this.waterByDay,
     required this.trackWater,
-    this.foodGramsByDay = const {},
     required this.bodyWeightUnit,
     required this.palette,
   });
@@ -1524,7 +1487,6 @@ class _CheckinCardState extends State<_CheckinCard> {
           trackWater: widget.trackWater,
           stepsByDay: widget.stepsByDay,
           trackSteps: widget.trackSteps,
-          foodGramsByDay: widget.foodGramsByDay,
           bodyWeightUnit: widget.bodyWeightUnit,
           workouts: locator.isRegistered<GymCubit>()
               ? locator<GymCubit>().state.sessions
@@ -1545,7 +1507,6 @@ class _CheckinCardState extends State<_CheckinCard> {
       days: _samplesOf(widget.days),
       weights: widget.weights,
       stepsByDay: widget.trackSteps ? widget.stepsByDay : const {},
-      foodGramsByDay: widget.foodGramsByDay,
       monthly: _monthly,
       lastDay: trendsEndDay(),
       today: DateTime(now.year, now.month, now.day),
@@ -1642,14 +1603,6 @@ class _CheckinCardState extends State<_CheckinCard> {
                   formatSteps(context, r.avgSteps!),
                   thin: r.stepDays < checkinMinLoggedDays,
                   sub: s.checkinStepsSub,
-                ),
-        if (widget.foodGramsByDay.isNotEmpty)
-          r.avgFoodGrams == null
-              ? none
-              : value(
-                  gramsText(r.avgFoodGrams!, locale),
-                  thin: r.kcalThin,
-                  sub: s.foodWeightSub,
                 ),
       ];
       return Semantics(

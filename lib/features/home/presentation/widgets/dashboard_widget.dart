@@ -28,9 +28,6 @@ class DashboardWidget extends StatefulWidget {
   /// A subcard inside the dashboard, under the ring: the steps.
   final Widget? bottom;
 
-  /// A short line under the ring, e.g. how much food was eaten by weight.
-  final String? ringNote;
-
   const DashboardWidget({
     super.key,
     required this.totalKcalSupplied,
@@ -45,7 +42,6 @@ class DashboardWidget extends StatefulWidget {
     required this.totalProteinsGoal,
     this.topRight,
     this.bottom,
-    this.ringNote,
   });
 
   @override
@@ -203,18 +199,6 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                     ),
                   ],
                 ),
-                if (widget.ringNote != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Dimens.spacing8),
-                    child: Semantics(
-                      identifier: 'home-food-weight',
-                      child: Text(
-                        widget.ringNote!,
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(color: palette.textMuted),
-                      ),
-                    ),
-                  ),
                 if (widget.bottom != null) ...[
                   const SizedBox(height: Dimens.spacing20),
                   widget.bottom!,

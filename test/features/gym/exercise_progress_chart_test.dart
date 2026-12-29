@@ -100,4 +100,55 @@ void main() {
     await tester.pump();
     expect(find.text('+1 plates'), findsOneWidget);
   });
+
+  group('RIR', () {
+    final pts = [
+      ProgressPoint(date: DateTime(2026, 10, 1), weight: 60, reps: 8, rir: 1),
+      ProgressPoint(date: DateTime(2026, 10, 8), weight: 60, reps: 8, rir: 3),
+      ProgressPoint(date: DateTime(2026, 10, 15), weight: 60, reps: 8),
+    ];
+
+    Size chartSize(WidgetTester tester) =>
+        tester.getSize(find.byKey(const ValueKey('progress-chart')));
+
+    testWidgets('gets its own row and legend in every look', (tester) async {
+      await tester.pumpWidget(
+        _wrap(ExerciseProgressChart(points: pts, unit: 'kg')),
+      );
+      expect(find.text('RIR, above the dates'), findsOneWidget);
+      expect(chartSize(tester).height, 200 + 18);
+      expect(
+        find.bySemanticsLabel(RegExp(r'60 kg for 8 reps, RIR 0\.')),
+        findsOneWidget,
+      );
+      for (final s in ProgressStyle.values) {
+        await _pick(tester, s);
+        expect(tester.takeException(), isNull, reason: s.label);
+      }
+    });
+
+    testWidgets('shown even before any RIR is entered, as 0', (tester) async {
+      await tester.pumpWidget(
+        _wrap(ExerciseProgressChart(points: _points(4), unit: 'kg')),
+      );
+      expect(find.text('RIR, above the dates'), findsOneWidget);
+      expect(chartSize(tester).height, 200 + 18);
+      expect(find.bySemanticsLabel(RegExp(r'RIR 0\.')), findsOneWidget);
+    });
+
+    testWidgets('same weight and reps: the RIR change is named', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(ExerciseProgressChart(points: pts, unit: 'kg')),
+      );
+      // Latest has no RIR, so 0: three fewer than last time.
+      expect(find.text('−3 RIR'), findsOneWidget);
+      final box = tester.getRect(find.byKey(const ValueKey('progress-chart')));
+      await tester.tapAt(Offset(box.center.dx, box.center.dy));
+      await tester.pump();
+      expect(find.text('+2 RIR'), findsOneWidget);
+      expect(find.textContaining('60 kg × 8 reps · RIR 3'), findsOneWidget);
+    });
+  });
 }

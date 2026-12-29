@@ -147,11 +147,14 @@ class _SessionDetail extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Text(
-                            '${weightShown(e.sets[i].weightKg, plates: e.plates, useLb: useLb)} '
-                            '${unitFor(plates: e.plates, useLb: useLb)}'
-                            ' × ${e.sets[i].reps}'
-                            '${rirSuffix(e.sets[i].rir)}',
+                          // Wraps rather than overflowing on a narrow screen.
+                          Flexible(
+                            child: Text(
+                              '${weightShown(e.sets[i].weightKg, plates: e.plates, useLb: useLb)} '
+                              '${unitFor(plates: e.plates, useLb: useLb)}'
+                              ' × ${e.sets[i].reps}'
+                              '${rirSuffix(e.sets[i].rir)}',
+                            ),
                           ),
                         ],
                       ),

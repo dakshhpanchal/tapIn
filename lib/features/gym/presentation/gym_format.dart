@@ -33,9 +33,8 @@ double fromDisplayWeight(double value, bool useLb) =>
 String weightText(double kg, bool useLb) =>
     formatWeight(toDisplayWeight(kg, useLb));
 
-/// " · RIR 2" after a set's reps, or nothing when no RIR was entered (which
-/// counts as 0).
-String rirSuffix(int? rir) => rir == null ? '' : ' · RIR $rir';
+/// " · RIR 2" after a set's reps; a set without RIR shows 0, as it counts.
+String rirSuffix(int? rir) => ' · RIR ${rir ?? 0}';
 
 /// "1h 05m", "42m", "0m".
 String formatDuration(Duration d) {

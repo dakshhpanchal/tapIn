@@ -95,7 +95,7 @@ class OffProductSubmission {
   }
 
   static String _number(double v) {
-    final text = v.toStringAsFixed(3);
+    final text = v.toStringAsFixed(6);
     return text.contains('.')
         ? text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
         : text;

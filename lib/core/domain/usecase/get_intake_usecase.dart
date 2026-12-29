@@ -42,12 +42,6 @@ class GetIntakeUsecase {
   DateTime _logicalToday(int offsetHours, int offsetMinutes) =>
       DayBoundaryCalc.currentLogicalDayLabel(offsetHours, offsetMinutes);
 
-  /// Every logged entry, of every day.
-  Future<List<IntakeEntity>> getAllIntakes() async => [
-    for (final dbo in await _intakeRepository.getAllIntakesDBO())
-      IntakeEntity.fromIntakeDBO(dbo),
-  ];
-
   Future<List<IntakeEntity>> _getIntakeByDay(
     IntakeTypeEntity type,
     DateTime day, {

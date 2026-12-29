@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
+import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
+import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
@@ -175,6 +178,75 @@ void main() {
   testWidgets('a plain food has no ingredients to edit', (tester) async {
     await open(tester, _rice);
     expect(find.text(l10nEn.editIngredientsAction), findsNothing);
+  });
+
+  group('the entry can be opened', () {
+    Future<List<RouteSettings>> openFrom(
+      WidgetTester tester,
+      MealEntity meal,
+    ) async {
+      getIt.registerSingleton<RecipeRepository>(_Recipes());
+      final pushed = <RouteSettings>[];
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => EnergyUnitProvider(),
+          child: MaterialApp(
+            localizationsDelegates: const [S.delegate],
+            supportedLocales: S.supportedLocales,
+            onGenerateRoute: (settings) {
+              if (settings.name != '/') pushed.add(settings);
+              return MaterialPageRoute(
+                settings: settings,
+                builder: (context) => Scaffold(
+                  body: settings.name == '/'
+                      ? TextButton(
+                          child: const Text('entry'),
+                          onPressed: () => showEditIntake(
+                            context,
+                            IntakeEntity(
+                              id: 'i1',
+                              unit: 'g',
+                              amount: 100,
+                              type: IntakeTypeEntity.lunch,
+                              meal: meal,
+                              dateTime: DateTime(2026, 12, 24),
+                            ),
+                            false,
+                          ),
+                        )
+                      : Text('${settings.name}'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('entry'));
+      await tester.pumpAndSettle();
+      return pushed;
+    }
+
+    testWidgets('a recipe opens the recipe', (tester) async {
+      final pushed = await openFrom(tester, _recipe.toMealEntity());
+      await tester.tap(find.text(l10nEn.openRecipeAction));
+      await tester.pumpAndSettle();
+      expect(pushed.single.name, NavigationOptions.recipeDetailRoute);
+      expect(
+        (pushed.single.arguments as RecipeDetailArguments).recipeId,
+        _recipe.id,
+      );
+    });
+
+    testWidgets('a food opens the food on its day and meal', (tester) async {
+      final pushed = await openFrom(tester, _rice);
+      await tester.tap(find.text(l10nEn.openFoodAction));
+      await tester.pumpAndSettle();
+      expect(pushed.single.name, NavigationOptions.mealDetailRoute);
+      final args = pushed.single.arguments as MealDetailScreenArguments;
+      expect(args.mealEntity, _rice);
+      expect(args.intakeTypeEntity, IntakeTypeEntity.lunch);
+      expect(args.day, DateTime(2026, 12, 24));
+    });
   });
 
   testWidgets('every My foods row has the same menu', (tester) async {

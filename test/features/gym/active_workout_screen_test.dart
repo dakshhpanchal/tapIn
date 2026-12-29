@@ -239,7 +239,20 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Started'), findsOneWidget);
-    expect(find.text('60 kg × 8'), findsOneWidget); // last time, this set
+    // Under this set, each number under its own column.
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp('Last time: 60 kg, 8 reps, RIR 0')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+    final lastKg = tester.getCenter(find.text('60').last);
+    final lastReps = tester.getCenter(find.text('8').last);
+    final kgField = tester.getCenter(find.byType(TextField).at(0));
+    final repsField = tester.getCenter(find.byType(TextField).at(1));
+    expect(lastKg.dx, closeTo(kgField.dx, 0.5));
+    expect(lastReps.dx, closeTo(repsField.dx, 0.5));
+    expect(lastKg.dy, greaterThan(kgField.dy));
     expect(find.textContaining('Go heavier'), findsOneWidget); // last note
 
     await tester.enterText(
@@ -495,7 +508,7 @@ void main() {
 
     await tester.pumpWidget(app(home: SessionDetailScreen(session: logged)));
     await tester.pumpAndSettle();
-    expect(find.text('60 kg × 8'), findsOneWidget);
+    expect(find.text('60 kg × 8 · RIR 0'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Edit Workout'));
     await tester.pumpAndSettle();
@@ -524,7 +537,7 @@ void main() {
     // The detail screen behind shows the corrected numbers.
     expect(find.text('Chest day'), findsWidgets);
     expect(find.text('60 kg × 10 · RIR 2'), findsOneWidget);
-    expect(find.text('60 kg × 8'), findsNothing);
+    expect(find.text('60 kg × 8 · RIR 0'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

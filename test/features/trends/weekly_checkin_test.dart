@@ -76,26 +76,6 @@ void main() {
       expect(now.stepDays, 0);
     });
 
-    test('food weight averages the days that have any, to the last day', () {
-      final rows = checkinRows(
-        days: [
-          for (var i = 0; i < 7; i++) day(DateTime(2026, 11, 30 + i), 2000),
-        ],
-        weights: const [],
-        foodGramsByDay: {
-          DateTime(2026, 11, 30): 1500,
-          DateTime(2026, 12, 1): 2100,
-          // Today is still being logged: left out.
-          DateTime(2026, 12, 9): 400,
-        },
-        monthly: false,
-        lastDay: lastDay,
-        today: today,
-      );
-      expect(rows.single.start, lastMonday);
-      expect(rows.single.avgFoodGrams, 1800);
-    });
-
     test('change skips a week without a weight', () {
       final rows = checkinRows(
         days: [day(DateTime(2026, 11, 24), 2000)],

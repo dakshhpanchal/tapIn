@@ -80,7 +80,7 @@ WorkoutLiveSummary summarizeWorkout(
         : 'Last time: '
               '${weightShown(last.weightKg, plates: before!.plates, useLb: useLb)} '
               '${unitFor(plates: before.plates, useLb: useLb)}'
-              ' × ${last.reps}${rirSuffix(last.rir)}';
+              ' × ${last.reps} · RIR ${last.rirOrZero}';
   }
 
   return WorkoutLiveSummary(

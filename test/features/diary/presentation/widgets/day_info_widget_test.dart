@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
+import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -18,6 +21,59 @@ import '../../../../helpers/test_l10n.dart';
 class _FakeMealDetailBloc extends Fake implements MealDetailBloc {}
 
 class _FakeHomeBloc extends Fake implements HomeBloc {}
+
+MealEntity _food(
+  String code,
+  String? name,
+  double sodium, {
+  MealSourceEntity source = MealSourceEntity.off,
+}) => MealEntity(
+  code: code,
+  name: name,
+  url: null,
+  mealQuantity: '100',
+  mealUnit: 'g',
+  servingQuantity: null,
+  servingUnit: 'g',
+  servingSize: null,
+  nutriments: MealNutrimentsEntity(
+    energyKcal100: 398,
+    carbohydrates100: 65,
+    fat100: 7,
+    proteins100: 17,
+    sugars100: null,
+    saturatedFat100: null,
+    fiber100: null,
+    sodium100: sodium,
+  ),
+  source: source,
+);
+
+final _oats = _food('8904320006433', null, 5050);
+
+class _Recipes extends Fake implements RecipeRepository {
+  @override
+  RecipeEntity? getRecipeById(String id) => id == 'oats-cheele'
+      ? RecipeEntity(
+          id: 'oats-cheele',
+          name: 'Oats Cheele',
+          description: null,
+          ingredients: [
+            RecipeIngredientEntity(
+              snapshotMeal: _oats,
+              amount: 100,
+              unit: 'g',
+              convertedAmountG: 100,
+            ),
+          ],
+          totalWeightG: 100,
+          aggregatedNutrimentsPer100: _oats.nutriments,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+          servingsCount: null,
+        )
+      : null;
+}
 
 class _SingleProfileGetProfilesUsecase implements GetProfilesUsecase {
   static final _profile = ProfileEntity(
@@ -117,6 +173,7 @@ void main() {
     final locator = GetIt.instance;
     locator.registerFactory<MealDetailBloc>(_FakeMealDetailBloc.new);
     locator.registerFactory<HomeBloc>(_FakeHomeBloc.new);
+    locator.registerSingleton<RecipeRepository>(_Recipes());
     locator.registerFactory<GetProfilesUsecase>(
       _SingleProfileGetProfilesUsecase.new,
     );
@@ -129,6 +186,34 @@ void main() {
   // #1305: OMAD puts breakfast, lunch and snack at 0 %. Food that still lands
   // in breakfast must get a section, or it counts toward the day with no way
   // to see, edit or delete it. Empty 0 % sections stay hidden.
+  testWidgets('a recipe with a wrong mineral names it and offers a fix', (
+    WidgetTester tester,
+  ) async {
+    await _pumpOmadDay(
+      tester,
+      breakfastIntake: [
+        IntakeEntity(
+          id: 'oats-entry',
+          unit: 'g',
+          amount: 100,
+          type: IntakeTypeEntity.breakfast,
+          dateTime: DateTime(2026, 6, 15, 8),
+          meal: _food(
+            'oats-cheele',
+            'Oats Cheele',
+            5000,
+            source: MealSourceEntity.recipe,
+          ),
+        ),
+      ],
+    );
+    expect(
+      find.textContaining('Oats Cheele: Sodium looks too high'),
+      findsOneWidget,
+    );
+    expect(find.text('Fix'), findsOneWidget);
+  });
+
   testWidgets('a 0 % meal section with intakes is shown, an empty one is not',
       (WidgetTester tester) async {
     await _pumpOmadDay(

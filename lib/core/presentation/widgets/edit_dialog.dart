@@ -3,6 +3,9 @@ import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/recipes/domain/entity/entry_ingredients.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/entry_ingredients_screen.dart';
@@ -34,6 +37,29 @@ Future<Map<String, dynamic>?> showEditIntake(
     ),
   );
   if (result is double) return {'amount': result};
+  if (result == EditDialog.open) {
+    final recipeId = intake.meal.source == MealSourceEntity.recipe
+        ? intake.meal.code
+        : null;
+    if (recipeId != null &&
+        locator<RecipeRepository>().getRecipeById(recipeId) != null) {
+      await navigator.pushNamed(
+        NavigationOptions.recipeDetailRoute,
+        arguments: RecipeDetailArguments(recipeId: recipeId),
+      );
+    } else {
+      await navigator.pushNamed(
+        NavigationOptions.mealDetailRoute,
+        arguments: MealDetailScreenArguments(
+          intake.meal,
+          intake.type,
+          intake.dateTime,
+          usesImperialUnits,
+        ),
+      );
+    }
+    return null;
+  }
   if (result != EditDialog.editIngredients || editable == null) return null;
   return navigator.push<Map<String, dynamic>>(
     MaterialPageRoute(builder: (_) => EntryIngredientsScreen(entry: editable)),
@@ -43,6 +69,9 @@ Future<Map<String, dynamic>?> showEditIntake(
 class EditDialog extends StatefulWidget {
   /// Popped when the user asks for the ingredients instead of the amount.
   static const editIngredients = 'ingredients';
+
+  /// Popped when the user wants to see the food or recipe itself.
+  static const open = 'open';
 
   final bool canEditIngredients;
   final IntakeEntity intakeEntity;
@@ -110,6 +139,21 @@ class _EditDialogState extends State<EditDialog> {
                               ) ??
                               1,
                         ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Dimens.spacing16),
+            child: Semantics(
+              identifier: 'edit-intake-open',
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: Text(
+                  widget.intakeEntity.meal.source == MealSourceEntity.recipe
+                      ? S.of(context).openRecipeAction
+                      : S.of(context).openFoodAction,
+                ),
+                onPressed: () => Navigator.of(context).pop(EditDialog.open),
+              ),
             ),
           ),
           if (widget.canEditIngredients)

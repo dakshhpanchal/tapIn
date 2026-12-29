@@ -104,8 +104,8 @@ void main() {
       find.textContaining('2 earlier workouts were logged in kg'),
       findsOneWidget,
     );
-    expect(find.text('Heaviest 70 kg × 8'), findsOneWidget);
-    expect(find.text('Heaviest 5 plates × 10'), findsOneWidget);
+    expect(find.text('Heaviest 70 kg × 8 · RIR 0'), findsOneWidget);
+    expect(find.text('Heaviest 5 plates × 10 · RIR 0'), findsOneWidget);
     expect(find.text('Workouts (4)'), findsOneWidget);
   });
 
@@ -114,7 +114,7 @@ void main() {
       tester,
       const ExerciseProgressScreen(exerciseId: 'press', name: 'Press'),
     );
-    final row = find.text('Heaviest 70 kg × 8');
+    final row = find.text('Heaviest 70 kg × 8 · RIR 0');
     await tester.ensureVisible(row);
     await tester.tap(row);
     await tester.pumpAndSettle();

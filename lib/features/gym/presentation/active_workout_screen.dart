@@ -475,10 +475,6 @@ class _ExerciseCard extends StatelessWidget {
             Row(
               children: [
                 const SizedBox(width: 36, child: Text('Set')),
-                const Expanded(
-                  flex: 3,
-                  child: Center(child: Text('Last Time')),
-                ),
                 Expanded(
                   flex: 2,
                   child: Center(
@@ -548,17 +544,28 @@ class _ExerciseCard extends StatelessWidget {
     );
   }
 
-  /// What the same working set was last time, e.g. "60 kg × 8"; null for
-  /// warm-ups and sets beyond what was done before.
-  String? _previousFor(int s) {
+  /// What the same working set was last time, split into the weight, reps
+  /// and RIR columns (a blank RIR counts as 0); null for warm-ups and sets
+  /// beyond what was done before.
+  LastTimeSet? _previousFor(int s) {
     final before = previous;
     if (before == null) return null;
     final set = previousSet(exercise, s, before);
     if (set == null) return null;
-    // In the unit it was logged in, even if the exercise has been switched.
-    return '${weightShown(set.weightKg, plates: before.plates, useLb: useLb)} '
-        '${unitFor(plates: before.plates, useLb: useLb)}'
-        ' × ${set.reps}${rirSuffix(set.rir)}';
+    final shown = weightShown(
+      set.weightKg,
+      plates: before.plates,
+      useLb: useLb,
+    );
+    return (
+      // The unit only when it was logged in another one (the exercise was
+      // switched between kg and plates); the header names it otherwise.
+      weight: before.plates == exercise.plates
+          ? shown
+          : '$shown ${unitFor(plates: before.plates, useLb: useLb)}',
+      reps: '${set.reps}',
+      rir: '${set.rirOrZero}',
+    );
   }
 
   /// Working sets are numbered 1, 2, 3...; warm-ups show "W".
@@ -572,9 +579,12 @@ class _ExerciseCard extends StatelessWidget {
   }
 }
 
+/// Last time's numbers for one set, each shown under its own column.
+typedef LastTimeSet = ({String weight, String reps, String rir});
+
 class _SetRow extends StatefulWidget {
   final String number;
-  final String? previous;
+  final LastTimeSet? previous;
   final SetEntry set;
   final bool useLb;
   final bool plates;
@@ -669,62 +679,101 @@ class _SetRowState extends State<_SetRow> {
     return Container(
       color: done ? scheme.primaryContainer.withValues(alpha: 0.35) : null,
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 36,
-            child: PopupMenuButton<String>(
-              tooltip: 'Set Options',
-              padding: EdgeInsets.zero,
-              onSelected: (v) =>
-                  v == 'delete' ? widget.onDelete() : widget.onToggleWarmup(),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'warmup',
-                  child: Text(
-                    widget.set.warmup ? 'Make Working Set' : 'Mark as Warm-Up',
-                  ),
-                ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete Set')),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  widget.number,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: widget.set.warmup ? scheme.tertiary : null,
+          Row(
+            children: [
+              SizedBox(
+                width: 36,
+                child: PopupMenuButton<String>(
+                  tooltip: 'Set Options',
+                  padding: EdgeInsets.zero,
+                  onSelected: (v) => v == 'delete'
+                      ? widget.onDelete()
+                      : widget.onToggleWarmup(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'warmup',
+                      child: Text(
+                        widget.set.warmup
+                            ? 'Make Working Set'
+                            : 'Mark as Warm-Up',
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete Set'),
+                    ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      widget.number,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: widget.set.warmup ? scheme.tertiary : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              Expanded(flex: 2, child: _field(_weight, decimal: true)),
+              Expanded(flex: 2, child: _field(_reps, decimal: false)),
+              Expanded(flex: 2, child: _field(_rir, decimal: false, hint: '0')),
+              SizedBox(
+                width: 48,
+                child: Checkbox(
+                  value: done,
+                  onChanged: (v) => widget.onDone(v ?? false),
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              widget.previous ?? '–',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
+          // What this set was last time: kg under kg, reps under reps, RIR
+          // under RIR, in the same columns as the fields above.
+          if (widget.previous case final last?)
+            Semantics(
+              label:
+                  'Last time: ${last.weight} ${widget.plates ? 'plates' : (widget.useLb ? 'lb' : 'kg')}, '
+                  '${last.reps} reps, RIR ${last.rir}',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                child: Row(
+                  children: [
+                    SizedBox(width: 36, child: _last(context, 'Last')),
+                    Expanded(
+                      flex: 2,
+                      child: Center(child: _last(context, last.weight)),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Center(child: _last(context, last.reps)),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Center(child: _last(context, last.rir)),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Expanded(flex: 2, child: _field(_weight, decimal: true)),
-          Expanded(flex: 2, child: _field(_reps, decimal: false)),
-          Expanded(flex: 2, child: _field(_rir, decimal: false, hint: '0')),
-          SizedBox(
-            width: 48,
-            child: Checkbox(
-              value: done,
-              onChanged: (v) => widget.onDone(v ?? false),
-            ),
-          ),
         ],
       ),
     );
   }
+
+  Widget _last(BuildContext context, String text) => Text(
+    text,
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.visible,
+    style: Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
+  );
 
   Widget _field(
     TextEditingController c, {

@@ -1,3 +1,5 @@
+import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 
 /// A mineral in a food that is far above what foods contain, usually a label
@@ -48,3 +50,54 @@ List<MineralFlag> unusualMinerals(MealNutrimentsEntity n) => [
     if (read(n).isFinite && read(n) > mineralLimitsMg[key]!)
       (key: key, name: name, value: read(n)),
 ];
+
+/// A logged food whose mineral looks wrong. [target] is the food to correct:
+/// the entry's own food, or for a recipe the ingredient the value comes from.
+/// [shownName] is what the entry is called in the log. [fixable] is false
+/// for a recipe whose wrong ingredient could not be found.
+typedef MineralIssue = ({MealEntity target, String shownName, bool fixable});
+
+/// The foods behind the unusual minerals in [intakes], one per food to
+/// correct. [recipeIngredients] gives a recipe's current ingredients by id,
+/// used when an entry has no ingredients of its own.
+List<MineralIssue> mineralIssues(
+  List<IntakeEntity> intakes, {
+  List<MealEntity> Function(String recipeId)? recipeIngredients,
+}) {
+  final seen = <String>{};
+  final issues = <MineralIssue>[];
+  void add(MealEntity target, String shownName, {bool fixable = true}) {
+    final id = target.code ?? 'name:${target.name}';
+    if (seen.add(id)) {
+      issues.add((target: target, shownName: shownName, fixable: fixable));
+    }
+  }
+
+  for (final intake in intakes) {
+    final meal = intake.meal;
+    final flags = unusualMinerals(meal.nutriments);
+    if (flags.isEmpty) continue;
+    final shown = meal.name ?? '';
+    if (meal.source != MealSourceEntity.recipe) {
+      add(meal, shown);
+      continue;
+    }
+    final parts =
+        intake.ingredients?.map((i) => i.snapshotMeal).toList() ??
+        (meal.code == null
+            ? const <MealEntity>[]
+            : recipeIngredients?.call(meal.code!) ?? const <MealEntity>[]);
+    final keys = {for (final f in flags) f.key};
+    final culprits = parts.where(
+      (p) => unusualMinerals(p.nutriments).any((f) => keys.contains(f.key)),
+    );
+    if (culprits.isEmpty) {
+      // Still worth saying, but there is no one food to correct.
+      add(meal, shown, fixable: false);
+    }
+    for (final c in culprits) {
+      add(c, shown);
+    }
+  }
+  return issues;
+}
