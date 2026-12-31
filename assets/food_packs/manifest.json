@@ -68,10 +68,10 @@
     "IN"
    ],
    "license": "No licence stated; published as publicly and freely available",
-   "attribution": "Indian Nutrient Databank (INDB), Lindsay Jaacks et al., Current Developments in Nutrition, 2024. Recipe values derived from ICMR-NIN Indian Food Composition Tables 2017, with UK (CoFID) and USDA values for ingredients not in IFCT.",
+   "attribution": "Indian Nutrient Databank (INDB), Lindsay Jaacks et al., Current Developments in Nutrition, 2024. Recipe values derived from ICMR-NIN Indian Food Composition Tables 2017, with UK (CoFID) and USDA values for ingredients not in IFCT. Fried dishes and those made with stock were recalculated for tapIn from INDB's recipes.",
    "url": "https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-",
-   "version": "INDB, 1,014 recipes",
-   "count": 1014,
+   "version": "INDB, 1000 of 1,014 recipes",
+   "count": 1000,
    "file": "indb.json"
   },
   {

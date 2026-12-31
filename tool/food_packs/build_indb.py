@@ -6,17 +6,18 @@ https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-. The repository
 carries no licence file; the paper says the files are "publicly and freely
 available". Its raw-food half (ICMR-NIN IFCT 2017) is not in the repository.
 
-    pip install openpyxl
-    python3 build_indb.py INDB.xlsx out.json
+    python3 build_indb.py <folder with INDB.xlsx, recipes.xlsx and
+                           recipes_servingsize.xlsx> out.json
 
 The serving weight is not a column, so it is worked out from the energy of one
-serving against the energy per 100 g.
+serving against the energy per 100 g. Dishes with frying oil or stock are worked
+out again from their recipe first (see indb_fixes.py).
 """
 import sys
 
-import openpyxl
-
-from common import clean_name, num, physically_possible, write_pack, COLS
+from common import clean_name, num, physically_possible, read_xlsx, write_pack, COLS
+from corrections import correct
+from indb_fixes import NUTRIENTS, Recipes
 
 CATEGORY = {
     "ASC": "Indian recipes (Art & Science of Cooking)",
@@ -25,9 +26,8 @@ CATEGORY = {
 }
 
 
-def main(xlsx, out_path):
-    wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
-    rows = list(wb.worksheets[0].iter_rows(values_only=True))
+def main(folder, out_path):
+    rows = read_xlsx(f"{folder}/INDB.xlsx")
     idx = {name: i for i, name in enumerate(rows[0])}
 
     def get(r, col, scale=1.0):
@@ -39,12 +39,29 @@ def main(xlsx, out_path):
         except (TypeError, ValueError):
             return None
 
+    recipes = Recipes(
+        {r[idx["food_code"]]: {n: get(r, n) for n in NUTRIENTS} for r in rows[1:]},
+        read_xlsx(f"{folder}/recipes.xlsx"),
+        read_xlsx(f"{folder}/recipes_servingsize.xlsx"))
+
     foods = []
     for r in rows[1:]:
         code = r[idx["food_code"]]
         name = r[idx["food_name"]]
         if not code or not name:
             continue
+        serving = None
+        fixed = recipes.fix(code)
+        if fixed:
+            per100, serving, why = fixed
+            if per100 is None:
+                print(f"left out {code} {name}: {why}")
+                continue
+            print(f"recalculated {code} {name}: {why}")
+            r = list(r)
+            for n, v in per100.items():
+                if get(r, n) is not None:
+                    r[idx[n]] = v
         kcal = get(r, "energy_kcal")
         if kcal is None:
             continue
@@ -83,7 +100,7 @@ def main(xlsx, out_path):
         unit = r[idx["servings_unit"]] if "servings_unit" in idx else None
         serving_kcal = get(r, "unit_serving_energy_kcal")
         if unit and serving_kcal and kcal > 0:
-            grams = serving_kcal / kcal * 100
+            grams = serving or serving_kcal / kcal * 100
             if 5 <= grams <= 1500:
                 portions.append([f"1 {str(unit).strip()}", num(grams, 0)])
 
@@ -106,9 +123,10 @@ def main(xlsx, out_path):
                        "Current Developments in Nutrition, 2024. Recipe values "
                        "derived from ICMR-NIN Indian Food Composition Tables "
                        "2017, with UK (CoFID) and USDA values for ingredients "
-                       "not in IFCT.",
+                       "not in IFCT. Fried dishes and those made with stock "
+                       "were recalculated for tapIn from INDB's recipes.",
         "url": "https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-",
-        "version": "INDB, 1,014 recipes",
+        "version": f"INDB, {len(correct('indb', foods)[0])} of 1,014 recipes",
     }
     write_pack(out_path, meta, foods)
 

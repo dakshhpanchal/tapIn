@@ -13,12 +13,23 @@ Settings shows. Rebuild a pack, then rebuild the manifest.
 |---|---|---|---|
 | `usda` | everywhere | USDA FoodData Central: SR Legacy 2018 + Foundation Foods 2025 | CC0 1.0, public domain |
 | `ifct` | India | Indian Food Composition Tables 2017, ICMR-NIN, via the structured copy at github.com/nodef/ifct2017 | Book values © ICMR-NIN; the digital copy is AGPL-3.0 (compatible with this app's GPL-3.0) |
-| `indb` | India | Indian Nutrient Databank, 1,014 Indian dishes | No licence stated; published as "publicly and freely available" |
+| `indb` | India | Indian Nutrient Databank, 1,000 of its 1,014 Indian dishes (see `indb_fixes.py`) | No licence stated; published as "publicly and freely available" |
 | `cofid` | UK, Ireland | McCance and Widdowson's Composition of Foods, 2021 | Open Government Licence v3.0 |
 | `cnf` | Canada | Canadian Nutrient File 2015, Health Canada | Free use with credit "Canadian Nutrient File, Health Canada, 2015"; values unmodified; not an official version |
 | `afcd` | Australia, NZ | Australian Food Composition Database, Release 3 | CC BY 4.0, credit "(c) Food Standards Australia New Zealand" |
 
 Every pack's licence and credit line is shown in Settings → Food databases.
+
+## Corrections
+
+The published tables have errors: oils with no energy, a cup of yogurt that
+weighs 26 kg, dishes that count all their frying oil as eaten. `corrections.py`
+puts them right or leaves the entry out, and gives the reason for each rule.
+`indb_fixes.py` works out INDB's fried dishes and soups again from its recipes,
+with the oil that published fried dishes take up; 14 dishes with nothing to go
+by are left out.
+`write_pack` runs it on every build, and `test/unit_test/food_packs_test.dart`
+fails if such a value gets back in.
 
 ## Format
 

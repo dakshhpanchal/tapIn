@@ -25,6 +25,8 @@ first one being the default serving.
 import json
 import os
 import re
+import zipfile
+from xml.etree import ElementTree
 
 # Column order of every food row. Keep in step with LocalFoodPack in Dart.
 COLS = [
@@ -83,6 +85,37 @@ def prefer_natural(portions):
     return sorted(portions, key=rank)
 
 
+def read_xlsx(path):
+    """The rows of the first sheet of an .xlsx file, without needing openpyxl."""
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    with zipfile.ZipFile(path) as z:
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")):
+                shared.append("".join(t.text or "" for t in si.iter(ns + "t")))
+        sheet = ElementTree.fromstring(z.read("xl/worksheets/sheet1.xml"))
+    rows = []
+    for row in sheet.iter(ns + "row"):
+        cells = []
+        for c in row.iter(ns + "c"):
+            col = 0
+            for letter in re.match(r"[A-Z]+", c.get("r"))[0]:
+                col = col * 26 + ord(letter) - 64
+            v, kind = c.find(ns + "v"), c.get("t")
+            value = None
+            if kind == "inlineStr":
+                value = "".join(t.text or "" for t in c.iter(ns + "t"))
+            elif v is not None:
+                value = shared[int(v.text)] if kind == "s" else v.text
+                if kind in (None, "n"):
+                    value = float(value)
+            cells += [None] * (col - len(cells))
+            cells[col - 1] = value
+        rows.append(cells)
+    width = max(map(len, rows))
+    return [r + [None] * (width - len(r)) for r in rows]
+
+
 def physically_possible(row: dict) -> bool:
     """Macros cannot add up to far more than the food weighs (per 100 g)."""
     total = sum(row.get(k) or 0 for k in ("protein", "fat", "carbs"))
@@ -90,6 +123,11 @@ def physically_possible(row: dict) -> bool:
 
 
 def write_pack(path, meta, foods, cols=None):
+    from corrections import correct  # imports this module too
+
+    foods, log = correct(meta["id"], foods)
+    for line in log:
+        print("corrected", line)
     pack = dict(meta)
     pack["cols"] = cols or COLS
     pack["foods"] = foods
