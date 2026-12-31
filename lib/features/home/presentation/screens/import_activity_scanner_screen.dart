@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:opennutritracker/core/domain/usecase/get_physical_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
@@ -96,7 +97,7 @@ class _ImportActivityScannerScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).importActivityLabel),
+        title: PageTitle(S.of(context).importActivityLabel),
         actions: [
           IconButton(
             icon: const Icon(Icons.keyboard_rounded),
@@ -132,6 +133,7 @@ class _ImportActivityScannerScreenState
     final code = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         shape: Dimens.shapeL,
         title: Text(S.of(ctx).pasteCodeLabel),
         content: TextField(
@@ -148,7 +150,7 @@ class _ImportActivityScannerScreenState
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(S.of(ctx).dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
             child: Text(S.of(ctx).importActivityLabel),
           ),
@@ -208,6 +210,7 @@ class _ImportActivityScannerScreenState
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         shape: Dimens.shapeL,
         title: Text(
           S.of(ctx).importActivityConfirmTitle(payload.totalCount),
@@ -218,7 +221,7 @@ class _ImportActivityScannerScreenState
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(S.of(ctx).dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(S.of(ctx).dialogOKLabel),
           ),

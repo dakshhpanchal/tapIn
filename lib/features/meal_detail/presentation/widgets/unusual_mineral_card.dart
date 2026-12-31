@@ -138,6 +138,7 @@ Future<double?> showMineralFixDialog(BuildContext context, MineralFlag f) {
         }
 
         return AlertDialog(
+          scrollable: true,
           title: Text(S.of(context).mineralFixTitle(f.name)),
           content: TextField(
             controller: controller,

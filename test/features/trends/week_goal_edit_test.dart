@@ -107,6 +107,6 @@ void main() {
     expect(rows.goal, 2350);
     expect(rows.carbs, closeTo(2350 * 0.6 / 4, 1e-9));
     expect(find.text('2,350 kcal'), findsOneWidget);
-    expect(find.text('2,312 kcal · −38 kcal'), findsOneWidget);
+    expect(find.text('2,312 kcal · −38\u00a0kcal'), findsOneWidget);
   });
 }

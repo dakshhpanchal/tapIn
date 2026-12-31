@@ -69,6 +69,7 @@ class SharedMealImporter {
       builder: (dialogContext) => PopScope(
         canPop: cancellable,
         child: AlertDialog(
+          scrollable: true,
           content: const SizedBox(
             height: 64,
             child: Center(child: CircularProgressIndicator()),

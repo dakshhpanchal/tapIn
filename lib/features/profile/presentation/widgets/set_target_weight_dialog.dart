@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:horizontal_picker/horizontal_picker.dart';
+import 'package:opennutritracker/core/presentation/widgets/value_ruler.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_picker_bounds.dart';
@@ -114,6 +114,7 @@ class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
     final maxWeight = maxSelectableWeight(_pickerDisplayWeight, isImperial);
 
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).profileTargetWeightLabel),
       content: Wrap(
         children: [
@@ -128,21 +129,24 @@ class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
                   onChangedKg: (kg) => setState(() => _stKg = kg),
                 )
               else
-                HorizontalPicker(
-                  height: 100,
-                  backgroundColor: Colors.transparent,
-                  minValue: minWeight,
-                  maxValue: maxWeight,
-                  initialPosition: InitialPosition.center,
-                  divisions: 1000,
-                  suffix: isImperial
-                      ? S.of(context).lbsLabel
-                      : S.of(context).kgLabel,
-                  onChanged: (value) {
-                    setState(() {
-                      _pickerDisplayWeight = value;
-                    });
-                  },
+                // The dialog measures its content first, and the ruler has no
+                // width of its own to give: as wide as there is room for.
+                SizedBox(
+                  width: 400,
+                  child: ValueRuler(
+                    min: minWeight,
+                    max: maxWeight,
+                    step: 0.1,
+                    initial: _pickerDisplayWeight,
+                    unit: isImperial
+                        ? S.of(context).lbsLabel
+                        : S.of(context).kgLabel,
+                    onChanged: (value) {
+                      setState(() {
+                        _pickerDisplayWeight = value;
+                      });
+                    },
+                  ),
                 ),
             ],
           ),
@@ -160,7 +164,7 @@ class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: _submitValue,
           child: Text(S.of(context).dialogOKLabel),
         ),

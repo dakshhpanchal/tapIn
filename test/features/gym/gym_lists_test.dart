@@ -73,8 +73,12 @@ void main() {
     await Hive.close();
   });
 
-  Future<void> open(WidgetTester tester, Widget home) async {
-    tester.view.physicalSize = const Size(360 * 3, 2000 * 3);
+  Future<void> open(
+    WidgetTester tester,
+    Widget home, {
+    double width = 360,
+  }) async {
+    tester.view.physicalSize = Size(width * 3, 2000 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -134,7 +138,9 @@ void main() {
     testWidgets('every row is two lines: first workout over latest', (
       tester,
     ) async {
-      await open(tester, const GymProgressScreen());
+      // Wide enough that the test font, twice as wide as the app's, does not
+      // wrap the names.
+      await open(tester, const GymProgressScreen(), width: 600);
       expect(find.text('60 kg × 8 · RIR 0'), findsOneWidget);
       expect(find.text('→ 70 kg × 8 · RIR 0'), findsOneWidget);
       expect(find.text('40 kg × 6 · RIR 0'), findsOneWidget);
@@ -295,7 +301,7 @@ void main() {
       await boot();
       await open(tester, const GymPage());
       await tester.scrollUntilVisible(
-        find.text('See all (12)'),
+        find.text('See All (12)'),
         400,
         scrollable: find.byType(Scrollable).first,
       );
@@ -304,7 +310,7 @@ void main() {
       expect(find.text('Workout 2'), findsOneWidget);
       expect(find.text('Workout 1'), findsNothing);
 
-      await tester.tap(find.text('See all (12)'));
+      await tester.tap(find.text('See All (12)'));
       await tester.pumpAndSettle();
       expect(find.text('History'), findsWidgets);
       expect(find.text('Workout 0'), findsOneWidget);

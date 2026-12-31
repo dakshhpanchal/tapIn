@@ -185,26 +185,36 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                dateText(p.date) + (sel == pts.length - 1 ? ' · latest' : ''),
-                style: text.bodySmall?.copyWith(color: palette.textMuted),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Dimens.spacing12,
-                vertical: Dimens.spacing4,
-              ),
-              decoration: BoxDecoration(
-                color: tagColor,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                tagText,
-                style: text.labelMedium?.copyWith(
-                  color: tagInk,
-                  fontWeight: FontWeight.w800,
-                ),
+              // The tag goes under the date where both do not fit.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Dimens.spacing8,
+                runSpacing: Dimens.spacing4,
+                children: [
+                  Text(
+                    dateText(p.date) +
+                        (sel == pts.length - 1 ? ' · latest' : ''),
+                    style: text.bodySmall?.copyWith(color: palette.textMuted),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Dimens.spacing12,
+                      vertical: Dimens.spacing4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tagColor,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      tagText,
+                      style: text.labelMedium?.copyWith(
+                        color: tagInk,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: Dimens.spacing4),
@@ -227,8 +237,8 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                 tooltip: 'Time Range',
                 values: const [12, 30, 0],
                 labelOf: (v) => switch (v) {
-                  12 => 'Last 12 workouts',
-                  30 => 'Last 30 workouts',
+                  12 => 'Last 12 Workouts',
+                  30 => 'Last 30 Workouts',
                   _ => 'All Workouts',
                 },
                 selected: _window,
@@ -283,11 +293,12 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
               'RIR ${p.rirOrZero}.',
           child: LayoutBuilder(
             builder: (context, box) {
+              final side = _ChartPainter.sideFor(pts, widget.unit);
               void pick(double dx) {
                 final cw =
-                    (box.maxWidth - _ChartPainter.left - _ChartPainter.right) /
+                    (box.maxWidth - 2 * side) /
                     pts.length;
-                final i = ((dx - _ChartPainter.left) / cw).floor().clamp(
+                final i = ((dx - side) / cw).floor().clamp(
                   0,
                   pts.length - 1,
                 );
@@ -303,6 +314,8 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                   size: Size(box.maxWidth, 200 + _ChartPainter.rirLane),
                   painter: _ChartPainter(
                     style: _style,
+                    unit: widget.unit,
+                    side: side,
                     points: pts,
                     selected: sel,
                     weightColor: weightColor,
@@ -345,11 +358,13 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         ),
       ),
       const SizedBox(width: 6),
-      Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: mutedColor(context),
-          fontWeight: FontWeight.w700,
+      Flexible(
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: mutedColor(context),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     ],
@@ -357,7 +372,43 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
 }
 
 class _ChartPainter extends CustomPainter {
-  static const left = 36.0, right = 36.0, top = 16.0;
+  static const top = 16.0;
+
+  /// Room at either side for the longest number of an axis.
+  final double side;
+  double get left => side;
+  double get right => side;
+
+  static double sideFor(List<ProgressPoint> points, String unit) {
+    var widest = 28.0;
+    final weights = points.map((p) => p.weight);
+    final low = weights.reduce(math.min), high = weights.reduce(math.max);
+    for (final s in [
+      _num(low),
+      _num((low + high) / 2),
+      _num(high),
+      unit,
+      'reps',
+    ]) {
+      widest = math.max(widest, _lay(s, Colors.black, 10).width);
+    }
+    return widest + 8;
+  }
+
+  static TextPainter _lay(String s, Color color, double size) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: TextStyle(
+        fontFamily: 'Nunito',
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  final String unit;
 
   /// Height of the RIR row above the dates. Always shown: a set without RIR
   /// counts as 0.
@@ -373,6 +424,8 @@ class _ChartPainter extends CustomPainter {
 
   _ChartPainter({
     required this.style,
+    required this.unit,
+    required this.side,
     required this.points,
     required this.selected,
     required this.weightColor,
@@ -405,17 +458,7 @@ class _ChartPainter extends CustomPainter {
     double size = 10,
     TextAlign align = TextAlign.center,
   }) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: s,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = _lay(s, color, size);
     final dx = switch (align) {
       TextAlign.right || TextAlign.end => x - tp.width,
       TextAlign.left || TextAlign.start => x,
@@ -627,7 +670,20 @@ class _ChartPainter extends CustomPainter {
       final x1 = _x(s) - _cw * .45, x2 = _x(e) + _cw * .45, y = _wy(w);
       _c.drawLine(Offset(x1, y), Offset(x2, y), _stroke(weightColor, 5));
       if (x2 - x1 > 40) {
-        _text(_num(w), (x1 + x2) / 2, y - 10, weightColor);
+        // On its own patch, so no bar's edge runs through it.
+        final at = Offset((x1 + x2) / 2, y - 11);
+        _c.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: at,
+              width: _lay(_num(w), weightColor, 10).width + 8,
+              height: 13,
+            ),
+            const Radius.circular(4),
+          ),
+          _fill(surface),
+        );
+        _text(_num(w), at.dx, at.dy, weightColor);
       }
       if (k + 1 < runs.length) {
         final ny = _wy(runs[k + 1].$1);
@@ -690,7 +746,7 @@ class _ChartPainter extends CustomPainter {
       Offset(_w - right, mid),
       _stroke(muted.withValues(alpha: .5), 1),
     );
-    _text('kg', left - 6, top + 4, weightColor, align: TextAlign.right);
+    _text(unit, left - 6, top + 4, weightColor, align: TextAlign.right);
     _text('reps', left - 6, _base - 2, repsColor, align: TextAlign.right);
     for (var i = 0; i < points.length; i++) {
       final p = points[i];

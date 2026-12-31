@@ -3,10 +3,12 @@ import 'dart:math' as math;
 
 import 'dart:io';
 
+import 'package:opennutritracker/core/utils/custom_icons.dart';
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -21,6 +23,7 @@ import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/barcode_validator.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
+import 'package:opennutritracker/core/utils/quantity_text.dart';
 import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/extensions.dart';
@@ -202,11 +205,11 @@ class _EditMealScreenState extends State<EditMealScreen> {
 
     // Convert meal size to imperial units if necessary
     if (_usesImperialUnits) {
-      _mealQuantityTextController.text = _convertToImperial(
+      _mealQuantityTextController.text = quantityTextToImperial(
         _mealQuantityTextController.text,
         _mealEntity.mealUnit ?? "0",
       );
-      _servingQuantityTextController.text = _convertToImperial(
+      _servingQuantityTextController.text = quantityTextToImperial(
         _servingQuantityTextController.text,
         _mealEntity.mealUnit ?? "0",
       );
@@ -216,20 +219,18 @@ class _EditMealScreenState extends State<EditMealScreen> {
       ButtonSegment(
         value: _units[0],
         label: Text(
-          _usesImperialUnits ? S.of(context).ozUnit : S.of(context).gramUnit,
-        ),
+          _usesImperialUnits ? S.of(context).ozUnit : S.of(context).gramUnit, textAlign: TextAlign.center),
       ),
       ButtonSegment(
         value: _units[1],
         label: Text(
           _usesImperialUnits
               ? S.of(context).flOzUnit
-              : S.of(context).milliliterUnit,
-        ),
+              : S.of(context).milliliterUnit, textAlign: TextAlign.center),
       ),
       ButtonSegment(
         value: _units[2],
-        label: Text(S.of(context).gramMilliliterUnit),
+        label: Text(S.of(context).gramMilliliterUnit, textAlign: TextAlign.center),
       ),
     ];
   }
@@ -278,11 +279,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
                   usesImperialUnits: _usesImperialUnits,
                 )
               : null,
-          title: Text(
-            _newFood ? S.of(context).newFoodLabel : S.of(context).editMealLabel,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: PageTitle(_newFood ? S.of(context).newFoodLabel : S.of(context).editMealLabel),
           actions: [
             AppBarSaveButton(
               identifier: 'edit-meal-save',
@@ -364,10 +361,13 @@ class _EditMealScreenState extends State<EditMealScreen> {
     // The mass unit every Advanced field is read in, following the unit
     // selector (now the first Advanced field) so the labels and the per-100
     // helper all track the user's choice (#495).
-    final unitSuffix = _massUnitSuffix(context);
+    final unitSuffix = _massUnitSuffix(context, imperial: _usesImperialUnits);
+    // Nutrition is stored and typed per grams or millilitres in both unit
+    // systems, so it is never labelled "per 100 oz".
+    final perUnitSuffix = _massUnitSuffix(context, imperial: false);
     final String advancedHelper = _isTotal
         ? S.of(context).mealNutrientsTotalLabel
-        : S.of(context).mealNutrientsPerQtyLabel(_getDisplayQuantity(), unitSuffix);
+        : S.of(context).mealNutrientsPerQtyLabel(_getDisplayQuantity(), perUnitSuffix);
     final String energyHelper = isSimple
         ? S.of(context).customMealFormSimpleFieldHelper(energyUnitSuffix)
         : advancedHelper;
@@ -414,11 +414,11 @@ class _EditMealScreenState extends State<EditMealScreen> {
               segments: [
                 ButtonSegment(
                   value: CustomMealFormMode.simple,
-                  label: Text(S.of(context).customMealFormSimple),
+                  label: Text(S.of(context).customMealFormSimple, textAlign: TextAlign.center),
                 ),
                 ButtonSegment(
                   value: CustomMealFormMode.advanced,
-                  label: Text(S.of(context).customMealFormAdvanced),
+                  label: Text(S.of(context).customMealFormAdvanced, textAlign: TextAlign.center),
                 ),
               ],
               selected: {_formMode},
@@ -477,7 +477,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
                 identifier: 'edit-meal-barcode-scan',
                 child: IconButton(
                   tooltip: S.of(context).customMealBarcodeScanButton,
-                  icon: const Icon(Icons.barcode_reader),
+                  icon: const Icon(CustomIcons.barcode_scan, size: 22),
                   onPressed: _scanBarcodeIntoField,
                 ),
               ),
@@ -531,7 +531,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
             controller: _baseQuantityTextController,
             inputFormatters: CustomTextInputFormatter.doubleOnly(),
             decoration: InputDecoration(
-                labelText: '${S.of(context).baseQuantityLabel} ($unitSuffix)',
+                labelText: '${S.of(context).baseQuantityLabel} ($perUnitSuffix)',
                 border: const OutlineInputBorder(borderRadius: Dimens.borderRadiusM)),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
@@ -544,11 +544,11 @@ class _EditMealScreenState extends State<EditMealScreen> {
                 ButtonSegment(
                   value: false,
                   label: Text(S.of(context).mealNutrientsPerQtyLabel(
-                      _getDisplayQuantity(), unitSuffix)),
+                      _getDisplayQuantity(), perUnitSuffix), textAlign: TextAlign.center),
                 ),
                 ButtonSegment(
                   value: true,
-                  label: Text(S.of(context).mealNutrientsTotalLabel),
+                  label: Text(S.of(context).mealNutrientsTotalLabel, textAlign: TextAlign.center),
                 ),
               ],
               selected: {_isTotal},
@@ -680,18 +680,13 @@ class _EditMealScreenState extends State<EditMealScreen> {
   /// helper. It follows the unit selector (the first Advanced field) and the
   /// user's metric/imperial setting, built from the existing localized unit
   /// tokens so locales like uk/zh keep their own notation (#495).
-  String _massUnitSuffix(BuildContext context) {
+  String _massUnitSuffix(BuildContext context, {required bool imperial}) {
     final s = S.of(context);
     final unit = selectedUnit ?? _units[2];
-    if (_usesImperialUnits) {
-      switch (unit) {
-        case 'g':
-          return s.ozUnit;
-        case 'ml':
-          return s.flOzUnit;
-        default:
-          return '${s.ozUnit}/${s.flOzUnit}';
-      }
+    if (imperial) {
+      // The generic g/ml unit is stored as typed, so it keeps its own label.
+      if (unit == 'g') return s.ozUnit;
+      if (unit == 'ml') return s.flOzUnit;
     }
     switch (unit) {
       case 'g':
@@ -750,6 +745,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(s.discardChangesTitle),
         content: Text(s.discardChangesContent),
         actions: [
@@ -877,7 +873,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
           if (entry.value != null && entry.value! > baseQty) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(
-                    '${entry.key} cannot exceed base quantity (${baseQty}g/ml)')));
+                    '${entry.key} cannot exceed base quantity (${baseQty.toStringAsFixed(baseQty % 1 == 0 ? 0 : 1)} g/ml)')));
             return;
           }
         }
@@ -889,7 +885,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
           if (totalMacros > baseQty * 1.05) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(
-                    'Total macros (${totalMacros.toStringAsFixed(1)}g) exceed base quantity (${baseQty.toStringAsFixed(0)}g)')));
+                    'Total macros (${totalMacros.toStringAsFixed(1)} g) exceed base quantity (${baseQty.toStringAsFixed(0)} g)')));
             return;
           }
         }
@@ -897,7 +893,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
         if (enteredKcal != null && enteredKcal > baseQty * 9) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
-                  'Kcal value seems too high for ${baseQty.toStringAsFixed(0)}g/ml')));
+                  'Kcal value seems too high for ${baseQty.toStringAsFixed(0)} g/ml')));
           return;
         }
 
@@ -924,16 +920,16 @@ class _EditMealScreenState extends State<EditMealScreen> {
         final mealUnitForConversion =
             selectedUnit ?? _mealEntity.mealUnit ?? '0';
         final mealQuantity = usesImperialUnits
-            ? _convertToMetric(
+            ? quantityTextToMetric(
                 _mealQuantityTextController.text, mealUnitForConversion)
             : _mealQuantityTextController.text;
         // The serving quantity is loaded and edited in imperial too (see the
-        // initial _convertToImperial above), so it has to fold back to metric
+        // initial quantityTextToImperial above), so it has to fold back to metric
         // on save the same way the meal size does — otherwise an imperial
         // serving value is stored raw into a metric field and drifts further
         // on every reopen (#495).
         final servingQuantity = usesImperialUnits
-            ? _convertToMetric(
+            ? quantityTextToMetric(
                 _servingQuantityTextController.text, mealUnitForConversion)
             : _servingQuantityTextController.text;
 
@@ -1170,6 +1166,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: Text(S.of(dialogContext).inconsistentNutritionWarningTitle),
           content: Text(S.of(dialogContext).inconsistentNutritionWarningBody),
           actions: [
@@ -1177,7 +1174,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(S.of(dialogContext).inconsistentNutritionWarningEdit),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(
                 S.of(dialogContext).inconsistentNutritionWarningSaveAnyway,
@@ -1194,30 +1191,6 @@ class _EditMealScreenState extends State<EditMealScreen> {
       return _units[2]; // Default to g/ml
     }
     return unit;
-  }
-
-  String _convertToImperial(String value, String unit) {
-    final double quantityValue = double.tryParse(value) ?? 0.0;
-    switch (unit) {
-      case 'g':
-        return (UnitCalc.gToOz(quantityValue)).toStringAsFixed(2);
-      case 'ml':
-        return (UnitCalc.mlToFlOz(quantityValue)).toStringAsFixed(2);
-      default:
-        return value;
-    }
-  }
-
-  String _convertToMetric(String value, String unit) {
-    final double quantityValue = double.tryParse(value) ?? 0.0;
-    switch (unit) {
-      case 'g':
-        return (UnitCalc.ozToG(quantityValue)).toStringAsFixed(2);
-      case 'ml':
-        return (UnitCalc.flOzToMl(quantityValue)).toStringAsFixed(2);
-      default:
-        return value;
-    }
   }
 }
 
@@ -1387,7 +1360,7 @@ class _EditMealBarcodeScanPageState extends State<_EditMealBarcodeScanPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.of(context).customMealBarcodeScanButton)),
+      appBar: AppBar(title: PageTitle(S.of(context).customMealBarcodeScanButton)),
       body: MobileScanner(controller: _controller, onDetect: _onDetect),
     );
   }

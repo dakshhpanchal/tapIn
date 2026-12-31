@@ -47,99 +47,96 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
         overflow: TextOverflow.ellipsis,
         maxLines: 2,
       ),
-      content: Wrap(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<ExportFormat>(
-                segments: const [
-                  ButtonSegment(
-                    value: ExportFormat.json,
-                    label: Text('JSON'),
-                  ),
-                  ButtonSegment(
-                    value: ExportFormat.csv,
-                    label: Text('CSV'),
-                  ),
-                ],
-                selected: {_exportFormat},
-                onSelectionChanged: (next) {
-                  setState(() => _exportFormat = next.first);
-                  // Clear any success/error chrome left over from a
-                  // previous export so the description re-appears under
-                  // the new format selection.
-                  _exportImportBloc.add(ResetExportImportStateEvent());
-                },
-              ),
-              const SizedBox(height: 12),
-              BlocBuilder<ExportImportBloc, ExportImportState>(
-                bloc: _exportImportBloc,
-                builder: (context, state) {
-                  if (state is ExportImportInitial) {
-                    return Text(
-                      _exportFormat == ExportFormat.json
-                          ? S.of(context).exportImportJsonNote
-                          : S.of(context).exportImportCsvNote,
-                    );
-                  } else if (state is ExportImportLoadingState) {
-                    return const LinearProgressIndicator();
-                  } else if (state is ExportImportSuccess) {
-                    final imported = state.done == ExportImportDone.imported;
-                    if (imported) refreshScreens();
-                    return Row(
-                      children: [
-                        Icon(
-                          Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            imported
-                                ? S.of(context).importSuccessLabel
-                                : S.of(context).exportSuccessLabel,
+      content: SingleChildScrollView(
+        child: Wrap(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedButton<ExportFormat>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ExportFormat.json,
+                      label: Text('JSON', textAlign: TextAlign.center),
+                    ),
+                    ButtonSegment(value: ExportFormat.csv, label: Text('CSV', textAlign: TextAlign.center)),
+                  ],
+                  selected: {_exportFormat},
+                  onSelectionChanged: (next) {
+                    setState(() => _exportFormat = next.first);
+                    // Clear any success/error chrome left over from a
+                    // previous export so the description re-appears under
+                    // the new format selection.
+                    _exportImportBloc.add(ResetExportImportStateEvent());
+                  },
+                ),
+                const SizedBox(height: 12),
+                BlocBuilder<ExportImportBloc, ExportImportState>(
+                  bloc: _exportImportBloc,
+                  builder: (context, state) {
+                    if (state is ExportImportInitial) {
+                      return Text(
+                        _exportFormat == ExportFormat.json
+                            ? S.of(context).exportImportJsonNote
+                            : S.of(context).exportImportCsvNote,
+                      );
+                    } else if (state is ExportImportLoadingState) {
+                      return const LinearProgressIndicator();
+                    } else if (state is ExportImportSuccess) {
+                      final imported = state.done == ExportImportDone.imported;
+                      if (imported) refreshScreens();
+                      return Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ),
-                      ],
-                    );
-                  } else if (state is ExportImportError) {
-                    return Row(
-                      children: [
-                        Icon(
-                          Icons.error,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            exportImportErrorText(
-                              S.of(context),
-                              state.reason,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              imported
+                                  ? S.of(context).importSuccessLabel
+                                  : S.of(context).exportSuccessLabel,
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ],
-          ),
-        ],
+                        ],
+                      );
+                    } else if (state is ExportImportError) {
+                      return Row(
+                        children: [
+                          Icon(
+                            Icons.error,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              exportImportErrorText(
+                                S.of(context),
+                                state.reason,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => _exportImportBloc.add(
-            ExportDataEvent(format: _exportFormat),
-          ),
+          onPressed: () =>
+              _exportImportBloc.add(ExportDataEvent(format: _exportFormat)),
           child: Text(S.of(context).exportAction),
         ),
         TextButton(
-          onPressed: () => _exportImportBloc.add(
-            ImportDataEvent(format: _exportFormat),
-          ),
+          onPressed: () =>
+              _exportImportBloc.add(ImportDataEvent(format: _exportFormat)),
           child: Text(S.of(context).importAction),
         ),
       ],

@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
@@ -79,67 +80,41 @@ class MealItemCard extends StatelessWidget {
                   ),
                   // The buttons sit under the name, so that it has the whole
                   // width of the card.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final details = _details(
+                        context,
+                        palette,
+                        accent,
+                        isRecipe,
+                      );
+                      final buttons = _buttons(context, palette, accent);
+                      final room =
+                          box.maxWidth - buttons.length * kMinInteractiveDimension;
+                      // Large text on a small phone: the buttons go below.
+                      if (room < MediaQuery.textScalerOf(context).scale(95)) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_energy(context) case final energy?)
-                              Text(
-                                energy,
-                                style: Theme.of(context).textTheme.bodySmall,
+                            details,
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(children: buttons),
                               ),
-                            const SizedBox(height: Dimens.spacing4),
-                            _buildSubtitle(context, palette, accent, isRecipe),
+                            ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: Dimens.spacing8),
-                      // A builder row leaves the identifier out and its list carries
-                      // one (AGENTS.md, "Dynamic lists"); the add-item sheet's fixed
-                      // recent rows pass their own.
-                      if (_isOwnFood)
-                        Semantics(
-                          identifier: 'meal-item-edit',
-                          child: IconButton(
-                            tooltip: S.of(context).editItemDialogTitle,
-                            icon: Icon(Icons.edit_outlined, color: palette.textMuted),
-                            onPressed: () => _onEditPressed(context),
-                          ),
-                        ),
-                      FavouriteToggleButton(
-                        meal: mealEntity,
-                        semanticsIdentifier: favouriteSemanticsIdentifier,
-                      ),
-                      if (onRemoveFromRecents != null)
-                        Semantics(
-                          identifier: 'meal-item-recent-menu',
-                          child: PopupMenuButton<String>(
-                            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-                            icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
-                            onSelected: (_) => onRemoveFromRecents!(),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'remove',
-                                child: Text(S.of(context).recentRemoveLabel),
-                              ),
-                            ],
-                          ),
-                        ),
-                      Semantics(
-                        identifier: 'meal-item-add',
-                        child: IconButton(
-                          style: IconButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                            backgroundColor: accent,
-                            shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM),
-                          ),
-                          icon: const Icon(Icons.add_rounded, size: 24),
-                          onPressed: () => _onItemPressed(context),
-                        ),
-                      ),
-                    ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: details),
+                          const SizedBox(width: Dimens.spacing4),
+                          ...buttons,
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -149,6 +124,77 @@ class MealItemCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _details(
+    BuildContext context,
+    AppPalette palette,
+    Color accent,
+    bool isRecipe,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (_energy(context) case final energy?)
+        AutoSizeText(
+          energy,
+          maxLines: 1,
+          minFontSize: 9,
+          stepGranularity: 0.5,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      const SizedBox(height: Dimens.spacing4),
+      _buildSubtitle(context, palette, accent, isRecipe),
+    ],
+  );
+
+  List<Widget> _buttons(
+    BuildContext context,
+    AppPalette palette,
+    Color accent,
+  ) => [
+    // A builder row leaves the identifier out and its list carries
+    // one (AGENTS.md, "Dynamic lists"); the add-item sheet's fixed
+    // recent rows pass their own.
+    if (_isOwnFood)
+      Semantics(
+        identifier: 'meal-item-edit',
+        child: IconButton(
+          tooltip: S.of(context).editItemDialogTitle,
+          icon: Icon(Icons.edit_outlined, color: palette.textMuted),
+          onPressed: () => _onEditPressed(context),
+        ),
+      ),
+    FavouriteToggleButton(
+      meal: mealEntity,
+      semanticsIdentifier: favouriteSemanticsIdentifier,
+    ),
+    if (onRemoveFromRecents != null)
+      Semantics(
+        identifier: 'meal-item-recent-menu',
+        child: PopupMenuButton<String>(
+          tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+          icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
+          onSelected: (_) => onRemoveFromRecents!(),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'remove',
+              child: Text(S.of(context).recentRemoveLabel),
+            ),
+          ],
+        ),
+      ),
+    Semantics(
+      identifier: 'meal-item-add',
+      child: IconButton(
+        style: IconButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          backgroundColor: accent,
+          shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM),
+        ),
+        icon: const Icon(Icons.add_rounded, size: 24),
+        onPressed: () => _onItemPressed(context),
+      ),
+    ),
+  ];
 
   /// "130 kcal / 100 g", so raw and cooked rice can be told apart before one
   /// is opened. Null when it is not known, or for a Quick add, which has no
@@ -202,6 +248,8 @@ class MealItemCard extends StatelessWidget {
             foreground: palette.textMuted,
           )
         : null;
+    // Foods edited in ounces were once saved with a pack size of 0.
+    final packQuantity = double.tryParse(mealEntity.mealQuantity ?? '') ?? 0;
     // A Quick add has no weight: "100 g/ml" would be made up, so it reads as
     // one serving.
     final quantity = mealEntity.isQuickAdd
@@ -210,24 +258,19 @@ class MealItemCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           )
-        : mealEntity.mealQuantity != null
+        : packQuantity > 0
         ? MealValueUnitText(
-            value: double.parse(mealEntity.mealQuantity ?? "0"),
+            value: packQuantity,
             meal: mealEntity,
             usesImperialUnits: usesImperialUnits,
           )
         : null;
 
     if (chip != null && quantity != null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Flexible too: on a narrow phone the chip alone can be wider
-          // than the column the favourite star leaves it.
-          Flexible(child: chip),
-          const SizedBox(width: Dimens.spacing8),
-          Flexible(child: quantity),
-        ],
+      return Wrap(
+        spacing: Dimens.spacing8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [chip, quantity],
       );
     }
     return chip ?? quantity ?? const SizedBox();
@@ -257,13 +300,16 @@ class MealItemCard extends StatelessWidget {
         color: background,
         borderRadius: Dimens.borderRadiusS,
       ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
+      // Shrinks beside the buttons rather than reading "Open Fo…".
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

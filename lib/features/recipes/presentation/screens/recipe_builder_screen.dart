@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -127,15 +128,11 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             bottom: _newFood && !state.isExistingRecipe
                 ? const NewFoodModeSwitch(current: NewFoodMode.ingredients)
                 : null,
-            title: Text(
-              state.isExistingRecipe
+            title: PageTitle(state.isExistingRecipe
                   ? S.of(context).editRecipeTitle
                   : _newFood
                   ? S.of(context).newFoodLabel
-                  : S.of(context).createRecipeTitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+                  : S.of(context).createRecipeTitle),
             actions: [
               AppBarSaveButton(
                 identifier: 'recipe-builder-save',
@@ -322,6 +319,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(s.discardChangesTitle),
         content: Text(s.discardChangesContent),
         actions: [

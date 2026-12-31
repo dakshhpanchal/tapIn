@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_pattern_entity.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
@@ -166,22 +167,12 @@ class _PerMealKcalShareDialogState extends State<PerMealKcalShareDialog> {
         _dinnerPct.round() +
         _snackPct.round();
     return AlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              s.settingsPerMealKcalShareLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: _loaded ? _reset : null,
-            child: Text(s.buttonResetLabel),
-          ),
-        ],
+      title: TitleWithReset(
+        title: s.settingsPerMealKcalShareLabel,
+        action: TextButton(
+          onPressed: _loaded ? _reset : null,
+          child: Text(s.buttonResetLabel),
+        ),
       ),
       content: !_loaded
           ? const SizedBox(
@@ -269,7 +260,7 @@ class _PerMealKcalShareDialogState extends State<PerMealKcalShareDialog> {
         ),
         Semantics(
           identifier: 'meal-share-save',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _loaded ? _save : null,
             child: Text(s.dialogOKLabel),
           ),

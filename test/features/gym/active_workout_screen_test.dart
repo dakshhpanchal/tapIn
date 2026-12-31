@@ -588,7 +588,7 @@ void main() {
       // Fields in order: name, then 3 weights, setting, note.
       final fields = find.byType(TextField);
       expect(find.text('Machine Setting'), findsOneWidget);
-      expect(find.text('Note (shown during the workout)'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
       await tester.enterText(fields.at(1), '40');
       await tester.enterText(fields.at(2), '45');
       await tester.enterText(fields.at(3), '50');

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/switch_row.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/habits/presentation/habit_files.dart';
@@ -12,7 +14,7 @@ class HabitSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => LoopTheme(builder: _page);
 
   Widget _page(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Habit Settings')),
+    appBar: AppBar(title: const PageTitle('Habit Settings')),
     body: BlocBuilder<HabitsCubit, HabitsState>(
       builder: (context, state) {
         final p = state.prefs;
@@ -158,9 +160,9 @@ class HabitSettingsScreen extends StatelessWidget {
     ValueChanged<bool> onChanged,
   ) => Semantics(
     identifier: id,
-    child: SwitchListTile(
-      title: Text(title),
-      subtitle: Text(subtitle),
+    child: SwitchRow(
+      title: title,
+      subtitle: subtitle,
       value: value,
       onChanged: onChanged,
     ),

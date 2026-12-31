@@ -114,7 +114,7 @@ void main() {
     expect(inCard('79.8 kg'), findsOneWidget);
     expect(inCard('2,250 kcal'), findsOneWidget);
     expect(inCard('160 g'), findsOneWidget);
-    expect(inCard('2.0 g/kg'), findsOneWidget);
+    expect(inCard('Protein, 2.0 g/kg'), findsOneWidget);
     // Two days of steps: shown, but faded.
     expect(inCard('10,000'), findsOneWidget);
   });

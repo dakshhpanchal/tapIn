@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
@@ -130,8 +132,8 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Center(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
           child: Semantics(
             identifier: 'weight-history-range-selector',
             child: SegmentedButton<_ChartRange>(
@@ -143,23 +145,23 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
               segments: [
                 const ButtonSegment(
                   value: _ChartRange.days30,
-                  label: Text('30d'),
+                  label: Text('30d', textAlign: TextAlign.center),
                 ),
                 const ButtonSegment(
                   value: _ChartRange.days60,
-                  label: Text('60d'),
+                  label: Text('60d', textAlign: TextAlign.center),
                 ),
                 const ButtonSegment(
                   value: _ChartRange.days180,
-                  label: Text('180d'),
+                  label: Text('180d', textAlign: TextAlign.center),
                 ),
                 const ButtonSegment(
                   value: _ChartRange.days365,
-                  label: Text('365d'),
+                  label: Text('365d', textAlign: TextAlign.center),
                 ),
                 ButtonSegment(
                   value: _ChartRange.all,
-                  label: Text(S.of(context).allItemsLabel),
+                  label: Text(S.of(context).allItemsLabel, textAlign: TextAlign.center),
                 ),
               ],
               selected: {_selectedRange},
@@ -178,7 +180,7 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.of(context).profileWeightHistoryTitle)),
+      appBar: AppBar(title: PageTitle(S.of(context).profileWeightHistoryTitle)),
       floatingActionButton: Semantics(
         identifier: 'weight-history-add',
         child: FloatingActionButton.extended(
@@ -336,6 +338,7 @@ class _AddWeightEntryDialogState extends State<_AddWeightEntryDialog> {
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
+      builder: fitPicker,
       context: context,
       initialDate: _date,
       firstDate: DateTime(1900),
@@ -404,7 +407,7 @@ class _AddWeightEntryDialogState extends State<_AddWeightEntryDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: _submit,
           child: Text(S.of(context).dialogOKLabel),
         ),

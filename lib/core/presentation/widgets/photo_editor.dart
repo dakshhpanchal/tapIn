@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -216,11 +217,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          s.photoEditorTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(s.photoEditorTitle),
         actions: [
           AppBarSaveButton(
             identifier: 'photo-editor-save',
@@ -336,15 +333,15 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                   segments: [
                     ButtonSegment(
                       value: PhotoShape.square,
-                      label: Text(s.photoShapeSquare),
+                      label: Text(s.photoShapeSquare, textAlign: TextAlign.center),
                     ),
                     const ButtonSegment(
                       value: PhotoShape.wide,
-                      label: Text('4:3'),
+                      label: Text('4:3', textAlign: TextAlign.center),
                     ),
                     ButtonSegment(
                       value: PhotoShape.original,
-                      label: Text(s.photoShapeOriginal),
+                      label: Text(s.photoShapeOriginal, textAlign: TextAlign.center),
                     ),
                   ],
                   selected: {_shape},

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -42,7 +43,7 @@ class _BmiInfoScreenState extends State<BmiInfoScreen> {
   Widget build(BuildContext context) {
     final l10n = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.bmiInfoScreenTitle)),
+      appBar: AppBar(title: PageTitle(l10n.bmiInfoScreenTitle)),
       body: FutureBuilder<UserEntity>(
         future: _user,
         builder: (context, snapshot) {

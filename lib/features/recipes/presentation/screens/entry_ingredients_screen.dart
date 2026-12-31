@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/compute_recipe_nutrition_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
@@ -86,6 +87,7 @@ class _EntryIngredientsScreenState extends State<EntryIngredientsScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(s.discardChangesTitle),
         content: Text(s.discardChangesContent),
         actions: [
@@ -115,11 +117,7 @@ class _EntryIngredientsScreenState extends State<EntryIngredientsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            entry.intake.meal.name ?? s.recipeIngredientsLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: PageTitle(entry.intake.meal.name ?? s.recipeIngredientsLabel),
           actions: [
             AppBarSaveButton(
               identifier: 'entry-ingredients-save',

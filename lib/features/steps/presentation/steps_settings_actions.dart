@@ -55,6 +55,7 @@ class StepsSettingsActions {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(s.stepsHabitLinkTitle),
         content: Text(s.stepsHabitLinkBody(match.name)),
         actions: [

@@ -1,4 +1,6 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/domain/usecase/get_profiles_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -32,7 +34,7 @@ class MainAppbar extends StatelessWidget implements PreferredSizeWidget {
           icon,
           const SizedBox(width: 8),
           Expanded(
-            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: AutoSizeText(title, maxLines: 1, minFontSize: 10),
           ),
         ],
       ),
@@ -111,7 +113,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(S.of(context).youLabel),
+      title: PageTitle(S.of(context).youLabel),
       actions: [
         Semantics(
           identifier: 'you-settings',

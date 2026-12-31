@@ -4,6 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -269,6 +271,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       case 'day':
         if (!mounted) return null;
         final picked = await showDatePicker(
+          builder: fitPicker,
           context: context,
           helpText: 'New Goal Starts',
           initialDate: dateOfLocal(today),
@@ -373,6 +376,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       target = typed;
     }
     final until = await showDatePicker(
+      builder: fitPicker,
       context: context,
       helpText: 'Last Day of That Goal',
       initialDate: dateOfLocal(today - 1),
@@ -449,11 +453,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       child: Scaffold(
         backgroundColor: c.window,
         appBar: AppBar(
-          title: Text(
-            _old == null ? 'Create Habit' : 'Edit Habit',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: PageTitle(_old == null ? 'Create Habit' : 'Edit Habit'),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -494,7 +494,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
-                    width: 80,
+                    width: MediaQuery.textScalerOf(context).scale(80) + 8,
                     child: Semantics(
                       identifier: 'habit-color',
                       button: true,
@@ -687,8 +687,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     // Or the keyboard comes back for the field left behind.
     FocusManager.instance.primaryFocus?.unfocus();
     final old = _reminder;
-    final time = await showTimePicker(
-      context: context,
+    final time = await pickTime(
+      context,
       initialTime: TimeOfDay(hour: old?.hour ?? 8, minute: old?.minute ?? 0),
     );
     if (time == null) return;
@@ -844,6 +844,7 @@ class _TargetDialogState extends State<_TargetDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Target Then'),
     content: TextField(
       controller: _text,

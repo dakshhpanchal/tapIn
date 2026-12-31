@@ -129,9 +129,9 @@ void main() {
         findsOneWidget,
       );
       // Box result rounds exactly like the summary rows do.
-      expect(find.textContaining('= 3165 kcal'), findsOneWidget);
+      expect(find.textContaining('= 3,165 kcal'), findsOneWidget);
       // TDEE appears twice: TDEE card result row + result card line.
-      expect(find.text('3165 kcal'), findsNWidgets(2));
+      expect(find.text('3,165 kcal'), findsNWidgets(2));
     });
 
     testWidgets('shows every goal component with an explicit sign', (
@@ -156,7 +156,7 @@ void main() {
       await _pump(tester, maleBreakdown());
 
       // 3134.98 rounds to 3135 — identical to the dashboard.
-      expect(find.text('3135 kcal'), findsOneWidget);
+      expect(find.text('3,135 kcal'), findsOneWidget);
     });
 
     testWidgets('macro card shows the hand-computed gram targets', (
@@ -167,9 +167,9 @@ void main() {
       // Carbs: 3134.98 × 0.60 ÷ 4 = 470.25 → 470 g (rounded, like the
       // dashboard tiles). Fat: ×0.25 ÷ 9 = 87.08 → 87 g.
       // Protein: ×0.15 ÷ 4 = 117.56 → 118 g.
-      expect(find.textContaining('3135 × 60 % ÷ 4 = 470 g'), findsOneWidget);
-      expect(find.textContaining('3135 × 25 % ÷ 9 = 87 g'), findsOneWidget);
-      expect(find.textContaining('3135 × 15 % ÷ 4 = 118 g'), findsOneWidget);
+      expect(find.textContaining('3,135 × 60 % ÷ 4 = 470 g'), findsOneWidget);
+      expect(find.textContaining('3,135 × 25 % ÷ 9 = 87 g'), findsOneWidget);
+      expect(find.textContaining('3,135 × 15 % ÷ 4 = 118 g'), findsOneWidget);
       expect(find.text('470 g'), findsOneWidget);
       expect(find.text('87 g'), findsOneWidget);
       expect(find.text('118 g'), findsOneWidget);
@@ -181,11 +181,11 @@ void main() {
       await _pump(tester, maleBreakdown(), usesKilojoules: true);
 
       // 3134.98 kcal × 4.184 = 13116.7 → 13117 kJ (rounded).
-      expect(find.text('13117 kJ'), findsOneWidget);
+      expect(find.text('13,117 kJ'), findsOneWidget);
       // 3164.98 kcal × 4.184 = 13242.3 → 13242 kJ.
-      expect(find.text('13242 kJ'), findsNWidgets(2));
+      expect(find.text('13,242 kJ'), findsNWidgets(2));
       // The IOM equation is defined in kcal, so the box must stay kcal.
-      expect(find.textContaining('= 3165 kcal'), findsOneWidget);
+      expect(find.textContaining('= 3,165 kcal'), findsOneWidget);
     });
 
     testWidgets('taper case shows base and tapered adjustment plus the note', (

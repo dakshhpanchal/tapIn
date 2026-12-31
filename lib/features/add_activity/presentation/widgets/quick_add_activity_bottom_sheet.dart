@@ -4,7 +4,6 @@ import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/physical_activity_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/log_user_activity_usecase.dart';
-import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
@@ -205,9 +204,6 @@ class _QuickAddActivityBottomSheetState
     bool numeric = true,
     bool autofocus = false,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = isDark ? AppPalette.dark : AppPalette.light;
-    final accent = Theme.of(context).colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: Dimens.spacing12),
       child: Semantics(
@@ -225,20 +221,6 @@ class _QuickAddActivityBottomSheetState
               : null,
           decoration: InputDecoration(
             labelText: isRequired ? '$label *' : label,
-            filled: true,
-            fillColor: palette.surfaceMuted,
-            border: OutlineInputBorder(
-              borderRadius: Dimens.borderRadiusM,
-              borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: Dimens.borderRadiusM,
-              borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: Dimens.borderRadiusM,
-              borderSide: BorderSide(color: accent, width: 1.5),
-            ),
           ),
         ),
       ),

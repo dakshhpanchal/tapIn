@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -27,7 +28,7 @@ class WorkoutDetailScreen extends StatelessWidget {
         final inProgress = state.active != null;
         return Scaffold(
           appBar: AppBar(
-            title: Text(routine.name),
+            title: PageTitle(routine.name),
             actions: [
               IconButton(
                 tooltip: 'Edit Workout',
@@ -103,8 +104,12 @@ class WorkoutDetailScreen extends StatelessWidget {
                       ? Icons.play_circle_outline_rounded
                       : Icons.play_arrow_rounded,
                 ),
-                label: Text(
-                  inProgress ? 'Resume Current Workout' : 'Start Workout',
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    inProgress ? 'Resume Current Workout' : 'Start Workout',
+                    maxLines: 1,
+                  ),
                 ),
                 onPressed: () async {
                   final cubit = context.read<GymCubit>();

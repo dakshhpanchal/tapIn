@@ -148,6 +148,14 @@ void main() {
     });
   });
 
+  test('a serving of 0 is no serving', () {
+    expect(_meal(servingQuantity: 0).scalableServingQuantity, isNull);
+    expect(
+      _meal(servingQuantity: 0, servingSize: '30 g').scalableServingQuantity,
+      30,
+    );
+  });
+
   test('a recipe can be logged whole, by its finished weight', () {
     MealEntity food(MealSourceEntity source) => MealEntity(
       code: 'whole',

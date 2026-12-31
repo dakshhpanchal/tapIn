@@ -103,6 +103,8 @@ ThemeData buildAppTheme(AppPalette p) {
     ),
     tabBarTheme: TabBarThemeData(labelColor: scheme.primaryText),
     inputDecorationTheme: InputDecorationThemeData(
+      errorMaxLines: 3,
+      helperMaxLines: 3,
       filled: true,
       fillColor: p.surfaceMuted,
       contentPadding: const EdgeInsets.symmetric(horizontal: Dimens.spacing16, vertical: Dimens.spacing12),
@@ -128,6 +130,11 @@ ThemeData buildAppTheme(AppPalette p) {
     // no check mark, a hairline outline and a soft selected fill.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
+        // Flutter drops the space above and below at large text, where a
+        // label on two lines then touches the outline.
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 10, vertical: Dimens.spacing8),
+        ),
         side: WidgetStatePropertyAll(
           BorderSide(color: p.border, width: Dimens.hairline),
         ),
@@ -162,6 +169,7 @@ ThemeData buildAppTheme(AppPalette p) {
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusL),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
     ),
     listTileTheme: const ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM)),
     // A rounded message in the app's own colours, above the + button.

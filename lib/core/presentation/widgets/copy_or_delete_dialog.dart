@@ -7,6 +7,7 @@ class CopyOrDeleteDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).copyOrDeleteTimeDialogTitle),
       content: Text(S.of(context).copyOrDeleteTimeDialogContent),
       actions: [
@@ -14,13 +15,13 @@ class CopyOrDeleteDialog extends StatelessWidget {
           onPressed: () {
             Navigator.of(context).pop(true);
           },
-          child: Text(S.of(context).dialogCopyLabel.toUpperCase()),
+          child: Text(S.of(context).dialogCopyLabel),
         ),
         TextButton(
           onPressed: () {
             Navigator.of(context).pop(false);
           },
-          child: Text(S.of(context).dialogDeleteLabel.toUpperCase()),
+          child: Text(S.of(context).dialogDeleteLabel),
         ),
       ],
     );

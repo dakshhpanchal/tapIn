@@ -115,6 +115,7 @@ class _EditDialogState extends State<EditDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).editItemDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -174,6 +175,12 @@ class _EditDialogState extends State<EditDialog> {
       actions: [
         TextButton(
           onPressed: () {
+            Navigator.of(context).pop();
+          },
+          child: Text(S.of(context).dialogCancelLabel),
+        ),
+        FilledButton(
+          onPressed: () {
             final newAmount = double.tryParse(
               amountEditingController.text.replaceAll(',', '.'),
             );
@@ -192,12 +199,6 @@ class _EditDialogState extends State<EditDialog> {
             );
           },
           child: Text(S.of(context).dialogOKLabel),
-        ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          child: Text(S.of(context).dialogCancelLabel),
         ),
       ],
     );

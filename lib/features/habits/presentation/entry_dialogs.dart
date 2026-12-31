@@ -148,16 +148,28 @@ class _EntryDialogState extends State<_EntryDialog> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                  child: Text(
-                    '${habit.name}\n'
-                    '${DateFormat.MMMEd(locale).format(dateOf(widget.day))}',
-                    textAlign: TextAlign.center,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(
-                      fontSize: wordSize,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Column(
+                    children: [
+                      for (final (line, lines) in [
+                        (habit.name, 2),
+                        (
+                          DateFormat.MMMEd(
+                            locale,
+                          ).format(dateOf(widget.day)),
+                          1,
+                        ),
+                      ])
+                        Text(
+                          line,
+                          textAlign: TextAlign.center,
+                          maxLines: lines,
+                          overflow: TextOverflow.ellipsis,
+                          style: style.copyWith(
+                            fontSize: wordSize,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 ConstrainedBox(

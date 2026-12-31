@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -41,7 +42,7 @@ class _SessionDetail extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.name),
+        title: PageTitle(session.name),
         actions: [
           IconButton(
             tooltip: 'Edit Workout',
@@ -211,6 +212,7 @@ class _SessionDetail extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Add to My Workouts'),
         content: TextField(
           controller: controller,
@@ -230,7 +232,7 @@ class _SessionDetail extends StatelessWidget {
         ],
       ),
     );
-    controller.dispose();
+    // Not disposed here: the dialog still shows it while it closes.
     if (name == null || name.isEmpty) return;
     await cubit.saveAsRoutine(session, name);
     if (context.mounted) {

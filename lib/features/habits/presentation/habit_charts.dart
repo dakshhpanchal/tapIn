@@ -183,6 +183,8 @@ double _widestMonth(ChartInk ink) {
   return widest;
 }
 
+double _yearWidth(ChartInk ink) => ink.text('2000').width;
+
 void _hline(Canvas canvas, double width, double y, Color color, double w) =>
     canvas.drawLine(
       Offset(0, y),
@@ -212,8 +214,14 @@ class ScoreChart extends StatelessWidget {
     final ink = ChartInk.of(context, color);
     final em = ink.tiny * 1.17;
     final base = ((_height - 3 * em - em) / 8).floorToDouble();
-    final least = math.max(base, _widestMonth(ink) * 1.5);
-    double column(double width) => width / math.max(1, width ~/ least);
+    final least = math.max(
+      math.max(base, _widestMonth(ink) * 1.5),
+      _yearWidth(ink) * 1.25,
+    );
+    // The percentages have the left edge to themselves.
+    final gutter = ink.text('100%').width + 0.5 * em;
+    double column(double width) =>
+        (width - gutter) / math.max(1, (width - gutter) ~/ least);
     return ScrollChart(
       height: _height,
       length: values.length,
@@ -223,7 +231,16 @@ class ScoreChart extends StatelessWidget {
           ? 'Score'
           : 'Score, ${(values.first.value * 100).round()}%',
       paint: (canvas, size, offset) =>
-          _paint(canvas, size, offset, ink, em, base, column(size.width)),
+          _paint(
+            canvas,
+            size,
+            offset,
+            ink,
+            em,
+            base,
+            column(size.width),
+            gutter,
+          ),
     );
   }
 
@@ -235,6 +252,7 @@ class ScoreChart extends StatelessWidget {
     double em,
     double base,
     double column,
+    double gutter,
   ) {
     final c = ink.colors;
     final plot = base * 8;
@@ -247,7 +265,7 @@ class ScoreChart extends StatelessWidget {
     }
     _hline(canvas, size.width, em + plot, c.contrast20, 1);
 
-    final n = (size.width / column).round();
+    final n = ((size.width - gutter) / column).round();
     final line = Paint()
       ..color = ink.color
       ..strokeWidth = base * 0.1
@@ -263,13 +281,12 @@ class ScoreChart extends StatelessWidget {
     Offset? before;
     var lastMonth = '';
     var lastYear = 0;
-    var skipYear = 0;
     for (var k = 0; k < n; k++) {
       final i = n - k - 1 + offset;
       if (i >= values.length) continue;
       final v = values[i];
       final at = Offset(
-        k * column + column / 2,
+        gutter + k * column + column / 2,
         em + plot - (plot * v.value).floorToDouble(),
       );
       if (before != null) {
@@ -280,21 +297,14 @@ class ScoreChart extends StatelessWidget {
       before = at;
 
       final date = dateOf(v.start);
-      var printYear =
-          date.year != lastYear && !(bucket == Bucket.year && date.year.isOdd);
-      if (skipYear > 0) {
-        skipYear--;
-        printYear = false;
-      }
-      if (printYear) {
+      if (date.year != lastYear) {
         lastYear = date.year;
         lastMonth = '';
         TextInk.centred(
           canvas,
           ink.text('${date.year}'),
-          Offset(at.dx, em + plot + em * 1.9),
+          Offset(at.dx, em + plot + em * (bucket == Bucket.year ? 0.85 : 1.9)),
         );
-        skipYear = 1;
       }
       if (bucket != Bucket.year) {
         final month = ink.month(v.start);
@@ -328,11 +338,18 @@ class BarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = ChartInk.of(context, color);
-    final group = 26.0 * ink.scale;
+    // Wide enough for the widest number, year or month to stand clear.
+    var widest = math.max(_yearWidth(ink), _widestMonth(ink));
+    for (final v in values) {
+      if (v.value > 0) {
+        widest = math.max(widest, ink.text(shortNumber(v.value)).width);
+      }
+    }
+    final group = math.max(26.0 * ink.scale, widest + 5);
     return ScrollChart(
       height: 220,
       length: values.length,
-      column: (_) => 18,
+      column: (_) => group,
       identity: (values, bucket, ink),
       label: values.isEmpty
           ? 'History'
@@ -351,8 +368,8 @@ class BarChart extends StatelessWidget {
     final c = ink.colors;
     final n = size.width ~/ group;
     final left = (size.width - n * group) / 2;
-    const top = 20.0;
-    final plot = size.height - 40 - top;
+    final top = ink.tiny * 1.6 + 4;
+    final plot = size.height - ink.tiny * 3.1 - 9 - top;
     final most = values.fold(1.0, (m, v) => math.max(m, v.value));
     for (var k = 1; k < 6; k++) {
       _hline(canvas, size.width, top + plot * (1 - k / 5), c.contrast20, 0.5);
@@ -377,11 +394,18 @@ class BarChart extends StatelessWidget {
           ),
           fill,
         );
-        TextInk.centred(
-          canvas,
-          ink.text(shortNumber(v.value), ink: ink.color),
-          Offset(x, y - h - ink.tiny * 0.8),
+        final number = ink.text(shortNumber(v.value), ink: ink.color);
+        final at = Offset(x, y - h - ink.tiny * 0.8);
+        // No line through the number.
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: at,
+            width: number.width + 4,
+            height: ink.tiny * 1.1,
+          ),
+          Paint()..color = c.card,
         );
+        TextInk.centred(canvas, number, at);
       }
       final date = dateOf(v.start);
       void under(String s, double lines) =>
@@ -494,7 +518,7 @@ class HabitCalendar extends StatelessWidget {
           Offset(x + overflow, padding + s / 2 - laid.height / 2),
         );
       }
-      overflow = math.max(0, overflow + laid.width + 0.1 * s - s);
+      overflow = math.max(0, overflow + laid.width + 0.4 * s - s);
       for (var row = 0; row < 7; row++) {
         final day = top + row;
         if (day > today) break;
@@ -595,18 +619,20 @@ class FrequencyChart extends StatelessWidget {
     required this.color,
   });
 
-  static const _height = 200.0;
-  static const _base = _height / 8;
+  static const _base = 25.0;
 
   @override
   Widget build(BuildContext context) {
     final ink = ChartInk.of(context, color);
-    final column = math.max(_base, _widestMonth(ink) * 1.2);
+    final column = math.max(
+      math.max(_base, _widestMonth(ink) * 1.2),
+      _yearWidth(ink) * 1.2,
+    );
     final now = dateOf(today);
     final oldest = dateOf(frequency.keys.fold(today, math.min));
     final months = (now.year - oldest.year) * 12 + now.month - oldest.month + 1;
     return ScrollChart(
-      height: _height,
+      height: 7 * _base + math.max(25, ink.tiny * 2.8),
       length: months,
       column: (_) => column,
       identity: (frequency, today, firstWeekday, ink),
@@ -670,7 +696,8 @@ class FrequencyChart extends StatelessWidget {
         ink.text(ink.month(month)),
         Offset(x, 7 * _base + ink.tiny * 0.8),
       );
-      if (date.month == 2) {
+      // Under the first month, unless its January is next to it.
+      if (date.month == 1 || i == 0 && date.month != 12) {
         TextInk.centred(
           canvas,
           ink.text('${date.year}'),

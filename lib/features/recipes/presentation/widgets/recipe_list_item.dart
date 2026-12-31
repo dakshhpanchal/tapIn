@@ -73,7 +73,7 @@ class RecipeListItem extends StatelessWidget {
                   children: [
                     Text(
                       recipe.name,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -81,7 +81,7 @@ class RecipeListItem extends StatelessWidget {
                     Text(
                       '${S.of(context).recipeIngredientCountLabel(ingredientCount)} · '
                       '${EnergyDisplay.formatWithUnit(context, totalKcal)}',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
                     ),

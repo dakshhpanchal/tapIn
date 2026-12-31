@@ -10,6 +10,7 @@ class InfoDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(title),
       icon: const Icon(Icons.help_outline_rounded),
       content: Text(body),

@@ -55,7 +55,7 @@ class HealthDisclosureDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(s.dialogCancelLabel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(s.healthSyncDisclosureContinueAction),
         ),

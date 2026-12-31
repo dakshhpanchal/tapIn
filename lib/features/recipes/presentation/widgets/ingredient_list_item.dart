@@ -58,7 +58,7 @@ class IngredientListItem extends StatelessWidget {
                   children: [
                     Text(
                       meal.name ?? '?',
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -66,7 +66,7 @@ class IngredientListItem extends StatelessWidget {
                     Text(
                       '$amountStr ${ingredient.unit} · '
                       '${EnergyDisplay.formatWithUnit(context, contributionKcal)}',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: palette.textMuted),
                     ),

@@ -286,11 +286,23 @@ class _OnboardingOtherOptionsPageBodyState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SegmentedButton<AppThemeEntity>(
+                        // Room for "System Default" in thirds of a narrow
+                        // phone: no tick, little padding.
+                        showSelectedIcon: false,
+                        expandedInsets: EdgeInsets.zero,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(
+                              horizontal: Dimens.spacing4,
+                              vertical: Dimens.spacing8,
+                            ),
+                          ),
+                        ),
                         segments: [
                           for (final theme in AppThemeEntity.values)
                             ButtonSegment(
                               value: theme,
-                              label: Text(_themeLabel(context, theme)),
+                              label: Text(_themeLabel(context, theme), textAlign: TextAlign.center),
                             ),
                         ],
                         selected: {_selectedTheme},

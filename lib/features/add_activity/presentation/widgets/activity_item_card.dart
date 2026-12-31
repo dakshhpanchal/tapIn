@@ -64,8 +64,6 @@ class ActivityItemCard extends StatelessWidget {
                   Text(
                     physicalActivityEntity.getDescription(context),
                     style: text.bodyMedium?.copyWith(color: palette.textMuted),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

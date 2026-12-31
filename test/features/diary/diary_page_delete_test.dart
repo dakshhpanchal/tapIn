@@ -291,9 +291,9 @@ void main() {
     await tester.ensureVisible(find.text('Toast'));
     await tester.longPress(find.text('Toast'));
     await settle(tester);
-    await tester.tap(find.text(l10nEn.dialogDeleteLabel.toUpperCase()));
+    await tester.tap(find.text(l10nEn.dialogDeleteLabel));
     await settle(tester);
-    await tester.tap(find.text(l10nEn.dialogOKLabel));
+    await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
     await settle(tester);
   }
 
@@ -301,7 +301,7 @@ void main() {
     await tester.ensureVisible(find.byType(ActivityCard));
     await tester.longPress(find.byType(ActivityCard));
     await settle(tester);
-    await tester.tap(find.text(l10nEn.dialogDeleteLabel.toUpperCase()));
+    await tester.tap(find.text(l10nEn.dialogDeleteLabel));
     await settle(tester);
   }
 
@@ -387,7 +387,7 @@ void main() {
       await tester.longPress(find.text('Toast'));
       await settle(tester);
       await passMidnight(tester);
-      await tester.tap(find.text(l10nEn.dialogOKLabel));
+      await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
       await settle(tester);
 
       expect(intakeBox.isEmpty, isTrue);
@@ -404,7 +404,7 @@ void main() {
       await tester.longPress(find.byType(ActivityCard));
       await settle(tester);
       await passMidnight(tester);
-      await tester.tap(find.text(l10nEn.dialogOKLabel));
+      await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
       await settle(tester);
 
       expect(activityBox.isEmpty, isTrue);

@@ -95,6 +95,7 @@ class DemoModeBanner extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.homeDemoBannerConfirmTitle),
         content: Text(l10n.homeDemoBannerConfirmContent),
         actions: [
@@ -102,7 +103,7 @@ class DemoModeBanner extends StatelessWidget {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(l10n.homeDemoBannerConfirmAction),
           ),

@@ -59,7 +59,7 @@ class _SharedMealCodeDialogState extends State<SharedMealCodeDialog> {
         ),
         Semantics(
           identifier: 'import-meal-code-parse',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _parse,
             child: Text(S.of(context).sharedMealParseLabel),
           ),
@@ -188,7 +188,7 @@ class SharedMealPreviewDialog extends StatelessWidget {
         ),
         Semantics(
           identifier: 'import-meal-preview-import',
-          child: TextButton(
+          child: FilledButton(
             onPressed: available.isEmpty
                 ? null
                 : () => Navigator.of(context).pop(true),

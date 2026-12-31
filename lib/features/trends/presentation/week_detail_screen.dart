@@ -1,5 +1,7 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
 import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:intl/intl.dart';
@@ -119,6 +121,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
     final typed = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(
           'Goal for ${DateFormat.MMMEd(locale).format(day.day)}',
           maxLines: 2,
@@ -141,7 +144,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
           ),
           Semantics(
             identifier: 'week-goal-save',
-            child: TextButton(
+            child: FilledButton(
               onPressed: () =>
                   Navigator.of(context).pop(int.tryParse(controller.text)),
               child: Text(S.of(context).dialogOKLabel),
@@ -303,7 +306,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: PageTitle(widget.title),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -431,19 +434,23 @@ class _DayCard extends StatelessWidget {
       DayVerdict.over => ('Over', palette.fatColor),
       null => ('Not Logged', palette.textMuted),
     };
-    Widget line(String label, String v) => Padding(
+    // One line each and one size for all, so the values read as a column.
+    final values = AutoSizeGroup();
+    Widget shown(String v, {int maxLines = 1}) => AutoSizeText(
+      v,
+      group: values,
+      style: value,
+      maxLines: maxLines,
+      minFontSize: 9,
+      overflow: TextOverflow.ellipsis,
+    );
+    Widget line(String label, String v, {int maxLines = 1}) => Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
           Expanded(child: Text(label, style: text.bodyMedium)),
           Flexible(
-            child: Text(
-              v,
-              style: value,
-              textAlign: TextAlign.end,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: shown(v, maxLines: maxLines),
           ),
         ],
       ),
@@ -486,8 +493,10 @@ class _DayCard extends StatelessWidget {
                 S.of(context).trendsCaloriesLabel,
                 d!.calorieGoal > 0
                     ? '${energy(d.caloriesTracked)} · '
-                          '${between(d.caloriesTracked, d.calorieGoal)}'
+                          // The unit stays with its number on a second line.
+                          '${between(d.caloriesTracked, d.calorieGoal).replaceAll(' ', '\u00a0')}'
                     : energy(d.caloriesTracked),
+                maxLines: 2,
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -501,7 +510,7 @@ class _DayCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
-                            child: Text(energy(d.calorieGoal), style: value),
+                            child: shown(energy(d.calorieGoal)),
                           ),
                           if (onEditGoal != null)
                             Semantics(
@@ -553,11 +562,10 @@ class _DayCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
-                            child: Text(
+                            child: shown(
                               steps == null
                                   ? '—'
                                   : formatSteps(context, steps!),
-                              style: value,
                             ),
                           ),
                           Semantics(
@@ -582,7 +590,11 @@ class _DayCard extends StatelessWidget {
             if (weightKg != null)
               line(S.of(context).weightHistoryWeightLabel, weight(weightKg!)),
             for (final w in workouts)
-              line('Workout', '${w.name} · ${w.duration.inMinutes} min'),
+              line(
+                'Workout',
+                '${w.name} · ${w.duration.inMinutes} min',
+                maxLines: 2,
+              ),
             if (!logged &&
                 (waterMl ?? 0) == 0 &&
                 onEditSteps == null &&
@@ -626,6 +638,10 @@ class _WeekCharts extends StatelessWidget {
     final number = NumberFormat.decimalPattern(locale);
     final unit = EnergyDisplay.unitLabel(context);
     String dayName(int i) => DateFormat.E(locale).format(dates[i]);
+    // What one day has of the narrowest chart, the one with a scale, less a
+    // gap: every day name keeps clear of the next.
+    final dayWidth =
+        (MediaQuery.sizeOf(context).width - 120) / dates.length - 4;
 
     FlTitlesData titles() => FlTitlesData(
       topTitles: const AxisTitles(),
@@ -638,11 +654,17 @@ class _WeekCharts extends StatelessWidget {
           interval: 1,
           getTitlesWidget: (v, _) => Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              v == v.roundToDouble() && v >= 0 && v < dates.length
-                  ? dayName(v.round())
-                  : '',
-              style: text.labelSmall,
+            child: SizedBox(
+              width: dayWidth,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  v == v.roundToDouble() && v >= 0 && v < dates.length
+                      ? dayName(v.round())
+                      : '',
+                  style: text.labelSmall,
+                ),
+              ),
             ),
           ),
         ),
@@ -811,8 +833,9 @@ class _WeekCharts extends StatelessWidget {
       final pad = ((high - low) * 0.3).clamp(0.3, 5.0);
       weight = LineChart(
         LineChartData(
-          minX: 0,
-          maxX: (dates.length - 1).toDouble().clamp(1, 6),
+          // Half a day either side, so the first and last day's names fit.
+          minX: -0.5,
+          maxX: dates.length - 0.5,
           minY: low - pad,
           maxY: high + pad,
           gridData: const FlGridData(show: false),

@@ -1,8 +1,11 @@
+import 'package:opennutritracker/core/utils/narrow.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_progress_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:auto_size_text/auto_size_text.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -44,6 +47,10 @@ class _GymPageState extends State<GymPage> {
         }
         final cubit = context.read<GymCubit>();
         final text = Theme.of(context).textTheme;
+        final newWorkoutLabels = AutoSizeGroup();
+        final pairStyle = OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing12),
+        );
         // Nothing logged or planned yet: show how it works, and keep the week
         // summary and progress link until they have something to show.
         final isNewUser =
@@ -117,9 +124,12 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.add_rounded),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('New Workout', maxLines: 1),
+                    style: pairStyle,
+                    label: AutoSizeText(
+                      'New Workout',
+                      group: newWorkoutLabels,
+                      maxLines: 1,
+                      minFontSize: 8,
                     ),
                     onPressed: () => _openEditor(context),
                   ),
@@ -128,9 +138,12 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.flash_on_rounded),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Quick Workout', maxLines: 1),
+                    style: pairStyle,
+                    label: AutoSizeText(
+                      'Quick Workout',
+                      group: newWorkoutLabels,
+                      maxLines: 1,
+                      minFontSize: 8,
                     ),
                     // One workout at a time: resume the running one instead.
                     onPressed: state.active != null
@@ -233,8 +246,13 @@ class _ActiveCard extends StatelessWidget {
       padding: const EdgeInsets.all(Dimens.spacing20),
       child: Row(
         children: [
-          Icon(Icons.fitness_center_rounded, color: scheme.onPrimaryContainer),
-          const SizedBox(width: Dimens.spacing16),
+          if (!isNarrow(context)) ...[
+            Icon(
+              Icons.fitness_center_rounded,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: Dimens.spacing16),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,6 +445,11 @@ class _RestDayCard extends StatelessWidget {
     final cubit = context.read<GymCubit>();
     final today = DateTime.now();
     final isRest = restDays.contains(GymCubit.dayKey(today));
+    // Large text on a small phone: the words need the icon's place.
+    final roomy =
+        MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) >=
+        320;
     return AppCard(
       padding: const EdgeInsets.symmetric(
         horizontal: Dimens.spacing16,
@@ -434,14 +457,20 @@ class _RestDayCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.self_improvement_rounded),
-          const SizedBox(width: Dimens.spacing12),
+          if (roomy) ...[
+            const Icon(Icons.self_improvement_rounded),
+            const SizedBox(width: Dimens.spacing12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AutoSizeText(
                   'Rest Day Today',
+                  maxLines: 2,
+                  minFontSize: 9,
+                  stepGranularity: 0.5,
+                  wrapWords: false,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ],
@@ -463,6 +492,7 @@ class _RestDayCard extends StatelessWidget {
 
   Future<void> _pickOtherDay(BuildContext context, GymCubit cubit) async {
     final day = await showDatePicker(
+      builder: fitPicker,
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
@@ -558,7 +588,7 @@ List<Widget> _recentHistory(BuildContext context, GymState state) {
         padding: EdgeInsets.zero,
         child: ListTile(
           leading: const Icon(Icons.history_rounded),
-          title: Text('See all (${all.length})'),
+          title: Text('See All (${all.length})'),
           subtitle: const Text('Search, sort and group your history'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(

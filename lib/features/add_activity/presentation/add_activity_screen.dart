@@ -1,5 +1,6 @@
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/physical_activity_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
@@ -63,11 +64,7 @@ class _AddActivityScreenState extends State<AddActivityScreen>
       appBar: AppBar(
         backgroundColor: palette.canvas,
         toolbarHeight: MediaQuery.textScalerOf(context).scale(kToolbarHeight),
-        title: Text(
-          S.of(context).activityLabel,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(S.of(context).activityLabel),
         actions: [
           Semantics(
             identifier: 'add-activity-quick-add',
@@ -90,33 +87,37 @@ class _AddActivityScreenState extends State<AddActivityScreen>
         padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing12),
         child: Column(
           children: [
-            TextField(
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: palette.surface,
-                prefixIcon: Icon(Icons.search_rounded, color: palette.textMuted),
-                hintText: S.of(context).searchLabel,
-                border: OutlineInputBorder(
-                  borderRadius: Dimens.borderRadiusM,
-                  borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: Dimens.borderRadiusM,
-                  borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: Dimens.borderRadiusM,
-                  borderSide: BorderSide(color: accent, width: 1.5),
-                ),
-              ),
-              onChanged: (String searchString) {
-                _activitiesBloc.add(
-                  SearchActivitiesEvent(
-                    context: context,
-                    searchString: searchString,
+            // As wide as the cards below, which keep 4 px to their sides.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing4),
+              child: TextField(
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: palette.surfaceMuted,
+                  prefixIcon: Icon(Icons.search_rounded, color: palette.textMuted),
+                  hintText: S.of(context).searchLabel,
+                  border: OutlineInputBorder(
+                    borderRadius: Dimens.borderRadiusL,
+                    borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
                   ),
-                );
-              },
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: Dimens.borderRadiusL,
+                    borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: Dimens.borderRadiusL,
+                    borderSide: BorderSide(color: accent, width: 1.5),
+                  ),
+                ),
+                onChanged: (String searchString) {
+                  _activitiesBloc.add(
+                    SearchActivitiesEvent(
+                      context: context,
+                      searchString: searchString,
+                    ),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: Dimens.spacing16),
             TabBar(
@@ -209,7 +210,11 @@ class _AddActivityScreenState extends State<AddActivityScreen>
                                       },
                                     ),
                                   )
-                                : const NoResultsWidget();
+                                : const Flexible(
+                                    child: SingleChildScrollView(
+                                      child: NoResultsWidget(),
+                                    ),
+                                  );
                           }
                           if (state is RecentActivitiesFailedState) {
                             return ErrorDialog(

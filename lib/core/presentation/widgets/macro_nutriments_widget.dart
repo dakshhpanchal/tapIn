@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -27,6 +28,10 @@ class MacroNutrientsView extends StatefulWidget {
 }
 
 class _MacroNutrientsViewState extends State<MacroNutrientsView> {
+  /// The three macros keep one text size: the one the longest of them needs.
+  final _labels = AutoSizeGroup();
+  final _values = AutoSizeGroup();
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -41,6 +46,8 @@ class _MacroNutrientsViewState extends State<MacroNutrientsView> {
             label: S.of(context).carbsLabel,
             color: palette.carbs,
             palette: palette,
+            labels: _labels,
+            values: _values,
           ),
         ),
         Expanded(
@@ -50,6 +57,8 @@ class _MacroNutrientsViewState extends State<MacroNutrientsView> {
             label: S.of(context).fatLabel,
             color: palette.fat,
             palette: palette,
+            labels: _labels,
+            values: _values,
           ),
         ),
         Expanded(
@@ -59,6 +68,8 @@ class _MacroNutrientsViewState extends State<MacroNutrientsView> {
             label: S.of(context).proteinLabel,
             color: palette.protein,
             palette: palette,
+            labels: _labels,
+            values: _values,
           ),
         ),
       ],
@@ -72,6 +83,8 @@ class _MacroRing extends StatelessWidget {
   final String label;
   final Color color;
   final AppPalette palette;
+  final AutoSizeGroup labels;
+  final AutoSizeGroup values;
 
   const _MacroRing({
     required this.intake,
@@ -79,6 +92,8 @@ class _MacroRing extends StatelessWidget {
     required this.label,
     required this.color,
     required this.palette,
+    required this.labels,
+    required this.values,
   });
 
   double get _percent {
@@ -112,26 +127,26 @@ class _MacroRing extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Smaller rather than cut off: these are the numbers.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${intake.isFinite ? intake.round() : 0}/'
-                    '${goal.isFinite ? goal.round() : 0} g',
-                    maxLines: 1,
-                    style: textTheme.titleSmall?.copyWith(
-                      color: palette.textStrong,
-                      fontWeight: FontWeight.w700,
-                    ),
+                AutoSizeText(
+                  '${intake.isFinite ? intake.round() : 0}/'
+                  '${goal.isFinite ? goal.round() : 0} g',
+                  group: values,
+                  maxLines: 1,
+                  minFontSize: 6,
+                  stepGranularity: 0.5,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: palette.textStrong,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style:
-                        textTheme.bodySmall?.copyWith(color: palette.textMuted),
-                  ),
+                AutoSizeText(
+                  label,
+                  group: labels,
+                  maxLines: 1,
+                  minFontSize: 6,
+                  stepGranularity: 0.5,
+                  style:
+                      textTheme.bodySmall?.copyWith(color: palette.textMuted),
                 ),
               ],
             ),

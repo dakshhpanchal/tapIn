@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/utils/custom_icons.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -52,7 +53,7 @@ class NoResultsWidget extends StatelessWidget {
                       identifier: 'search-no-results-scan-barcode',
                       child: OutlinedButton.icon(
                         onPressed: onScanBarcode,
-                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                        icon: const Icon(CustomIcons.barcode_scan, size: 20),
                         label: Text(S.of(context).noResultsScanBarcode),
                       ),
                     ),

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
@@ -51,18 +53,11 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: MediaQuery.textScalerOf(context).scale(kToolbarHeight),
-        title: Text(
-          s.editProfileTitle,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(s.editProfileTitle),
         actions: [
-          Semantics(
+          AppBarSaveButton(
             identifier: 'profile-editor-save',
-            child: TextButton(
-              onPressed: _onSave,
-              child: Text(s.buttonSaveLabel),
-            ),
+            onPressed: _onSave,
           ),
         ],
       ),

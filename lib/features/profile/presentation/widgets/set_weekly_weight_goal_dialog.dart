@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -120,7 +121,18 @@ class _SetWeeklyWeightGoalDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(S.of(context).chooseWeeklyWeightGoalLabel),
+      scrollable: true,
+      title: TitleWithReset(
+        title: S.of(context).chooseWeeklyWeightGoalLabel,
+        // Always offer Reset — users need a way to fall back to the
+        // overall weight goal (lose / maintain / gain) even if they
+        // opened the slider once and never set an explicit weekly rate.
+        action: TextButton(
+          onPressed: () => Navigator.of(context)
+              .pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCleared()),
+          child: Text(S.of(context).buttonResetLabel),
+        ),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -157,15 +169,7 @@ class _SetWeeklyWeightGoalDialogState
               .pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCancelled()),
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        // Always offer Reset — users need a way to fall back to the
-        // overall weight goal (lose / maintain / gain) even if they
-        // opened the slider once and never set an explicit weekly rate.
-        TextButton(
-          onPressed: () => Navigator.of(context)
-              .pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCleared()),
-          child: Text(S.of(context).buttonResetLabel),
-        ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.of(context)
               .pop<WeeklyWeightGoalResult>(WeeklyWeightGoalSet(_selectedKg)),
           child: Text(S.of(context).dialogOKLabel),

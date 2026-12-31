@@ -150,6 +150,7 @@ class LoopTheme extends StatelessWidget {
           backgroundColor: c.contrast0,
           surfaceTintColor: Colors.transparent,
           shape: Dimens.shapeL,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           titleTextStyle: text.titleLarge,
           contentTextStyle: text.bodyMedium,
         ),
@@ -161,6 +162,8 @@ class LoopTheme extends StatelessWidget {
           labelTextStyle: WidgetStatePropertyAll(text.bodyLarge),
         ),
         inputDecorationTheme: InputDecorationThemeData(
+          errorMaxLines: 3,
+          helperMaxLines: 3,
           filled: false,
           contentPadding: const EdgeInsets.all(16),
           border: box(c.contrast20),

@@ -323,8 +323,8 @@ void main() {
       SharedMealPreviewItem(
           meal: null, amount: 100, unit: 'g', barcode: 'missing'),
     ])));
-    final button = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, l10nEn.importAction));
+    final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, l10nEn.importAction));
     expect(button.onPressed, isNull);
   });
 

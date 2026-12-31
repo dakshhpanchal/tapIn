@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/food_search_tab_view.dart';
@@ -12,7 +13,7 @@ Future<MealEntity?> pickIngredient(BuildContext context) {
       MaterialPageRoute(
         builder: (searchContext) => Scaffold(
           appBar: AppBar(
-            title: Text(S.of(context).recipeAddIngredientLabel),
+            title: PageTitle(S.of(context).recipeAddIngredientLabel),
           ),
           body: FoodSearchTabView(
             onMealSelected: (meal) => Navigator.of(searchContext).pop(meal),

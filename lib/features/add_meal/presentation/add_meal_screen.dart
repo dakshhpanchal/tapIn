@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:opennutritracker/core/utils/food_backend.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -122,14 +123,24 @@ class _AddMealScreenState extends State<AddMealScreen> {
       // search bar + tab bar, which otherwise overflows (issue #165 testing).
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        title: Text(_mealType.getTypeName(context)),
+        title: PageTitle(_mealType.getTypeName(context)),
         actions: [
           Semantics(
             identifier: 'add-meal-quick-add',
-            child: TextButton(
-              onPressed: _onQuickAddPressed,
-              child: Text(S.of(context).quickAddCardLabel),
-            ),
+            // An icon where the words would leave no room for the meal's name.
+            child:
+                MediaQuery.sizeOf(context).width /
+                        MediaQuery.textScalerOf(context).scale(1) <
+                    340
+                ? IconButton(
+                    onPressed: _onQuickAddPressed,
+                    tooltip: S.of(context).quickAddCardLabel,
+                    icon: const Icon(Icons.bolt_rounded),
+                  )
+                : TextButton(
+                    onPressed: _onQuickAddPressed,
+                    child: Text(S.of(context).quickAddCardLabel),
+                  ),
           ),
           BlocBuilder<AddMealBloc, AddMealState>(
             bloc: locator<AddMealBloc>()..add(InitializeAddMealEvent()),

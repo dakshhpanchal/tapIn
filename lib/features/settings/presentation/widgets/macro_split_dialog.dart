@@ -1,3 +1,5 @@
+import 'package:opennutritracker/core/utils/energy_display.dart';
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,8 +84,8 @@ class _MacroSplitDialogState extends State<MacroSplitDialog> {
   static const _presets = <(String, double, double, double)>[
     ('Default', 60, 15, 25),
     ('Balanced', 45, 25, 30),
-    ('High protein', 35, 35, 30),
-    ('Low carb', 25, 35, 40),
+    ('High Protein', 35, 35, 30),
+    ('Low Carb', 25, 35, 40),
   ];
 
   final Map<_MacroField, double> _pct = {
@@ -266,7 +268,8 @@ class _MacroSplitDialogState extends State<MacroSplitDialog> {
   String _gramsLabel(_MacroField f) {
     if (_kcalGoal <= 0) return '';
     final grams = _kcalGoal * _pct[f]! / 100 / _kcalPerGram[f]!;
-    return '≈ ${grams.round()} g';
+    // Kept in one piece when the row wraps.
+    return '≈\u00a0${grams.round()}\u00a0g';
   }
 
   @override
@@ -293,28 +296,18 @@ class _MacroSplitDialogState extends State<MacroSplitDialog> {
       _MacroField.fat: 'macro-split-fat',
     };
     return AlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              s.settingsMacroSplitLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: _loaded
-                ? () => _applyPreset(
-                    _defaultCarbsPct,
-                    _defaultProteinPct,
-                    _defaultFatPct,
-                  )
-                : null,
-            child: Text(s.buttonResetLabel),
-          ),
-        ],
+      title: TitleWithReset(
+        title: s.settingsMacroSplitLabel,
+        action: TextButton(
+          onPressed: _loaded
+              ? () => _applyPreset(
+                  _defaultCarbsPct,
+                  _defaultProteinPct,
+                  _defaultFatPct,
+                )
+              : null,
+          child: Text(s.buttonResetLabel),
+        ),
       ),
       content: !_loaded
           ? const SizedBox(
@@ -341,7 +334,7 @@ class _MacroSplitDialogState extends State<MacroSplitDialog> {
                   const SizedBox(height: 8),
                   Text(
                     '$total% total'
-                    '${_kcalGoal > 0 ? ' · ${_kcalGoal.round()} kcal' : ''}',
+                    '${_kcalGoal > 0 ? ' · ${EnergyDisplay.formatWithUnit(context, _kcalGoal)}' : ''}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -372,7 +365,7 @@ class _MacroSplitDialogState extends State<MacroSplitDialog> {
         ),
         Semantics(
           identifier: 'macro-split-save',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _loaded ? _save : null,
             child: Text(s.dialogOKLabel),
           ),
@@ -421,7 +414,7 @@ class _MacroRow extends StatelessWidget {
             Expanded(
               child: Text(
                 gramsLabel.isEmpty ? label : '$label  $gramsLabel',
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

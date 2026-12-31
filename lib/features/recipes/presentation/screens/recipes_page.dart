@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_recipe_usecase.dart';
@@ -95,7 +96,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.myFoodsLabel),
+        title: PageTitle(s.myFoodsLabel),
         actions: [
           IconButton(
             tooltip: s.importRecipeLabel,
@@ -364,7 +365,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
                     children: [
                       Text(
                         meal.name ?? '',
-                        maxLines: 1,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -494,6 +495,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(s.deleteSelectedRecipesConfirmTitle(count)),
         content: Text(s.foodDeleteKeepsDiaryHint),
         actions: [

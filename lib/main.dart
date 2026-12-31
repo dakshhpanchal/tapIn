@@ -10,6 +10,7 @@ import 'package:opennutritracker/features/habits/data/habit_link.dart';
 import 'package:opennutritracker/features/habits/data/steps_habit_sync.dart';
 import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
+import 'package:opennutritracker/core/presentation/widgets/latest_message_only.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_data_source.dart';
@@ -445,7 +446,9 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
           BlocProvider<GymCubit>.value(value: locator<GymCubit>()),
           BlocProvider<HabitsCubit>.value(value: locator<HabitsCubit>()),
         ],
-        child: KeyboardDismisser(child: child ?? const SizedBox.shrink()),
+        child: LatestMessageOnly(
+          child: KeyboardDismisser(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       // The splash is for the first run; after that, straight in.
       initialRoute: widget.userInitialized

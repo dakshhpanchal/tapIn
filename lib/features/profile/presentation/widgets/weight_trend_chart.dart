@@ -180,8 +180,14 @@ class WeightTrendChart extends StatelessWidget {
 
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final dateFormat = DateFormat.MMMd(localeTag);
-    // ~5 evenly spaced date labels regardless of window length.
-    final labelInterval = (windowDays / 5)
+    // Five evenly spaced date labels regardless of window length, or as many
+    // as fit next to each other.
+    final labels =
+        ((MediaQuery.sizeOf(context).width - 150) /
+                (MediaQuery.textScalerOf(context).scale(38) + 12))
+            .floor()
+            .clamp(2, 5);
+    final labelInterval = (windowDays / labels)
         .ceilToDouble()
         .clamp(1.0, double.infinity)
         .toDouble();

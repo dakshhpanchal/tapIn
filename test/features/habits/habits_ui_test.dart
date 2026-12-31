@@ -320,7 +320,13 @@ void main() {
       await tester.tap(cells().first);
       await tester.pumpAndSettle();
       expect(find.text('Add a Note'), findsOneWidget);
-      expect(find.textContaining('Read\n'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Read'),
+        ),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(TextField), 'chapter 3');
       await tester.tap(find.bySemanticsIdentifier('habit-entry-no'));
       await tester.pumpAndSettle();

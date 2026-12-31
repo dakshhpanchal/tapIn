@@ -101,10 +101,13 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
           else
             const SizedBox(height: 16),
           TabBar(
+            labelPadding: const EdgeInsets.symmetric(
+              horizontal: Dimens.spacing4,
+            ),
             tabs: [
-              Tab(text: S.of(context).searchProductsPage),
-              Tab(text: S.of(context).searchFoodPage),
-              Tab(text: S.of(context).recentlyAddedLabel),
+              _tab(S.of(context).searchProductsPage),
+              _tab(S.of(context).searchFoodPage),
+              _tab(S.of(context).recentlyAddedLabel),
             ],
             controller: _tabController,
             indicatorSize: TabBarIndicatorSize.tab,
@@ -124,6 +127,10 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
       ),
     );
   }
+
+  static Widget _tab(String label) => Tab(
+    child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+  );
 
   static const _pendingSpinner = Center(
     child: Padding(
@@ -355,7 +362,7 @@ class _PickableMealCard extends StatelessWidget {
                       ],
                     ),
                     style: textTheme.titleSmall,
-                    maxLines: 2,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

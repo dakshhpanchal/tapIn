@@ -31,17 +31,13 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AlertDialog(
+      scrollable: true,
       shape: Dimens.shapeL,
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      title: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              s.logWaterDialogTitle,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
+          Text(s.logWaterDialogTitle),
           Semantics(
             identifier: 'log-water-reset',
             container: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/body_weight_input.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -44,6 +45,7 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
+      builder: fitPicker,
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2000),
@@ -107,7 +109,7 @@ class _SetWeightDialogState extends State<SetWeightDialog> {
         ),
         Semantics(
           identifier: 'set-weight-dialog-ok',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _kg == null ? null : _submit,
             child: Text(S.of(context).dialogOKLabel),
           ),

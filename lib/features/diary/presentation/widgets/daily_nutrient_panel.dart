@@ -487,11 +487,11 @@ class _DailyNutrientPanelState extends State<DailyNutrientPanel> {
                   segments: <ButtonSegment<_NutrientView>>[
                     ButtonSegment(
                       value: _NutrientView.day,
-                      label: Text(s.nutrientPanelDayLabel),
+                      label: Text(s.nutrientPanelDayLabel, textAlign: TextAlign.center),
                     ),
                     ButtonSegment(
                       value: _NutrientView.week,
-                      label: Text(s.nutrientPanelWeekLabel),
+                      label: Text(s.nutrientPanelWeekLabel, textAlign: TextAlign.center),
                     ),
                   ],
                   selected: <_NutrientView>{_view},
@@ -785,7 +785,7 @@ class _NutrientRow extends StatelessWidget {
     final clamped = ratio.clamp(0.0, 1.0).toDouble();
     final color = _colorForRatio(context, ratio);
     final valueLabel = '${value.toStringAsFixed(value >= 10 ? 0 : 1)}'
-        ' / ${reference.toStringAsFixed(reference >= 10 ? 0 : 1)}$unit';
+        ' / ${reference.toStringAsFixed(reference >= 10 ? 0 : 1)} $unit';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
 import 'package:opennutritracker/core/presentation/scanner_orientation_mixin.dart';
@@ -83,7 +84,7 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).importRecipeLabel),
+        title: PageTitle(S.of(context).importRecipeLabel),
         actions: [
           IconButton(
             icon: const Icon(Icons.keyboard_outlined),
@@ -117,6 +118,7 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
     final code = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(S.of(ctx).pasteCodeLabel),
         content: TextField(
           controller: controller,
@@ -132,7 +134,7 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(S.of(ctx).dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
             child: Text(S.of(ctx).importRecipeLabel),
           ),
@@ -192,6 +194,7 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(payload.name),
         content: Text(
           S.of(ctx).importRecipeConfirmContent(payload.ingredients.length),
@@ -201,7 +204,7 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(S.of(ctx).dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(S.of(ctx).dialogOKLabel),
           ),

@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -88,8 +89,22 @@ class _StepsDialogState extends State<_StepsDialog> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AlertDialog(
+      scrollable: true,
       shape: Dimens.shapeL,
-      title: Text(widget.title),
+      title: widget.allowClear && widget.initial != null
+          ? TitleWithReset(
+              title: widget.title,
+              action: Semantics(
+                identifier: '${widget.identifier}-clear',
+                container: true,
+                child: TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop<StepsDialogResult>((steps: null)),
+                  child: Text(s.stepsClear),
+                ),
+              ),
+            )
+          : Text(widget.title),
       content: Semantics(
         identifier: '${widget.identifier}-field',
         child: TextField(
@@ -106,16 +121,6 @@ class _StepsDialogState extends State<_StepsDialog> {
         ),
       ),
       actions: [
-        if (widget.allowClear && widget.initial != null)
-          Semantics(
-            identifier: '${widget.identifier}-clear',
-            container: true,
-            child: TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop<StepsDialogResult>((steps: null)),
-              child: Text(s.stepsClear),
-            ),
-          ),
         Semantics(
           identifier: '${widget.identifier}-cancel',
           container: true,

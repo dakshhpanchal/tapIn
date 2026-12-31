@@ -21,6 +21,7 @@ import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/utils/narrow.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
@@ -162,7 +163,7 @@ class _TrendsView extends StatelessWidget {
                 palette: palette,
                 color: palette.proteinColor,
                 header: (avg, goal) =>
-                    S.of(context).waterChipLabel(avg, goal),
+                    '${formatSteps(context, avg)} / ${formatSteps(context, goal)} ml',
                 value: (n) => '${formatSteps(context, n)} ml',
               ),
               const SizedBox(height: Dimens.spacing16),
@@ -242,12 +243,12 @@ class _RangeSelector extends StatelessWidget {
         child: SegmentedButton<int>(
           showSelectedIcon: false,
           segments: [
-            const ButtonSegment(value: 7, label: Text('7d')),
-            const ButtonSegment(value: 30, label: Text('30d')),
-            const ButtonSegment(value: 90, label: Text('90d')),
-            const ButtonSegment(value: 365, label: Text('1y')),
+            const ButtonSegment(value: 7, label: Text('7d', textAlign: TextAlign.center)),
+            const ButtonSegment(value: 30, label: Text('30d', textAlign: TextAlign.center)),
+            const ButtonSegment(value: 90, label: Text('90d', textAlign: TextAlign.center)),
+            const ButtonSegment(value: 365, label: Text('1y', textAlign: TextAlign.center)),
             // 0 is the "All" sentinel; the bloc resolves it to the full span.
-            ButtonSegment(value: 0, label: Text(S.of(context).allItemsLabel)),
+            ButtonSegment(value: 0, label: Text(S.of(context).allItemsLabel, textAlign: TextAlign.center)),
           ],
           selected: {rangeDays},
           onSelectionChanged: (s) {
@@ -429,10 +430,18 @@ class _CaloriesTrendCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text(S.of(context).trendsCaloriesLabel,
+                child: AutoSizeText(S.of(context).trendsCaloriesLabel,
+                    maxLines: 1,
+                    minFontSize: 9,
+                    stepGranularity: 0.5,
                     style: text.titleMedium),
               ),
-              Column(
+              const SizedBox(width: Dimens.spacing12),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
@@ -447,9 +456,11 @@ class _CaloriesTrendCard extends StatelessWidget {
                               '${_signedEnergy(context, stats.avgDiff)} '
                               '${S.of(context).trendsVsGoalLabel.toLowerCase()}'
                         : S.of(context).trendsAvgPerDayLabel,
+                    textAlign: TextAlign.end,
                     style: _rowNote(context, palette),
                   ),
                 ],
+              ),
               ),
             ],
           ),
@@ -942,7 +953,10 @@ String _signedEnergy(BuildContext context, double kcal) {
   final v = EnergyDisplay.convert(context, kcal).round();
   final unit = EnergyDisplay.unitLabel(context);
   if (v == 0) return '±0 $unit';
-  return '${v > 0 ? '+' : '−'}${v.abs()} $unit';
+  final shown = NumberFormat.decimalPattern(
+    Localizations.localeOf(context).toString(),
+  ).format(v.abs());
+  return '${v > 0 ? '+' : '−'}$shown $unit';
 }
 
 /// The text of a list row, the same on every card.
@@ -1188,10 +1202,12 @@ class _SummaryCardState extends State<_SummaryCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AutoSizeText(
                       '${s.trendsSummaryTitle} · $title',
                       style: text.titleMedium,
                       maxLines: 1,
+                      minFontSize: 9,
+                      stepGranularity: 0.5,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
@@ -1241,10 +1257,16 @@ class _SummaryCardState extends State<_SummaryCard> {
             identifier: 'trends-summary-period',
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                // Compact takes 8 off again; 6 is left around two lines.
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                ),
+              ),
               segments: const [
-                ButtonSegment(value: false, label: Text('Week')),
-                ButtonSegment(value: true, label: Text('Last 7 Days')),
+                ButtonSegment(value: false, label: Text('Week', textAlign: TextAlign.center)),
+                ButtonSegment(value: true, label: Text('Last 7 Days', textAlign: TextAlign.center)),
               ],
               selected: {_lastSeven},
               onSelectionChanged: (v) => setState(() => _lastSeven = v.first),
@@ -1562,36 +1584,47 @@ class _CheckinCardState extends State<_CheckinCard> {
           style: thin ? faded : strong,
         ),
         if (sub != null)
-          Text(
+          AutoSizeText(
             sub,
-            maxLines: 1,
+            minFontSize: 9,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: _rowNote(context, palette),
           ),
       ],
     );
 
-    // Two even columns, so every week's numbers line up with the last.
-    Widget grid(List<Widget> cells) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < cells.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: Dimens.spacing8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: cells[i]),
-              const SizedBox(width: Dimens.spacing16),
-              Expanded(
-                child: i + 1 < cells.length
-                    ? cells[i + 1]
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
+    // Even columns, so every week's numbers line up with the last. Three
+    // values share one line where they fit, four make two lines of two.
+    Widget grid(List<Widget> cells) {
+      final perLine = cells.length == 3 && !isNarrow(context) ? 3 : 2;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cells.length; i += perLine) ...[
+            if (i > 0) const SizedBox(height: Dimens.spacing8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var j = i; j < i + perLine; j++) ...[
+                  if (j > i)
+                    SizedBox(
+                      width: perLine == 3
+                          ? Dimens.spacing8
+                          : Dimens.spacing16,
+                    ),
+                  Expanded(
+                    child: j < cells.length
+                        ? cells[j]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
-      ],
-    );
+      );
+    }
 
     Widget row(CheckinRow r) {
       final title = _title(context, r);
@@ -1630,7 +1663,8 @@ class _CheckinCardState extends State<_CheckinCard> {
             thin: r.kcalThin,
             sub: r.proteinPerKg == null
                 ? s.proteinLabel
-                : '${r.proteinPerKg!.toStringAsFixed(1)} g/kg',
+                : '${s.proteinLabel}${isNarrow(context) ? '\n' : ', '}'
+                      '${r.proteinPerKg!.toStringAsFixed(1)} g/kg',
           ),
         if (widget.trackSteps)
           r.avgSteps == null
@@ -1656,9 +1690,10 @@ class _CheckinCardState extends State<_CheckinCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AutoSizeText(
                         r.partial ? '$title · ${s.checkinSoFar}' : title,
                         maxLines: 1,
+                        minFontSize: 9,
                         overflow: TextOverflow.ellipsis,
                         style: _rowTitle(
                           context,
@@ -1691,15 +1726,16 @@ class _CheckinCardState extends State<_CheckinCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            // The switch goes to a line of its own when the two do not fit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Dimens.spacing12,
+              runSpacing: Dimens.spacing8,
               children: [
-                Expanded(
-                  child: AutoSizeText(
-                    _monthly ? s.checkinMonthlyTitle : s.checkinTitle,
-                    style: text.titleMedium,
-                    maxLines: 1,
-                    minFontSize: 12,
-                  ),
+                Text(
+                  _monthly ? s.checkinMonthlyTitle : s.checkinTitle,
+                  style: text.titleMedium,
                 ),
                 Semantics(
                   identifier: 'trends-checkin-period',
@@ -1711,11 +1747,11 @@ class _CheckinCardState extends State<_CheckinCard> {
                     segments: [
                       ButtonSegment(
                         value: false,
-                        label: Text(s.trendsWeeklyLabel),
+                        label: Text(s.trendsWeeklyLabel, textAlign: TextAlign.center),
                       ),
                       ButtonSegment(
                         value: true,
-                        label: Text(s.trendsMonthlyLabel),
+                        label: Text(s.trendsMonthlyLabel, textAlign: TextAlign.center),
                       ),
                     ],
                     selected: {_monthly},

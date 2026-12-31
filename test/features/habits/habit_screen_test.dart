@@ -160,13 +160,13 @@ void main() {
     );
     await show(tester, const HabitScreen(habitId: 'e'));
     await tester.scrollUntilVisible(
-      find.text('EDIT'),
+      find.text('Edit'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('EDIT'));
+    await tester.ensureVisible(find.text('Edit'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('EDIT'));
+    await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     // Today's square: the last column, in this weekday's row.
     final box = tester.getRect(

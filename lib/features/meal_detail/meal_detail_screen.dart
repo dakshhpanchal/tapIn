@@ -3,6 +3,7 @@ import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
@@ -382,12 +383,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           title: AnimatedOpacity(
             opacity: _showAppBarTitle ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 200),
-            child: Text(
+            child: AutoSizeText(
               meal.name ?? '',
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
+              maxLines: 2,
+              minFontSize: 12,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -491,46 +494,66 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        EnergyDisplay.formatWithUnit(context, totalKcal),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      MealValueUnitText(
-                        value: double.parse(totalQuantity),
-                        meal: meal,
-                        displayUnit:
-                            selectedUnit == UnitDropdownItem.serving.toString()
-                                ? meal.servingUnit
-                                : selectedUnit,
-                        usesImperialUnits: _usesImperialUnits,
-                        textStyle: Theme.of(context).textTheme.bodyMedium,
-                        prefix: ' / ',
-                      ),
-                    ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          EnergyDisplay.formatWithUnit(context, totalKcal),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        MealValueUnitText(
+                          value: double.parse(totalQuantity),
+                          meal: meal,
+                          displayUnit:
+                              selectedUnit == UnitDropdownItem.serving.toString()
+                                  ? meal.servingUnit
+                                  : selectedUnit,
+                          usesImperialUnits: _usesImperialUnits,
+                          textStyle: Theme.of(context).textTheme.bodyMedium,
+                          prefix: ' / ',
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: Dimens.spacing16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      MealDetailMacroNutrients(
-                        typeString: S.of(context).carbsLabel,
-                        value: totalCarbs,
-                        color: palette.carbs,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: MealDetailMacroNutrients(
+                            typeString: S.of(context).carbsLabel,
+                            value: totalCarbs,
+                            color: palette.carbs,
+                          ),
+                        ),
                       ),
-                      MealDetailMacroNutrients(
-                        typeString: S.of(context).fatLabel,
-                        value: totalFat,
-                        color: palette.fat,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: MealDetailMacroNutrients(
+                            typeString: S.of(context).fatLabel,
+                            value: totalFat,
+                            color: palette.fat,
+                          ),
+                        ),
                       ),
-                      MealDetailMacroNutrients(
-                        typeString: S.of(context).proteinLabel,
-                        value: totalProtein,
-                        color: palette.protein,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: MealDetailMacroNutrients(
+                            typeString: S.of(context).proteinLabel,
+                            value: totalProtein,
+                            color: palette.protein,
+                          ),
+                        ),
                       ),
                     ],
                   ),

@@ -129,7 +129,10 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
                 TextButton.icon(
                   onPressed: () => _openSources(context),
                   icon: const Icon(Icons.menu_book_outlined),
-                  label: Text(S.of(context).onboardingIntroSourcesLinkLabel),
+                  label: Text(
+                    S.of(context).onboardingIntroSourcesLinkLabel,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 Semantics(
                   identifier: 'onboarding-privacy-policy',

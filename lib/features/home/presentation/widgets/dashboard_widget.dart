@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'dart:math' as math;
 
 import 'package:animated_flip_counter/animated_flip_counter.dart';
@@ -51,6 +52,10 @@ class DashboardWidget extends StatefulWidget {
 }
 
 class _DashboardWidgetState extends State<DashboardWidget> {
+  /// The three macros keep one text size: the one the longest of them needs.
+  final _macroLabels = AutoSizeGroup();
+  final _macroValues = AutoSizeGroup();
+
   void _openKcalGoalInfoScreen() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -243,6 +248,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   goal: widget.totalCarbsGoal,
                   color: palette.carbs,
                   palette: palette,
+                  labels: _macroLabels,
+                  values: _macroValues,
                 ),
               ),
               const SizedBox(width: Dimens.spacing12),
@@ -253,6 +260,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   goal: widget.totalFatsGoal,
                   color: palette.fat,
                   palette: palette,
+                  labels: _macroLabels,
+                  values: _macroValues,
                 ),
               ),
               const SizedBox(width: Dimens.spacing12),
@@ -263,6 +272,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                   goal: widget.totalProteinsGoal,
                   color: palette.protein,
                   palette: palette,
+                  labels: _macroLabels,
+                  values: _macroValues,
                 ),
               ),
             ],
@@ -312,6 +323,8 @@ class _MacroTile extends StatelessWidget {
   final double goal;
   final Color color;
   final AppPalette palette;
+  final AutoSizeGroup labels;
+  final AutoSizeGroup values;
 
   const _MacroTile({
     required this.label,
@@ -319,6 +332,8 @@ class _MacroTile extends StatelessWidget {
     required this.goal,
     required this.color,
     required this.palette,
+    required this.labels,
+    required this.values,
   });
 
   @override
@@ -336,9 +351,13 @@ class _MacroTile extends StatelessWidget {
               Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
               const SizedBox(width: 6),
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: textTheme.labelMedium),
+                child: AutoSizeText(
+                  label,
+                  group: labels,
+                  maxLines: 1,
+                  minFontSize: 6,
+                  stepGranularity: 0.5,
+                  style: textTheme.labelMedium,
                 ),
               ),
             ],
@@ -354,13 +373,13 @@ class _MacroTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Dimens.spacing12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '${intake.round()}/${goal.round()} g',
-              maxLines: 1,
-              style: textTheme.bodySmall?.copyWith(color: palette.textStrong, fontWeight: FontWeight.w700),
-            ),
+          AutoSizeText(
+            '${intake.round()}/${goal.round()} g',
+            group: values,
+            maxLines: 1,
+            minFontSize: 6,
+            stepGranularity: 0.5,
+            style: textTheme.bodySmall?.copyWith(color: palette.textStrong, fontWeight: FontWeight.w700),
           ),
         ],
       ),

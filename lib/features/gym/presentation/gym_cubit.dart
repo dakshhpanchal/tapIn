@@ -8,6 +8,7 @@ import 'package:opennutritracker/features/gym/data/gym_repository.dart';
 import 'package:opennutritracker/features/gym/domain/gym_calc.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 import 'package:opennutritracker/features/gym/domain/gym_transfer.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
 import 'package:opennutritracker/features/gym/presentation/workout_live_update.dart';
 import 'package:uuid/uuid.dart';
 
@@ -424,22 +425,57 @@ class GymCubit extends Cubit<GymState> {
     emit(state.copyWith(routines: _repo.getRoutines()));
   }
 
+  /// [e] in the other unit. 72.5 kg is not 72.5 plates, so a weight never
+  /// carries over: sets still to do take the last numbers logged in the new
+  /// unit, or none. A ticked set keeps the number the user sees, which they
+  /// entered and are now giving its right unit.
+  WorkoutExercise _inUnit(WorkoutExercise e, bool plates) {
+    if (e.plates == plates) return e;
+    final last = lastPerformance(state.sessions, e.exerciseId, plates: plates);
+    final earlier = [
+      for (final s in last?.sets ?? const <SetEntry>[])
+        if (!s.warmup) s.weightKg,
+    ];
+    final sets = <SetEntry>[];
+    var working = 0;
+    for (final s in e.sets) {
+      final double weight;
+      if (s.done) {
+        final shown = e.plates
+            ? s.weightKg
+            : toDisplayWeight(s.weightKg, state.useLb);
+        weight = weightStored(
+          double.parse(shown.toStringAsFixed(2)),
+          plates: plates,
+          useLb: state.useLb,
+        );
+      } else if (s.warmup || earlier.isEmpty) {
+        weight = 0;
+      } else {
+        weight =
+            earlier[working < earlier.length ? working : earlier.length - 1];
+      }
+      if (!s.warmup) working++;
+      sets.add(s.copyWith(weightKg: weight));
+    }
+    return e.copyWith(plates: plates, sets: sets);
+  }
+
   /// Switches an exercise between machine plates and kg/lb, in this workout,
   /// in the exercise itself and in every plan that has it, so they all agree.
-  /// The typed numbers stay as they are; logged history keeps what it was
-  /// logged with.
+  /// Logged history keeps what it was logged with.
   Future<void> setExercisePlates(int exerciseIndex, bool plates) async {
     final session = state.active;
     if (session == null) return;
     final id = session.exercises[exerciseIndex].exerciseId;
-    await _updateExercise(exerciseIndex, (e) => e.copyWith(plates: plates));
+    await _updateExercise(exerciseIndex, (e) => _inUnit(e, plates));
     for (final routine in state.routines) {
       if (!routine.exercises.any((e) => e.exerciseId == id)) continue;
       await _repo.saveRoutine(
         routine.copyWith(
           exercises: [
             for (final e in routine.exercises)
-              e.exerciseId == id ? e.copyWith(plates: plates) : e,
+              e.exerciseId == id ? _inUnit(e, plates) : e,
           ],
         ),
       );
@@ -713,7 +749,7 @@ class GymCubit extends Cubit<GymState> {
     // of the name and muscle group, so carry the change into them. The unit
     // is not changed in finished workouts: their numbers were logged in it.
     WorkoutExercise sync(WorkoutExercise x) => x.exerciseId == e.id
-        ? x.copyWith(name: name.trim(), muscle: muscle, plates: plates)
+        ? _inUnit(x, plates).copyWith(name: name.trim(), muscle: muscle)
         : x;
     for (final routine in state.routines) {
       if (!routine.exercises.any((x) => x.exerciseId == e.id)) continue;

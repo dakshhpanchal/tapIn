@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -24,7 +25,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
     final cubit = context.read<GymCubit>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Exercise'),
+        title: const PageTitle('Add Exercise'),
         actions: [
           IconButton(
             tooltip: 'New Exercise',
@@ -206,6 +207,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -250,7 +252,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
       ),
     );
     final result = controller.text.trim();
-    controller.dispose();
+    // Not disposed here: the dialog still shows it while it closes.
     if (confirmed != true || result.isEmpty) return null;
     return (name: result, muscle: chosenMuscle, plates: usesPlates);
   }

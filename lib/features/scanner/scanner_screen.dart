@@ -5,6 +5,7 @@ import 'package:opennutritracker/features/off_account/data/off_account_storage.d
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
@@ -154,7 +155,7 @@ class _ScannerScreenState extends State<ScannerScreen>
             backgroundColor: palette.canvas,
             appBar: AppBar(
               backgroundColor: palette.canvas,
-              title: Text(S.of(context).scanProductLabel),
+              title: PageTitle(S.of(context).scanProductLabel),
             ),
             body: Center(
               child: SingleChildScrollView(
@@ -267,6 +268,7 @@ class _ScannerScreenState extends State<ScannerScreen>
     final share = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Share on Open Food Facts?'),
         content: const Text(
           'Add this product to the public database so others can find it '
@@ -304,11 +306,7 @@ class _ScannerScreenState extends State<ScannerScreen>
       appBar: AppBar(
         backgroundColor: palette.canvas,
         toolbarHeight: MediaQuery.textScalerOf(context).scale(kToolbarHeight),
-        title: Text(
-          S.of(context).scanProductLabel,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(S.of(context).scanProductLabel),
         actions: [
           IconButton(
             icon: ValueListenableBuilder(
@@ -387,6 +385,7 @@ class _ScannerScreenState extends State<ScannerScreen>
                   ),
                   padding: const EdgeInsets.symmetric(
                     vertical: Dimens.spacing16,
+                    horizontal: Dimens.spacing24,
                   ),
                 ),
                 icon: const Icon(Icons.keyboard_rounded),
@@ -409,6 +408,7 @@ class _ScannerScreenState extends State<ScannerScreen>
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           shape: Dimens.shapeL,
           title: Text(S.of(dialogContext).scannerManualEntryDialogTitle),
           content: Semantics(
@@ -433,7 +433,7 @@ class _ScannerScreenState extends State<ScannerScreen>
             ),
             Semantics(
               identifier: 'scanner-manual-entry-submit',
-              child: TextButton(
+              child: FilledButton(
                 onPressed: () =>
                     Navigator.of(dialogContext).pop(controller.text.trim()),
                 child: Text(S.of(dialogContext).scannerManualEntrySubmit),

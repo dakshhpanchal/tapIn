@@ -246,10 +246,10 @@ void main() {
     // A past day, so the long-press asks copy-or-delete before confirming.
     await tester.longPress(find.text('Hidden Porridge'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10nEn.dialogDeleteLabel.toUpperCase()));
+    await tester.tap(find.text(l10nEn.dialogDeleteLabel));
     await tester.pumpAndSettle();
     expect(find.text(l10nEn.deleteTimeDialogTitle), findsOneWidget);
-    await tester.tap(find.text(l10nEn.dialogOKLabel));
+    await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
     await tester.pumpAndSettle();
 
     expect(deleted, [porridge]);
@@ -282,9 +282,9 @@ void main() {
 
       await tester.longPress(find.text('Dinner Stew'));
       await tester.pumpAndSettle();
-      expect(find.text(l10nEn.dialogCopyLabel.toUpperCase()), findsNothing);
+      expect(find.text(l10nEn.dialogCopyLabel), findsNothing);
       expect(find.text(l10nEn.deleteTimeDialogTitle), findsOneWidget);
-      await tester.tap(find.text(l10nEn.dialogOKLabel));
+      await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
       await tester.pumpAndSettle();
 
       expect(deleted, [DateTime(2026, 6, 15)]);

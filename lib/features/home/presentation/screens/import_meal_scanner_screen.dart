@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/presentation/scanner_orientation_mixin.dart';
@@ -104,7 +105,7 @@ class _ImportMealScannerScreenState extends State<ImportMealScannerScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).importMealLabel),
+        title: PageTitle(S.of(context).importMealLabel),
         actions: [
           IconButton(
             icon: const Icon(Icons.keyboard_rounded),

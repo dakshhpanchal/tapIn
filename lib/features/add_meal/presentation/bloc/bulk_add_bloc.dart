@@ -26,6 +26,17 @@ part 'bulk_add_state.dart';
 /// it — and [BulkAddRow.quantityError], which reports what fails it.
 final bulkAddQuantityPattern = RegExp(r'^\d+([.,]\d{0,2})?$');
 
+/// Whether [parsed] counts pieces or servings of a [meal] whose record gives
+/// neither a weight.
+bool _countWithoutWeight(ParsedMealItem parsed, MealEntity? meal) {
+  final unit = parsed.unit;
+  return meal != null &&
+      parsed.quantity != null &&
+      (unit == null || isPortionUnit(unit)) &&
+      meal.servingQuantity == null &&
+      meal.portions.isEmpty;
+}
+
 /// Matches the manual-entry upper bound.
 const bulkAddMaxQuantity = 10000;
 
@@ -156,7 +167,9 @@ class BulkAddRow extends Equatable {
   /// ("1 egg"), which `convertQuantityToBaseUnit` cannot scale. Only
   /// `servingQuantity` makes a count convertible.
   bool get amountNeedsCheck =>
+      needsWeight ||
       !unitChosenByUser &&
+      !(amountEditedByUser && _countWithoutWeight(resolved.parsed, meal)) &&
       // An unresolved row has no food to count, and already says so. A
       // second complaint about its amount is noise on a row that cannot be
       // logged anyway.
@@ -174,6 +187,14 @@ class BulkAddRow extends Equatable {
           // warning, because the old condition only looked at a *missing*
           // unit. A substituted one is just as wrong and less visible.
           : effectiveUnit != unit);
+
+  /// A count of a food whose record does not say what one weighs ("2 eggs").
+  /// The amount starts empty and only typing one settles the row: a prefilled
+  /// "2" became 2 g as soon as a unit was picked.
+  bool get needsWeight =>
+      isResolved &&
+      !amountEditedByUser &&
+      _countWithoutWeight(resolved.parsed, meal);
 
   /// True when the model named a portion, this food has portions to choose
   /// from, and neither that word nor the query words is one of them.
@@ -582,6 +603,7 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     bool usesImperialUnits,
   ) {
     final parsedQuantity = parsed.quantity;
+    if (_countWithoutWeight(parsed, meal)) return '';
     if (parsedQuantity != null) return _amountText(parsedQuantity);
 
     if (meal != null && meal.hasServingValues) {
@@ -674,7 +696,17 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     final imperial = current is BulkAddLoadedState && current.usesImperialUnits;
 
     _updateRow(event.rowIndex, emit, (row) {
-      final moved = row.copyWith(selectedIndex: event.candidateIndex);
+      var moved = row.copyWith(selectedIndex: event.candidateIndex);
+      // A number of servings means nothing to a food without one, and a unit
+      // picked for an amount still missing answered nothing.
+      if (row.needsWeight ||
+          moved.needsWeight ||
+          isPortionUnit(row.unit) && moved.effectiveUnit != row.unit) {
+        moved = moved.copyWith(
+          unitChosenByUser: false,
+          amountEditedByUser: false,
+        );
+      }
       // A different food means different defaults. Re-derive them, or the
       // row keeps the previous candidate's unit — picking a countable
       // record after an uncountable one cleared the "check the unit"

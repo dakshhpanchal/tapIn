@@ -47,6 +47,7 @@ Future<double?> showContainerWeightDialog(
           }
 
           return AlertDialog(
+            scrollable: true,
             title: Text(title),
             content: Column(
               mainAxisSize: MainAxisSize.min,

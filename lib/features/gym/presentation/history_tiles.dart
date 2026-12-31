@@ -1,3 +1,5 @@
+import 'package:opennutritracker/core/utils/narrow.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -55,7 +57,7 @@ class SessionTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '${sessionSetCount(session)} sets',
+              counted(sessionSetCount(session), 'set'),
               style: text.bodySmall?.copyWith(color: mutedColor(context)),
             ),
             Text(
@@ -85,13 +87,23 @@ class RestDayTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.self_improvement_rounded,
-              size: 20,
-              color: mutedColor(context),
+            if (!isNarrow(context)) ...[
+              Icon(
+                Icons.self_improvement_rounded,
+                size: 20,
+                color: mutedColor(context),
+              ),
+              const SizedBox(width: Dimens.spacing12),
+            ],
+            Expanded(
+              child: AutoSizeText(
+                'Rest Day',
+                maxLines: 1,
+                minFontSize: 9,
+                style: text.titleSmall,
+              ),
             ),
-            const SizedBox(width: Dimens.spacing12),
-            Expanded(child: Text('Rest Day', style: text.titleSmall)),
+            const SizedBox(width: Dimens.spacing8),
             Text(
               dateText(DateTime.parse(dayKey)),
               style: text.bodySmall?.copyWith(color: mutedColor(context)),

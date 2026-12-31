@@ -320,7 +320,6 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
           inputFormatters: numeric ? CustomTextInputFormatter.doubleOnly() : null,
           decoration: InputDecoration(
             labelText: isRequired ? '$label *' : label,
-            border: const OutlineInputBorder(),
           ),
         ),
       ),

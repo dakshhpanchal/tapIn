@@ -9,34 +9,36 @@ class ActivityTitleExpanded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            AutoSizeText.rich(
-              minFontSize: 6,
-              maxFontSize: 16,
-              TextSpan(
-                text: activity.getName(context),
-                style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                children: [
-                  TextSpan(
-                    text: ' ${activity.getDescription(context)} ',
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                  ),
-                ],
+            Flexible(
+              child: AutoSizeText(
+                activity.getName(context),
+                maxLines: 2,
+                minFontSize: 12,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: text.displaySmall?.copyWith(color: onSurface),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Flexible(
+              child: AutoSizeText(
+                activity.getDescription(context),
+                maxLines: 5,
+                minFontSize: 10,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleMedium?.copyWith(
+                  color: onSurface.withValues(alpha: 0.7),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
           ],

@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:opennutritracker/core/presentation/widgets/switch_row.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
@@ -549,16 +552,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   palette: palette,
                   icon: Icons.notifications_rounded,
                   title: S.of(context).settingsNotificationsLabel,
-                  subtitle: state.notificationsEnabled
-                      ? S
-                            .of(context)
-                            .settingsNotificationsTimeLabel(
-                              _formatNotificationTime(
-                                state.notificationHour,
-                                state.notificationMinute,
-                              ),
-                            )
-                      : null,
                   value: state.notificationsEnabled,
                   onChanged: (bool value) =>
                       _onNotificationToggled(context, value, state),
@@ -571,6 +564,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         .of(context)
                         .settingsNotificationsTimeLabel(
                           _formatNotificationTime(
+                            context,
                             state.notificationHour,
                             state.notificationMinute,
                           ),
@@ -729,7 +723,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
     return Scaffold(
-      appBar: AppBar(title: Text(S.of(context).settingsLabel)),
+      appBar: AppBar(title: PageTitle(S.of(context).settingsLabel)),
       body: body,
     );
   }
@@ -756,11 +750,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  String _formatNotificationTime(int hour, int minute) {
-    final h = hour.toString().padLeft(2, '0');
-    final m = minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
+  /// As the time picker writes it: "8:00 AM" or "08:00", per the phone.
+  String _formatNotificationTime(BuildContext context, int hour, int minute) =>
+      TimeOfDay(hour: hour, minute: minute).format(context);
 
   Future<void> _onNotificationToggled(
     BuildContext context,
@@ -793,7 +785,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     TimeOfDay current,
   ) async {
     final locale = Localizations.localeOf(context);
-    final picked = await showTimePicker(context: context, initialTime: current);
+    final picked = await pickTime(
+      context, initialTime: current);
     if (picked == null) return;
     await locator<DailyReminderScheduler>().setTime(
       picked.hour,
@@ -812,6 +805,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           contentPadding: EdgeInsets.zero,
           title: Text(S.of(context).settingsFoodUnitsLabel),
           content: StatefulBuilder(
@@ -848,7 +842,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(S.of(context).dialogOKLabel),
             ),
@@ -873,6 +867,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           contentPadding: EdgeInsets.zero,
           title: Text(S.of(context).settingsHeightUnitsLabel),
           content: StatefulBuilder(
@@ -911,7 +906,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(S.of(context).dialogOKLabel),
             ),
@@ -935,6 +930,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           contentPadding: EdgeInsets.zero,
           title: Text(S.of(context).settingsBodyWeightUnitLabel),
           content: StatefulBuilder(
@@ -975,7 +971,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(S.of(context).dialogOKLabel),
             ),
@@ -1013,6 +1009,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           contentPadding: EdgeInsets.zero,
           title: Text(S.of(context).settingsEnergyUnitLabel),
           content: StatefulBuilder(
@@ -1049,7 +1046,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(S.of(context).dialogOKLabel),
             ),
@@ -1116,6 +1113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final yearBack = DateTime(today.year - 1, today.month, today.day);
     final picked = await showDatePicker(
+      builder: fitPicker,
       context: context,
       helpText: s.settingsMaintenanceFrom,
       initialDate: current ?? today,
@@ -1250,6 +1248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(S.of(context).clearOffCacheConfirmTitle),
         content: Text(S.of(context).clearOffCacheConfirmContent),
         actions: [
@@ -1257,7 +1256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(S.of(context).dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(S.of(context).dialogOKLabel),
           ),
@@ -1275,6 +1274,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.settingsDeleteAllDataConfirmTitle),
         content: Text(l10n.settingsDeleteAllDataConfirmContent),
         actions: [
@@ -1282,9 +1282,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n.dialogCancelLabel),
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(l10n.settingsDeleteAllDataConfirmAction),
@@ -1377,7 +1378,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () {
                 final locale = selectedCode.isEmpty ? null : selectedCode;
                 final localeProvider = Provider.of<LocaleProvider>(
@@ -1434,6 +1435,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           title: Text(S.of(context).settingsReportErrorLabel),
           content: Text(S.of(context).reportErrorDialogText),
           actions: [
@@ -1443,7 +1445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () async {
                 _reportError(context);
                 Navigator.of(context).pop();
@@ -1488,6 +1490,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           title: Text(S.of(context).settingsPrivacySettings),
           content: StatefulBuilder(
             builder:
@@ -1529,7 +1532,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () async {
                 final accepted = isDemoData ? false : switchActive;
                 await _settingsBloc.setHasAcceptedAnonymousData(accepted);
@@ -1766,18 +1769,12 @@ class _SettingsSwitchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final text = Theme.of(context).textTheme;
-    final tile = SwitchListTile(
+    final tile = SwitchRow(
       secondary: _SettingsIconChip(palette: palette, icon: icon, color: accent),
-      title: Text(
-        title,
-        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      ),
-      subtitle: subtitle != null
-          ? Text(
-              subtitle!,
-              style: text.bodyMedium?.copyWith(color: palette.textMuted),
-            )
-          : null,
+      title: title,
+      titleStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      subtitle: subtitle,
+      subtitleStyle: text.bodyMedium?.copyWith(color: palette.textMuted),
       value: value,
       onChanged: onChanged,
     );

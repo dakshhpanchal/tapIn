@@ -1067,8 +1067,13 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
                           enableSuggestions: false,
                           obscureText: true,
                           decoration: InputDecoration(
-                            labelText: s.aiAssistKeyFieldLabel(
-                              _providerName(context, _provider),
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                s.aiAssistKeyFieldLabel(
+                                  _providerName(context, _provider),
+                                ),
+                              ),
                             ),
                             border: const OutlineInputBorder(),
                           ),
@@ -1185,7 +1190,10 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
             (!_hasKey || _provider == AiProvider.ownServer || _changed))
           Semantics(
             identifier: 'ai-assist-save-key',
-            child: TextButton(onPressed: _save, child: Text(s.dialogOKLabel)),
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(s.dialogOKLabel),
+            ),
           ),
       ],
     );

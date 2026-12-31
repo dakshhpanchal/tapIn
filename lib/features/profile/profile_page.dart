@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
@@ -522,6 +523,7 @@ class _ProfilePageState extends State<ProfilePage> {
     UserEntity userEntity,
   ) async {
     final selectedDate = await showDatePicker(
+      builder: fitPicker,
       context: context,
       initialDatePickerMode: DatePickerMode.year,
       // Same bounds as onboarding: without them this picker accepted a

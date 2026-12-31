@@ -37,28 +37,39 @@ Future<void> importWorkouts(BuildContext context) async {
   final go = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: const Text('Import Workouts'),
-      content: const Text(
-        'Choose a workouts file exported from tapIn.\n\n'
-        'Notes from another app? Tap Copy Format and paste it into an AI chat '
-        'with your notes. It makes a file you can import here.',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Choose a workouts file exported from tapIn.\n\n'
+            'Notes from another app? Tap Copy Format and paste it into an AI '
+            'chat with your notes. It makes a file you can import here.',
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(
+                const ClipboardData(text: gymImportPrompt),
+              );
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Format copied. Paste it into a chat with your workouts.',
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.copy_outlined, size: 18),
+            label: const Text('Copy Format'),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () async {
-            await Clipboard.setData(const ClipboardData(text: gymImportPrompt));
-            if (ctx.mounted) {
-              ScaffoldMessenger.of(ctx).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Format copied. Paste it into a chat with your workouts.',
-                  ),
-                ),
-              );
-            }
-          },
-          child: const Text('Copy Format'),
-        ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
           child: const Text('Cancel'),

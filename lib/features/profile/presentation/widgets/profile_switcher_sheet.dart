@@ -99,6 +99,7 @@ Future<void> showAddProfileDialog(BuildContext pageContext) async {
     builder: (dialogContext) {
       final s = S.of(dialogContext);
       return AlertDialog(
+        scrollable: true,
         title: Text(s.addProfileLabel),
         content: Semantics(
           identifier: 'profile-name-field',
@@ -119,7 +120,7 @@ Future<void> showAddProfileDialog(BuildContext pageContext) async {
           ),
           Semantics(
             identifier: 'profile-add-confirm',
-            child: TextButton(
+            child: FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(s.addLabel),
             ),

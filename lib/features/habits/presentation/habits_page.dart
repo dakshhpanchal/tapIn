@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -136,7 +137,7 @@ class HabitsAppbar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: cubit.clearSelection,
         ),
       ),
-      title: Text('${selection.length}'),
+      title: PageTitle('${selection.length}'),
       actions: [
         if (selection.length == 1)
           Semantics(

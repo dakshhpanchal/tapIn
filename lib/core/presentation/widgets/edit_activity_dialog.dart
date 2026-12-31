@@ -56,6 +56,7 @@ class _EditActivityDialogState extends State<EditActivityDialog> {
         : S.of(context).minuteShortLabel;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).editItemDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -79,6 +80,10 @@ class _EditActivityDialogState extends State<EditActivityDialog> {
       ),
       actions: [
         TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.of(context).dialogCancelLabel),
+        ),
+        FilledButton(
           onPressed: () {
             final parsed = double.tryParse(_quantityController.text);
             if (parsed != null && parsed > 0) {
@@ -89,10 +94,6 @@ class _EditActivityDialogState extends State<EditActivityDialog> {
             }
           },
           child: Text(S.of(context).dialogOKLabel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(S.of(context).dialogCancelLabel),
         ),
       ],
     );

@@ -55,6 +55,18 @@ class _ActivityDetailBottomSheetState extends State<ActivityDetailBottomSheet> {
     // Checked here, not only through the disabled button: a second tap
     // can land before the rebuild that disables it.
     if (_saving) return;
+    // Nothing to log without a time or an energy, as for a food.
+    final quantity = double.tryParse(widget.quantityTextController.text);
+    if (quantity == null || quantity <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${S.of(context).quantityLabel} must be greater than 0',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       final trimmedName = _nameController.text.trim();
@@ -139,33 +151,15 @@ class _ActivityDetailBottomSheetState extends State<ActivityDetailBottomSheet> {
     }
   }
 
+  /// The app's own field style; a label that is too long goes smaller.
   InputDecoration _fieldDecoration(
     BuildContext context, {
-    String? labelText,
+    required String labelText,
     String? hintText,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = isDark ? AppPalette.dark : AppPalette.light;
-    final accent = Theme.of(context).colorScheme.primary;
-    return InputDecoration(
-      labelText: labelText,
-      hintText: hintText,
-      filled: true,
-      fillColor: palette.surfaceMuted,
-      border: OutlineInputBorder(
-        borderRadius: Dimens.borderRadiusM,
-        borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: Dimens.borderRadiusM,
-        borderSide: BorderSide(color: palette.border, width: Dimens.hairline),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: Dimens.borderRadiusM,
-        borderSide: BorderSide(color: accent, width: 1.5),
-      ),
-    );
-  }
+  }) => InputDecoration(
+    label: FittedBox(fit: BoxFit.scaleDown, child: Text(labelText)),
+    hintText: hintText,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -312,20 +306,24 @@ class _ActivityDetailBottomSheetState extends State<ActivityDetailBottomSheet> {
                         // entries shouldn't accumulate template clutter.
                         Semantics(
                           identifier: 'activity-detail-save-as-template',
-                          child: CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: _saveAsTemplate,
-                            onChanged: (value) {
-                              setState(() {
-                                _saveAsTemplate = value ?? false;
-                              });
-                            },
-                            title: Text(
-                              S.of(context).customActivitySaveAsTemplate,
-                            ),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _saveAsTemplate,
+                              onChanged: (value) {
+                                setState(() {
+                                  _saveAsTemplate = value ?? false;
+                                });
+                              },
+                              title: Text(
+                                S.of(context).customActivitySaveAsTemplate,
+                                ),
+                          ),
                           ),
                         ),
+                      const SizedBox(height: Dimens.spacing16),
                       SizedBox(
                         width: double.infinity, // Make button full width
                         child: Semantics(

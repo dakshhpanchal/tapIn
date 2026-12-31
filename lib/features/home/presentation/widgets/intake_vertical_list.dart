@@ -98,6 +98,10 @@ class IntakeVerticalList extends StatefulWidget {
 }
 
 class _IntakeVerticalListState extends State<IntakeVerticalList> {
+  /// Every meal's header in one text size: the one the longest needs.
+  static final _titles = AutoSizeGroup();
+  static final _summaries = AutoSizeGroup();
+
   late MealDetailBloc _mealDetailBloc;
   late HomeBloc _homeBloc;
 
@@ -139,10 +143,13 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
   String _buildHeaderSummary(BuildContext context) {
     final consumed = EnergyDisplay.formatValue(context, totalKcal);
     final kcalLine = _hasMealKcalTarget
-        ? S.of(context).diaryMealKcalConsumedOfTarget(
+        ? EnergyDisplay.withUnit(
+            context,
+            S.of(context).diaryMealKcalConsumedOfTarget(
               consumed,
               EnergyDisplay.formatValue(context, widget.mealKcalTarget!),
-            )
+            ),
+          )
         : EnergyDisplay.formatWithUnit(context, totalKcal);
     if (widget.showMealMacros && totalKcal > 0) {
       return '$kcalLine\n'
@@ -159,6 +166,32 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final accent = Theme.of(context).colorScheme.primary;
     final textTheme = Theme.of(context).textTheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width / MediaQuery.textScalerOf(context).scale(1) < 320;
+    final title = AutoSizeText(
+      widget.title,
+      group: _titles,
+      maxLines: 1,
+      minFontSize: 12,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.titleLarge?.copyWith(
+        color: palette.textStrong,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    Widget summary(TextAlign align) => AutoSizeText(
+      _buildHeaderSummary(context),
+      group: _summaries,
+      maxLines: 2,
+      minFontSize: 7,
+      stepGranularity: 0.5,
+      style: textTheme.labelMedium?.copyWith(
+        color: palette.textMuted,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
+      ),
+      textAlign: align,
+    );
     return Column(
       children: [
         Container(
@@ -180,35 +213,28 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
                 child: Icon(widget.listIcon, size: 20, color: accent),
               ),
               const SizedBox(width: Dimens.spacing12),
-              Expanded(
-                child: AutoSizeText(
-                  widget.title,
-                  maxLines: 1,
-                  minFontSize: 14,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: palette.textStrong,
-                    fontWeight: FontWeight.w700,
+              // Large text on a small phone: the numbers go under the name.
+              if (narrow)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      title,
+                      if (_shouldShowHeaderSummary) summary(TextAlign.start),
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(width: Dimens.spacing8),
-              if (_shouldShowHeaderSummary)
-                // Its own width, so that the menus line up from meal to meal.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                )
+              else ...[
+                Expanded(child: title),
+                const SizedBox(width: Dimens.spacing8),
+                if (_shouldShowHeaderSummary)
+                  // Its own width, so that the menus line up from meal to
+                  // meal.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width * 0.36),
+                    child: summary(TextAlign.end),
                   ),
-                  child: Text(
-                    _buildHeaderSummary(context),
-                    style: textTheme.labelMedium?.copyWith(
-                      color: palette.textMuted,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                    textAlign: TextAlign.end,
-                  ),
-                ),
+              ],
               if (widget.onSortTypeChanged != null && totalKcal > 0)
                 _buildSortMenu(context),
               Semantics(

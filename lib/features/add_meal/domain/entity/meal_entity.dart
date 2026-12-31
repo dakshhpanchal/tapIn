@@ -63,7 +63,8 @@ class MealEntity extends Equatable {
   /// the caller falls back to a weight the user can see.
   double? get scalableServingQuantity {
     final parsed = servingQuantity;
-    if (parsed != null) return parsed;
+    // A serving of 0 (an empty field once saved in ounces) is no serving.
+    if (parsed != null && parsed > 0) return parsed;
     // Entries made with Quick add before it stored a serving: calories and
     // macros per "100 g/ml" with nothing else. They are one serving of 100,
     // not a weight the user ever typed.

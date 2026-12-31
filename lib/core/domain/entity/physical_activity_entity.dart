@@ -201,8 +201,10 @@ class PhysicalActivityEntity extends Equatable {
       "99999": S.of(context).customActivityName,
     };
 
-  String getDescription(BuildContext context) =>
-      descriptionByCode(context)[code] ?? type.getName(context);
+  String getDescription(BuildContext context) {
+    final text = descriptionByCode(context)[code] ?? type.getName(context);
+    return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+  }
 
   /// Same shape as [nameByCode], for the description line.
   @visibleForTesting

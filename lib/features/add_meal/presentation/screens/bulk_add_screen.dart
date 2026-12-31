@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:logging/logging.dart';
@@ -302,7 +304,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).bulkAddTitle),
+        title: PageTitle(S.of(context).bulkAddTitle),
         actions: [
           // Only offered when the user has a key enabled. There is no
           // offline way to read a photo, so showing the action to everyone
@@ -413,7 +415,10 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
               arguments: const SettingsScreenArguments(openAiAssist: true),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -948,6 +953,20 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
                   // used to hide, so it is now unconditional.
                   if (meal?.brands != null)
                     Text(meal!.brands!, style: theme.textTheme.bodySmall),
+                  // Beside a doubtful match too: without it nothing says
+                  // why the row is not logged.
+                  if (row.needsWeight)
+                    Text(
+                      S.of(context).bulkAddEnterWeightLabel(
+                        NumberFormat(
+                          '0.##',
+                          Localizations.localeOf(context).toString(),
+                        ).format(row.resolved.parsed.quantity),
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.tertiary,
+                      ),
+                    ),
                   if (!row.isResolved)
                     Text(
                       S.of(context).bulkAddNoMatchLabel,
@@ -965,7 +984,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
                   // A bare count the app could not interpret. Shown
                   // below a doubtful match, because a wrong food
                   // matters more than a wrong unit on the right one.
-                  else if (row.amountNeedsCheck)
+                  else if (row.amountNeedsCheck && !row.needsWeight)
                     Text(
                       S.of(context).bulkAddCheckAmountLabel,
                       style: theme.textTheme.bodySmall?.copyWith(

@@ -183,7 +183,7 @@ void main() {
     expect(state.rows[0].meal!.name, 'Toast');
     expect(state.rows[0].amountText, '100');
     expect(state.rows[0].unit, 'g');
-    expect(state.rows[1].amountText, '2');
+    expect(state.rows[1].amountText, isEmpty);
   });
 
   test(
@@ -329,15 +329,16 @@ void main() {
     });
 
     test('flags a count when the food has no serving data', () async {
-      // Nothing to count, so the amount falls back to a weight. The row is
-      // marked, and held out of the batch until the user settles it.
+      // Nothing to count, so the row asks for the weight and is held out of
+      // the batch until there is one.
       final bloc = blocWith({
         'eggs': [meal('Egg')],
       });
 
       final row = (await parse(bloc, '2 eggs')).rows.single;
 
-      expect(row.amountText, '2');
+      expect(row.amountText, isEmpty);
+      expect(row.needsWeight, isTrue);
       expect(row.amountNeedsCheck, isTrue);
       expect(row.willBeLogged, isFalse);
     });
@@ -398,20 +399,25 @@ void main() {
       expect(state.loggableCount, 0);
     });
 
-    test('picking a unit returns a flagged row to the batch', () async {
+    test('typing the weight returns a flagged row to the batch', () async {
       // The way out has to be reachable from the row itself, or excluding it
-      // just strands the user. Choosing a unit is the call the warning asks
-      // for, so it both clears the flag and restores the row.
+      // just strands the user. A unit alone is not it: that logged the two
+      // eggs as 2 g.
       final bloc = blocWith({
         'eggs': [meal('Egg')],
       });
       await parse(bloc, '2 eggs');
 
       bloc.add(const ChangeRowUnitEvent(0, 'g'));
+      final unitOnly = await bloc.stream.first as BulkAddLoadedState;
+      expect(unitOnly.loggableCount, 0);
+
+      bloc.add(const ChangeRowAmountEvent(0, '110'));
       final state = await bloc.stream.first as BulkAddLoadedState;
 
       expect(state.rows.single.amountNeedsCheck, isFalse);
       expect(state.rows.single.willBeLogged, isTrue);
+      expect(state.rows.single.amountText, '110');
       expect(state.loggableCount, 1);
     });
 
@@ -644,15 +650,34 @@ void main() {
       });
       final before = (await parse(bloc, '2 eggs')).rows.single;
 
+      bloc.add(const ChangeRowAmountEvent(0, '4'));
+      await bloc.stream.first;
       bloc.add(const ChangeRowUnitEvent(0, 'oz'));
       await bloc.stream.first;
       bloc.add(ChangeRowCandidateEvent(0, _indexOf(before, 'Eggs boxed')));
       final after = (await bloc.stream.first as BulkAddLoadedState).rows.single;
 
       expect(after.unit, 'oz');
+      expect(after.amountText, '4');
     });
 
-    test('choosing a unit settles the flag', () async {
+    test('servings typed for one food are not grams of the next', () async {
+      final bloc = blocWith({
+        'eggs': [meal('Eggs boxed', servingQuantity: 60), meal('Eggs plain')],
+      });
+      final before = (await parse(bloc, '2 eggs')).rows.single;
+      expect(before.unit, 'serving');
+
+      bloc.add(const ChangeRowAmountEvent(0, '3'));
+      await bloc.stream.first;
+      bloc.add(ChangeRowCandidateEvent(0, _indexOf(before, 'Eggs plain')));
+      final after = (await bloc.stream.first as BulkAddLoadedState).rows.single;
+
+      expect(after.amountText, isEmpty);
+      expect(after.willBeLogged, isFalse);
+    });
+
+    test('choosing a unit alone does not settle a count', () async {
       final bloc = blocWith({
         'eggs': [meal('Egg')],
       });
@@ -661,7 +686,7 @@ void main() {
       bloc.add(const ChangeRowUnitEvent(0, 'oz'));
       final state = await bloc.stream.first as BulkAddLoadedState;
 
-      expect(state.rows.single.amountNeedsCheck, isFalse);
+      expect(state.rows.single.amountNeedsCheck, isTrue);
     });
   });
 
@@ -730,7 +755,7 @@ void main() {
     final state = await bloc.stream.first as BulkAddLoadedState;
 
     expect(state.rows[0].amountText, '75');
-    expect(state.rows[1].amountText, '2');
+    expect(state.rows[1].amountText, isEmpty);
   });
 
   test('picking a candidate clears the low-confidence flag', () async {

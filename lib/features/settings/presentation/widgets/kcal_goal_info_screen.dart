@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
@@ -57,7 +59,7 @@ class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
   Widget build(BuildContext context) {
     final l10n = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsKcalGoalInfoLabel)),
+      appBar: AppBar(title: PageTitle(l10n.settingsKcalGoalInfoLabel)),
       body: FutureBuilder<KcalGoalBreakdownEntity>(
         future: _breakdown,
         builder: (context, snapshot) {
@@ -260,7 +262,7 @@ class _TdeeCard extends StatelessWidget {
         const Divider(height: Dimens.spacing20),
         _ValueRow(
           label: l10n.kcalGoalInfoTdeeResultLabel,
-          value: EnergyDisplay.formatWithUnit(context, breakdown.tdeeKcal),
+          value: _energy(context, breakdown.tdeeKcal),
           emphasized: true,
         ),
       ],
@@ -348,7 +350,7 @@ class _ManualAdjustmentCard extends StatelessWidget {
         _ValueRow(
           label: breakdown.totalLocked
               ? 'Adjustment (Locked Total)'
-              : l10n.settingsKcalAdjustmentLabel,
+              : _adjustmentLabel(context),
           value: _signedEnergy(context, breakdown.manualKcalAdjustment),
           emphasized: true,
         ),
@@ -399,7 +401,7 @@ class _ResultCard extends StatelessWidget {
       children: [
         _ValueRow(
           label: l10n.kcalGoalInfoTdeeResultLabel,
-          value: EnergyDisplay.formatWithUnit(context, breakdown.tdeeKcal),
+          value: _energy(context, breakdown.tdeeKcal),
         ),
         _ValueRow(
           label: l10n.kcalGoalInfoAppliedAdjustmentLabel,
@@ -408,7 +410,7 @@ class _ResultCard extends StatelessWidget {
         _ValueRow(
           label: breakdown.totalLocked
               ? 'Adjustment (Locked Total)'
-              : l10n.settingsKcalAdjustmentLabel,
+              : _adjustmentLabel(context),
           value: _signedEnergy(context, breakdown.manualKcalAdjustment),
         ),
         _ValueRow(
@@ -425,8 +427,9 @@ class _ResultCard extends StatelessWidget {
                 style: theme.textTheme.titleMedium,
               ),
             ),
+            const SizedBox(width: Dimens.spacing12),
             Text(
-              EnergyDisplay.formatWithUnit(context, breakdown.totalKcalGoal),
+              _energy(context, breakdown.totalKcalGoal),
               style: theme.textTheme.titleLarge?.copyWith(
                 color: theme.colorScheme.primaryText,
                 fontWeight: FontWeight.bold,
@@ -448,7 +451,9 @@ class _MacroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
-    final goalKcal = breakdown.totalKcalGoal.round();
+    final goalKcal = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    ).format(breakdown.totalKcalGoal.round());
     return _SectionCard(
       title: l10n.kcalGoalInfoMacroSection,
       children: [
@@ -490,7 +495,7 @@ class _MacroCard extends StatelessWidget {
   /// macro-split dialog edits them; the gram result comes from the entity,
   /// not from re-deriving it here.
   String _macroLine(
-    int goalKcal,
+    String goalKcal,
     double fraction,
     double kcalPerGram,
     double grams,
@@ -593,7 +598,7 @@ class _FormulaText extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = rawText ??
-        '$formula\n= ${resultKcal!.round()} ${S.of(context).kcalLabel}';
+        '$formula\n= ${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(resultKcal!.round())} ${S.of(context).kcalLabel}';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(Dimens.spacing8),
@@ -609,11 +614,19 @@ class _FormulaText extends StatelessWidget {
   }
 }
 
+/// "3,084 kcal", as Trends and the maintenance card write it.
+String _adjustmentLabel(BuildContext context) => EnergyDisplay.withUnit(
+    context, S.of(context).settingsKcalAdjustmentLabel);
+
+String _energy(BuildContext context, double kcal) =>
+    '${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(EnergyDisplay.convert(context, kcal).round())} '
+    '${EnergyDisplay.unitLabel(context)}';
+
 /// Formats a stored kcal component with an explicit sign in the current
 /// display unit, so additions and subtractions in the breakdown read as
 /// such ("+300 kcal", "−500 kcal").
 String _signedEnergy(BuildContext context, double kcal) {
-  final formatted = EnergyDisplay.formatWithUnit(context, kcal.abs());
+  final formatted = _energy(context, kcal.abs());
   if (kcal < 0) return '−$formatted';
   return '+$formatted';
 }

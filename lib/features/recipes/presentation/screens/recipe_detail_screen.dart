@@ -1,5 +1,6 @@
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
@@ -79,7 +80,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(recipe.name),
+        title: PageTitle(recipe.name),
         actions: [
           IconButton(
             tooltip: S.of(context).shareRecipeLabel,
@@ -234,6 +235,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(S.of(context).recipeDeleteConfirmTitle),
         content: Text(S.of(context).recipeDeleteConfirmContent),
         actions: [

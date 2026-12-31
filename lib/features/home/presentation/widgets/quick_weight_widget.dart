@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
@@ -142,6 +143,8 @@ class DashboardWeightStat extends StatelessWidget {
       kgLabel: S.of(context).kgLabel,
       lbLabel: S.of(context).lbsLabel,
       stLabel: S.of(context).stLabel,
+      // A tenth of a pound is finer than a scale shows.
+      decimals: bodyWeightUnit == BodyWeightUnit.kg ? 2 : 1,
     );
     return Semantics(
       identifier: 'home-weight-chip',
@@ -174,9 +177,10 @@ class DashboardWeightStat extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(
+                    child: AutoSizeText(
                       shown,
                       maxLines: 1,
+                      minFontSize: 8,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleMedium,
                     ),

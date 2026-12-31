@@ -2,6 +2,8 @@ import 'dart:io' show Platform;
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/foundation.dart';
+import 'package:opennutritracker/core/presentation/widgets/switch_row.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/data/data_source/health/health_connect_workout_reader.dart';
 import 'package:intl/intl.dart';
@@ -305,7 +307,7 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
     final textTheme = Theme.of(context).textTheme;
     final canEdit = _isAvailable && _importEnabled && !_busy;
     return Scaffold(
-      appBar: AppBar(title: Text(healthPlatformName)),
+      appBar: AppBar(title: PageTitle(healthPlatformName)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -323,11 +325,9 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
                   ),
                 Semantics(
                   identifier: 'health-sync-auto-import',
-                  child: SwitchListTile(
+                  child: SwitchRow(
                     secondary: const Icon(Icons.sync_rounded),
-                    title: Text(
-                      s.healthSyncAutoImportLabel(healthPlatformName),
-                    ),
+                    title: s.healthSyncAutoImportLabel(healthPlatformName),
                     value: _importEnabled,
                     onChanged: _isAvailable && !_busy
                         ? _onAutoImportChanged

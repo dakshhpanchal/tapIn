@@ -137,7 +137,7 @@ class _IngredientQuantitySheetState extends State<_IngredientQuantitySheet> {
             Text(
               widget.meal.name ?? '?',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              maxLines: 1,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: Dimens.spacing16),

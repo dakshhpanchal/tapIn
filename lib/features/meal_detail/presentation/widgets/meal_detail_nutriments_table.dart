@@ -36,8 +36,8 @@ class MealDetailNutrimentsTable extends StatelessWidget {
             ?.copyWith(fontWeight: FontWeight.w700, color: palette.textMuted) ??
         const TextStyle();
 
-    final headerText = usesImperialUnits && servingQuantity != null
-        ? "${S.of(context).perServingLabel} (${servingQuantity!.roundToPrecision(1)}${servingUnit ?? 'g/ml'})"
+    final headerText = usesImperialUnits && (servingQuantity ?? 0) > 0
+        ? "${S.of(context).perServingLabel} (${servingQuantity!.roundToPrecision(1)} ${servingUnit ?? 'g/ml'})"
         : S.of(context).per100gmlLabel;
 
     final n = product.nutriments;
@@ -72,32 +72,32 @@ class MealDetailNutrimentsTable extends StatelessWidget {
             ),
             _getNutrimentsTableRow(
               S.of(context).fatLabel,
-              "${_adjustValueForServing(n.fat100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.fat100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             _getNutrimentsTableRow(
               '   ${S.of(context).saturatedFatLabel}',
-              "${_adjustValueForServing(n.saturatedFat100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.saturatedFat100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             _getNutrimentsTableRow(
               S.of(context).carbohydrateLabel,
-              "${_adjustValueForServing(n.carbohydrates100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.carbohydrates100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             _getNutrimentsTableRow(
               '    ${S.of(context).sugarLabel}',
-              "${_adjustValueForServing(n.sugars100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.sugars100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             _getNutrimentsTableRow(
               S.of(context).fiberLabel,
-              "${_adjustValueForServing(n.fiber100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.fiber100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             _getNutrimentsTableRow(
               S.of(context).proteinLabel,
-              "${_adjustValueForServing(n.proteins100 ?? 0).roundToPrecision(2)}g",
+              "${_adjustValueForServing(n.proteins100 ?? 0).roundToPrecision(2)} g",
               textStyleNormal,
             ),
             ],
@@ -250,7 +250,7 @@ class MealDetailNutrimentsTable extends StatelessWidget {
   }
 
   double _adjustValueForServing(double value) {
-    if (!usesImperialUnits || servingQuantity == null) {
+    if (!usesImperialUnits || (servingQuantity ?? 0) <= 0) {
       return value;
     }
     // Calculate per serving value based on 100g reference
@@ -260,7 +260,7 @@ class MealDetailNutrimentsTable extends StatelessWidget {
   String _formatMicroValue(double? valuePer100, String unit) {
     if (valuePer100 == null) return '—';
     final adjusted = _adjustValueForServing(valuePer100);
-    return '${adjusted.roundToPrecision(2)}$unit';
+    return '${adjusted.roundToPrecision(2)} $unit';
   }
 
   TableRow _microRow(

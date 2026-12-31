@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
@@ -81,7 +82,7 @@ class _NutrientVisibilityScreenState extends State<NutrientVisibilityScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.settingsNutrientsLabel)),
+      appBar: AppBar(title: PageTitle(s.settingsNutrientsLabel)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -66,7 +67,7 @@ class _FastingScreenState extends State<FastingScreen> {
       backgroundColor: palette.canvas,
       appBar: AppBar(
         backgroundColor: palette.canvas,
-        title: Text(l10n.fastingTitle),
+        title: PageTitle(l10n.fastingTitle),
       ),
       body: BlocConsumer<FastingBloc, FastingState>(
         bloc: _bloc,
@@ -113,10 +114,11 @@ class _FastingScreenState extends State<FastingScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
+    // Scrolls: the keyboard of the Custom dialog takes half of a small screen.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(Dimens.spacing20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l10n.fastingSubtitle,
@@ -159,24 +161,22 @@ class _FastingScreenState extends State<FastingScreen> {
             ),
           ),
           const SizedBox(height: Dimens.spacing32),
-          Center(
-            child: Semantics(
-              identifier: 'fasting-start',
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  shape: Dimens.shapeM,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Dimens.spacing32,
-                    vertical: Dimens.spacing16,
-                  ),
+          Semantics(
+            identifier: 'fasting-start',
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                shape: Dimens.shapeM,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Dimens.spacing32,
+                  vertical: Dimens.spacing16,
                 ),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(l10n.fastingStart),
-                onPressed: () {
-                  final hours = _customHours ?? _selectedHours;
-                  _bloc.add(FastingStartRequested(hours * 60));
-                },
               ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(l10n.fastingStart),
+              onPressed: () {
+                final hours = _customHours ?? _selectedHours;
+                _bloc.add(FastingStartRequested(hours * 60));
+              },
             ),
           ),
         ],
@@ -192,6 +192,7 @@ class _FastingScreenState extends State<FastingScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           shape: Dimens.shapeL,
           title: Text(S.of(ctx).fastingPresetCustom),
           content: TextField(
@@ -207,7 +208,7 @@ class _FastingScreenState extends State<FastingScreen> {
             ),
             Semantics(
               identifier: 'fasting-custom-confirm',
-              child: TextButton(
+              child: FilledButton(
                 onPressed: () {
                   final v = int.tryParse(controller.text.trim());
                   if (v != null && v > 0 && v <= 96) {
@@ -238,7 +239,7 @@ class _FastingScreenState extends State<FastingScreen> {
     final progress = state.target.inSeconds == 0
         ? 0.0
         : (state.elapsed.inSeconds / state.target.inSeconds).clamp(0.0, 1.0);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(Dimens.spacing24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -386,6 +387,7 @@ class _FastingScreenState extends State<FastingScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         shape: Dimens.shapeL,
         title: Text(l10n.fastingCancelConfirmTitle),
         content: Text(l10n.fastingCancelConfirmBody),
@@ -396,7 +398,11 @@ class _FastingScreenState extends State<FastingScreen> {
           ),
           Semantics(
             identifier: 'fasting-cancel-confirm',
-            child: TextButton(
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(l10n.fastingCancel),
             ),

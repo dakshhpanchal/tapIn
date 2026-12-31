@@ -37,6 +37,11 @@ class EnergyDisplay {
     return convert(context, kcal).round().toString();
   }
 
+  /// For a translated text with "kcal" written into it: puts "kJ" there when
+  /// that is the user's unit. The numbers in it are the caller's to convert.
+  static String withUnit(BuildContext context, String text) =>
+      text.replaceFirst(S.of(context).kcalLabel, unitLabel(context));
+
   /// Convenience: format a stored kcal value as `"<value> <unit>"`.
   static String formatWithUnit(BuildContext context, double kcal) {
     return '${formatValue(context, kcal)} ${unitLabel(context)}';

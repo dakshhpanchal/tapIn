@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -64,7 +65,7 @@ class _AccentColourScreenState extends State<AccentColourScreen> {
   Widget build(BuildContext context) {
     final isAndroid = Theme.of(context).platform == TargetPlatform.android;
     return Scaffold(
-      appBar: AppBar(title: Text(S.of(context).settingsAccentColourTitle)),
+      appBar: AppBar(title: PageTitle(S.of(context).settingsAccentColourTitle)),
       body: BlocBuilder<SettingsBloc, SettingsState>(
         bloc: _settingsBloc,
         builder: (context, state) {
@@ -342,6 +343,7 @@ class _CustomColourDialogState extends State<_CustomColourDialog> {
     // saved on confirm.
     final previewColor = _previewColor();
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).settingsAccentCustomColour),
       content: Column(
         mainAxisSize: MainAxisSize.min,

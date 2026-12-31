@@ -1,5 +1,6 @@
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
@@ -70,6 +71,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Rename Exercise'),
         content: TextFormField(
           initialValue: typed,
@@ -78,6 +80,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
           decoration: const InputDecoration(
             labelText: 'Name',
             helperText: 'Also changes past workouts',
+            helperMaxLines: 2,
           ),
           onChanged: (v) => typed = v,
         ),
@@ -154,7 +157,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'New Workout' : 'Edit Workout'),
+        title: PageTitle(widget.existing == null ? 'New Workout' : 'Edit Workout'),
         actions: [
           IconButton(
             tooltip: 'Reorder Exercises',
@@ -188,7 +191,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
               exercise: e,
               useLb: _useLb,
               showReps: false,
-              noteLabel: 'Note (shown during the workout)',
+              noteLabel: 'Note',
               onRename: () => _rename(e),
               onRemove: () => setState(() {
                 _exercises.remove(e);

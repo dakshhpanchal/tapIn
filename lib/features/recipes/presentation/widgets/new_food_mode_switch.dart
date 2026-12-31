@@ -45,11 +45,17 @@ class NewFoodModeSwitch extends StatelessWidget implements PreferredSizeWidget {
           segments: [
             ButtonSegment(
               value: NewFoodMode.nutrition,
-              label: Text(s.foodModeNutritionLabel),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(s.foodModeNutritionLabel),
+              ),
             ),
             ButtonSegment(
               value: NewFoodMode.ingredients,
-              label: Text(s.foodModeIngredientsLabel),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(s.foodModeIngredientsLabel),
+              ),
             ),
           ],
           selected: {current},

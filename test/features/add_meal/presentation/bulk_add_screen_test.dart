@@ -1788,7 +1788,7 @@ void main() {
     await tester.pumpWidget(_app());
     await _parse(tester, '2 eggs');
 
-    expect(find.text(l10nEn.bulkAddCheckAmountLabel), findsOneWidget);
+    expect(find.text(l10nEn.bulkAddEnterWeightLabel('2')), findsOneWidget);
   });
 
   testWidgets('a flagged row is not written by Save all', (tester) async {
@@ -1803,7 +1803,7 @@ void main() {
     await tester.pumpWidget(_app());
     await _parse(tester, '100g toast, 2 eggs');
 
-    expect(find.text(l10nEn.bulkAddCheckAmountLabel), findsOneWidget);
+    expect(find.text(l10nEn.bulkAddEnterWeightLabel('2')), findsOneWidget);
 
     await tester.tap(_submitButton());
     await tester.pumpAndSettle();
@@ -1811,9 +1811,9 @@ void main() {
     expect(_mealDetailBloc.writes.map((w) => w.mealName), ['Toast']);
   });
 
-  testWidgets('choosing a unit lets a flagged row be written', (tester) async {
-    // Excluding the row is only defensible because the way back is one tap
-    // on the control the warning already points at.
+  testWidgets('the typed weight lets a flagged row be written', (tester) async {
+    // Excluding the row is only defensible because the way back is the
+    // empty box beside the warning.
     await _register({
       'eggs': [_meal('Egg')],
     });
@@ -1825,7 +1825,9 @@ void main() {
     await tester.tap(find.text('g').last);
     await tester.pumpAndSettle();
 
-    expect(find.text(l10nEn.bulkAddCheckAmountLabel), findsNothing);
+    await tester.enterText(find.byType(TextField).at(1), '110');
+    await tester.pumpAndSettle();
+    expect(find.text(l10nEn.bulkAddEnterWeightLabel('2')), findsNothing);
 
     await tester.tap(_submitButton());
     await tester.pumpAndSettle();
@@ -1857,7 +1859,7 @@ void main() {
     await tester.pumpWidget(_app());
     await _parse(tester, '2 spiegeleier');
 
-    expect(find.text(l10nEn.bulkAddCheckAmountLabel), findsOneWidget);
+    expect(find.text(l10nEn.bulkAddEnterWeightLabel('2')), findsOneWidget);
     expect(find.text('Haribo'), findsOneWidget);
   });
 

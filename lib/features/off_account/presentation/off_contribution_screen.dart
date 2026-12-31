@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -145,6 +146,7 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Send to Open Food Facts?'),
         content: Text(
           '“${product.name}” will be public, under the username '
@@ -249,11 +251,9 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.isCorrection
+        title: PageTitle(widget.isCorrection
               ? 'Correct on Open Food Facts'
-              : 'Share on Open Food Facts',
-        ),
+              : 'Share on Open Food Facts'),
       ),
       body: Form(
         key: _formKey,
@@ -278,8 +278,8 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
             const SizedBox(height: Dimens.spacing12),
             _field('name', 'Product Name', number: false, required: true),
             _field('brands', 'Brand', number: false),
-            _field('quantity', 'Package size (e.g. 500 g)', number: false),
-            _field('serving', 'Serving size (e.g. 30 g)', number: false),
+            _field('quantity', 'Package Size (e.g. 500 g)', number: false),
+            _field('serving', 'Serving Size (e.g. 30 g)', number: false),
             const SizedBox(height: Dimens.spacing4),
             Text(
               'Nutrition per 100 g',
@@ -288,13 +288,13 @@ class _OffContributionScreenState extends State<OffContributionScreen> {
             const SizedBox(height: Dimens.spacing12),
             _field('kcal', 'Energy', required: true, suffix: 'kcal'),
             _field('fat', 'Fat', suffix: 'g'),
-            _field('sat', 'of which saturated', suffix: 'g'),
+            _field('sat', 'Of Which Saturated', suffix: 'g'),
             _field('carbs', 'Carbohydrates', suffix: 'g'),
-            _field('sugars', 'of which sugars', suffix: 'g'),
-            _field('fiber', 'Fibre', suffix: 'g'),
+            _field('sugars', 'Of Which Sugars', suffix: 'g'),
+            _field('fiber', 'Fiber', suffix: 'g'),
             _field('protein', 'Protein', suffix: 'g'),
             _field('salt', 'Salt', suffix: 'g'),
-            _field('comment', 'Note for reviewers (optional)', number: false),
+            _field('comment', 'Note (Optional)', number: false),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: Dimens.spacing12),

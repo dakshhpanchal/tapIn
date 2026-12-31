@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_profile_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_profiles_usecase.dart';
@@ -37,7 +38,7 @@ class _ManageProfilesScreenState extends State<ManageProfilesScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.manageProfilesLabel)),
+      appBar: AppBar(title: PageTitle(s.manageProfilesLabel)),
       floatingActionButton: Semantics(
         identifier: 'manage-profiles-add',
         child: FloatingActionButton.extended(
@@ -98,6 +99,7 @@ class _ManageProfilesScreenState extends State<ManageProfilesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(s.deleteProfileConfirmTitle),
         content: Text(s.deleteProfileConfirmContent),
         actions: [
@@ -105,7 +107,7 @@ class _ManageProfilesScreenState extends State<ManageProfilesScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(s.dialogCancelLabel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(s.dialogDeleteLabel),
           ),

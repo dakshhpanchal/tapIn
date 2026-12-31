@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
@@ -321,11 +322,7 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
         // Grow the bar with the text scale so the title can wrap to two lines
         // beside the actions rather than clipping at large font sizes.
         toolbarHeight: MediaQuery.textScalerOf(context).scale(kToolbarHeight),
-        title: Text(
-          s.settingsNutrientGoalsLabel,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: PageTitle(s.settingsNutrientGoalsLabel),
         actions: [
           Semantics(
             identifier: 'nutrient-goals-reset',

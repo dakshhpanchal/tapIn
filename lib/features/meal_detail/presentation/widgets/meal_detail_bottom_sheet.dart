@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/serving_unit_prefs.dart';
 import 'package:flutter/services.dart';
@@ -165,6 +166,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                       Row(
                         children: [
                           Expanded(
+                            flex: 2,
                             child: TextFormField(
                               enabled: !productMissingRequiredInfo,
                               controller: widget.quantityTextController,
@@ -186,10 +188,13 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 16.0),
+                          const SizedBox(width: 12.0),
                           Expanded(
+                            flex: 3,
                             child: DropdownButtonFormField(
                               isExpanded: true,
+                              // Long serving names go on to a second line.
+                              isDense: false,
                               itemHeight: null,
                               initialValue: widget.selectedUnit,
                               key: ValueKey(widget.selectedUnit),
@@ -199,21 +204,20 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                                 ),
                                 labelText: S.of(context).unitLabel,
                               ),
-                              items: <DropdownMenuItem<String>>[
-                                // #629: a serving the app cannot scale
-                                // is a no-op dressed as a unit.
-                                if (widget.product.scalableServingQuantity !=
-                                    null)
-                                  _getServingDropdownItem(context),
-                                if (widget.product.isSolid ||
-                                    !widget.product.isLiquid &&
-                                        !widget.product.isSolid)
-                                  ..._getSolidUnitDropdownItems(context),
-                                if (widget.product.isLiquid ||
-                                    !widget.product.isLiquid &&
-                                        !widget.product.isSolid)
-                                  ..._getLiquidUnitDropdownItems(context),
-                                ..._getOtherDropdownItems(context),
+                              items: _unitItems(context),
+                              // The chosen one: smaller, at most three lines.
+                              selectedItemBuilder: (context) => [
+                                for (final item in _unitItems(context))
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: AutoSizeText(
+                                      (item.child as Text).data!,
+                                      maxLines: 3,
+                                      minFontSize: 9,
+                                      stepGranularity: 0.5,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                               ],
                               onChanged: (value) {
                                 widget.onQuantityOrUnitChanged(
@@ -441,6 +445,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
+          scrollable: true,
           title: Text(S.of(context).warningLabel),
           content: Text(S.of(context).duplicateMealDialogContent),
           actions: <Widget>[
@@ -448,7 +453,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(S.of(context).dialogCancelLabel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(S.of(context).addLabel),
             ),
@@ -457,6 +462,24 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       },
     );
   }
+
+  List<DropdownMenuItem<String>> _unitItems(BuildContext context) =>
+      <DropdownMenuItem<String>>[
+      // #629: a serving the app cannot scale
+      // is a no-op dressed as a unit.
+      if (widget.product.scalableServingQuantity !=
+          null)
+        _getServingDropdownItem(context),
+      if (widget.product.isSolid ||
+          !widget.product.isLiquid &&
+              !widget.product.isSolid)
+        ..._getSolidUnitDropdownItems(context),
+      if (widget.product.isLiquid ||
+          !widget.product.isLiquid &&
+              !widget.product.isSolid)
+        ..._getLiquidUnitDropdownItems(context),
+      ..._getOtherDropdownItems(context),
+    ];
 
   DropdownMenuItem<String> _getServingDropdownItem(BuildContext context) {
     // Custom meals are seeded from MealEntity.empty(), which carries an empty
@@ -480,7 +503,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
         : servingLabel;
     return DropdownMenuItem(
       value: UnitDropdownItem.serving.toString(),
-      child: Text(servingText, overflow: TextOverflow.ellipsis, maxLines: 1),
+      child: Text(servingText),
     );
   }
 
@@ -535,7 +558,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       DropdownMenuItem(
         value: UnitDropdownItem.gml.toString(),
         child: Text(
-          "${S.of(context).notAvailableLabel} (${S.of(context).gramMilliliterUnit})",
+          S.of(context).gramMilliliterUnit,
           overflow: TextOverflow.ellipsis,
           maxLines: 1,
         ),

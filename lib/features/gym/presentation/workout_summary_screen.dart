@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_calc.dart';
@@ -30,7 +31,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(title: const Text('Workout Complete')),
+      appBar: AppBar(title: const PageTitle('Workout Complete')),
       body: ListView(
         padding: const EdgeInsets.all(Dimens.spacing16),
         children: [

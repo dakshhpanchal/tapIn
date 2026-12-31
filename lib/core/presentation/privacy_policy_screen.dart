@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -19,7 +20,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.of(context).privacyPolicyLabel)),
+      appBar: AppBar(title: PageTitle(S.of(context).privacyPolicyLabel)),
       body: FutureBuilder<String>(
         future: DefaultAssetBundle.of(context).loadString(assetPath),
         builder: (context, snapshot) {

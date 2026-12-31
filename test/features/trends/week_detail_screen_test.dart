@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Over'), findsOneWidget);
     expect(find.text('Not Logged'), findsNWidgets(3));
     // The difference of the numbers shown: 2,299 against 2,300.
-    expect(find.text('2,299 kcal · −1 kcal'), findsOneWidget);
+    expect(find.text('2,299 kcal · −1\u00a0kcal'), findsOneWidget);
     expect(find.text('59.08 kg'), findsOneWidget, reason: 'avg weight');
     expect(find.text('-0.25 kg'), findsOneWidget, reason: 'change');
     expect(find.text('Upper · 65 min'), findsOneWidget);

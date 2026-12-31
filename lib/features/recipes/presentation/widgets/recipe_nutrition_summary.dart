@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -40,6 +41,8 @@ class RecipeNutritionSummary extends StatelessWidget {
     final energyPer100Display = usesKilojoules
         ? UnitCalc.kcalToKj(energyPer100Kcal)
         : energyPer100Kcal;
+    final values = AutoSizeGroup();
+    final labels = AutoSizeGroup();
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing16),
       child: Column(
@@ -55,6 +58,8 @@ class RecipeNutritionSummary extends StatelessWidget {
             children: [
               Expanded(
                 child: _NutrientCell(
+                  values: values,
+                  labels: labels,
                   value: energyTotalDisplay,
                   label: energyLabel,
                   color: accent,
@@ -63,6 +68,8 @@ class RecipeNutritionSummary extends StatelessWidget {
               ),
               Expanded(
                 child: _NutrientCell(
+                  values: values,
+                  labels: labels,
                   value: _total(nutrimentsPer100.carbohydrates100),
                   label: '${s.carbsLabel} g',
                   color: palette.carbs,
@@ -71,6 +78,8 @@ class RecipeNutritionSummary extends StatelessWidget {
               ),
               Expanded(
                 child: _NutrientCell(
+                  values: values,
+                  labels: labels,
                   value: _total(nutrimentsPer100.fat100),
                   label: '${s.fatLabel} g',
                   color: palette.fat,
@@ -79,6 +88,8 @@ class RecipeNutritionSummary extends StatelessWidget {
               ),
               Expanded(
                 child: _NutrientCell(
+                  values: values,
+                  labels: labels,
                   value: _total(nutrimentsPer100.proteins100),
                   label: '${s.proteinLabel} g',
                   color: palette.protein,
@@ -91,9 +102,9 @@ class RecipeNutritionSummary extends StatelessWidget {
           Text(
             '${s.recipeNutritionPer100Label} · '
             '${energyPer100Display.toStringAsFixed(0)} $energyLabel · '
-            '${s.carbsLabelShort.toUpperCase()} ${(nutrimentsPer100.carbohydrates100 ?? 0).toStringAsFixed(1)}g · '
-            '${s.fatLabelShort.toUpperCase()} ${(nutrimentsPer100.fat100 ?? 0).toStringAsFixed(1)}g · '
-            '${s.proteinLabelShort.toUpperCase()} ${(nutrimentsPer100.proteins100 ?? 0).toStringAsFixed(1)}g',
+            '${s.carbsLabelShort.toUpperCase()} ${(nutrimentsPer100.carbohydrates100 ?? 0).toStringAsFixed(1)} g · '
+            '${s.fatLabelShort.toUpperCase()} ${(nutrimentsPer100.fat100 ?? 0).toStringAsFixed(1)} g · '
+            '${s.proteinLabelShort.toUpperCase()} ${(nutrimentsPer100.proteins100 ?? 0).toStringAsFixed(1)} g',
             style: theme.textTheme.bodySmall?.copyWith(color: palette.textMuted),
           ),
         ],
@@ -108,7 +119,12 @@ class _NutrientCell extends StatelessWidget {
   final Color color;
   final AppPalette palette;
 
+  /// One text size for all the numbers, and one for all the labels.
+  final AutoSizeGroup values, labels;
+
   const _NutrientCell({
+    required this.values,
+    required this.labels,
     required this.value,
     required this.label,
     required this.color,
@@ -120,16 +136,21 @@ class _NutrientCell extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Column(
       children: [
-        Text(
+        AutoSizeText(
           value.toStringAsFixed(0),
+          group: values,
           maxLines: 1,
+          minFontSize: 8,
           overflow: TextOverflow.ellipsis,
           style: textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 2),
-        Text(
+        AutoSizeText(
           label,
+          group: labels,
           maxLines: 1,
+          minFontSize: 7,
+          stepGranularity: 0.5,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: textTheme.bodySmall?.copyWith(color: palette.textMuted),

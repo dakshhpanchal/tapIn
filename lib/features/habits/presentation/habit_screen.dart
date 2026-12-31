@@ -1,9 +1,11 @@
+import 'package:auto_size_text/auto_size_text.dart';
 // The page follows Loop Habit Tracker 2.3.1
 // (https://github.com/iSoron/uhabits), GPL-3.0-or-later.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
@@ -111,11 +113,7 @@ class _HabitScreenState extends State<HabitScreen> {
       return LoopTheme(
         builder: (context) => Scaffold(
           appBar: AppBar(
-            title: Text(
-              habit.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            title: PageTitle(habit.name),
             actions: _actions(context, habit),
           ),
           body: ListView(
@@ -263,7 +261,7 @@ class _HabitScreenState extends State<HabitScreen> {
                     builder: (_) => _CalendarDialog(habitId: habit.id),
                   ),
                 ),
-                child: const Text('EDIT'),
+                child: const Text('Edit'),
               ),
             ),
           ],
@@ -435,17 +433,23 @@ class _HabitScreenState extends State<HabitScreen> {
     final c = LoopColors.of(context);
     final stats = habit.stats(today);
     final score = stats.score;
+    // One size for all four, the one the longest of them needs.
+    final sizes = AutoSizeGroup();
+    Widget line(String text, Color ink) => AutoSizeText(
+      text,
+      group: sizes,
+      maxLines: 1,
+      minFontSize: 6,
+      stepGranularity: 0.5,
+      style: TextStyle(fontSize: 14, color: ink),
+    );
     Widget number(String value, String label, [Color? ink]) => Expanded(
       flex: 4,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: TextStyle(fontSize: 14, color: ink ?? color)),
-            Text(label, style: TextStyle(fontSize: 14, color: c.contrast60)),
-          ],
+          children: [line(value, ink ?? color), line(label, c.contrast60)],
         ),
       ),
     );

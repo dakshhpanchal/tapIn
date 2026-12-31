@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -114,7 +115,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('History'),
+        title: const PageTitle('History'),
         actions: [
           OptionMenu<_HistorySort>(
             icon: Icons.sort_rounded,
@@ -153,7 +154,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   horizontal: Dimens.spacing16,
                 ),
                 child: ListSearchField(
-                  hint: 'Search Workouts or Exercises',
+                  hint: 'Search',
                   identifier: 'gym-history-search',
                   onChanged: (v) => setState(() => _query = v),
                 ),

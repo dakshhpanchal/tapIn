@@ -111,11 +111,13 @@ List<ExercisePoint> exerciseHistory(
 
 /// What [exerciseId] looked like the last time it was done in [sessions]
 /// (excluding [excludeSessionId]), for prefilling a new workout and the "last
-/// time" hint. Null when it has never been done.
+/// time" hint. Null when it has never been done. With [plates] only the times
+/// it was logged in that unit count.
 WorkoutExercise? lastPerformance(
   Iterable<WorkoutSession> sessions,
   String exerciseId, {
   String? excludeSessionId,
+  bool? plates,
 }) {
   WorkoutSession? latest;
   WorkoutExercise? found;
@@ -123,6 +125,7 @@ WorkoutExercise? lastPerformance(
     if (!s.isFinished || s.id == excludeSessionId) continue;
     for (final e in s.exercises.where((e) => e.exerciseId == exerciseId)) {
       if (workingSets(e).isEmpty) continue;
+      if (plates != null && e.plates != plates) continue;
       if (latest == null || s.startedAt.isAfter(latest.startedAt)) {
         latest = s;
         found = e;

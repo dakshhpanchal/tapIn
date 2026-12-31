@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -96,31 +97,22 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              s.settingsWaterGoalLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+      scrollable: true,
+      title: TitleWithReset(
+        title: s.settingsWaterGoalLabel,
+        action: Semantics(
+          identifier: 'water-goal-reset',
+          container: true,
+          child: TextButton(
+            onPressed: _loaded
+                ? () {
+                    setState(() => _goalMl = _seedGoalMl);
+                    _controller.text = _goalMl.toString();
+                  }
+                : null,
+            child: Text(s.buttonResetLabel),
           ),
-          const SizedBox(width: 8),
-          Semantics(
-            identifier: 'water-goal-reset',
-            container: true,
-            child: TextButton(
-              onPressed: _loaded
-                  ? () {
-                      setState(() => _goalMl = _seedGoalMl);
-                      _controller.text = _goalMl.toString();
-                    }
-                  : null,
-              child: Text(s.buttonResetLabel),
-            ),
-          ),
-        ],
+        ),
       ),
       content: !_loaded
           ? const SizedBox(
@@ -180,7 +172,7 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
         ),
         Semantics(
           identifier: 'water-goal-save',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _loaded ? _save : null,
             child: Text(s.dialogOKLabel),
           ),

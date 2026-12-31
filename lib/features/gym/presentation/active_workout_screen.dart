@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -69,9 +70,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(session.name, overflow: TextOverflow.ellipsis),
-                    Text(
+                    AutoSizeText(
                       'Started ${timeText(session.startedAt)} · '
                       '${formatClock(session.duration)}',
+                      maxLines: 1,
+                      minFontSize: 6,
+                      stepGranularity: 0.5,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: mutedColor(context),
                       ),
@@ -158,6 +162,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Workout Name'),
         content: TextField(
           controller: controller,
@@ -176,7 +181,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         ],
       ),
     );
-    controller.dispose();
+    // Not disposed here: the dialog still shows it while it closes.
     if (name != null && name.isNotEmpty) await cubit.renameWorkout(name);
   }
 
@@ -197,6 +202,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Discard Workout?'),
         content: const Text('Everything logged in this workout is deleted.'),
         actions: [
@@ -232,6 +238,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(anyDone ? 'Finish Workout?' : 'Nothing Logged'),
         content: Text(
           !anyDone
@@ -890,6 +897,7 @@ Future<bool> askUpdatePlan(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text('Update ${plan.name} too?'),
       content: Text(question),
       actions: [

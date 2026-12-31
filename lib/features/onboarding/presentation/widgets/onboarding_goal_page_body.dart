@@ -96,7 +96,10 @@ class _OnboardingGoalPageBodyState extends State<OnboardingGoalPageBody> {
     GoalSuggestionEntity? suggestion,
   ) {
     final isSuggested = suggestion?.goal == goal;
-    return Row(
+    // The badge goes below the choice where both do not fit.
+    return Wrap(
+      spacing: Dimens.spacing8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Semantics(
           identifier: 'onboarding-goal-${_identifierSuffix[goal]}',
@@ -105,14 +108,14 @@ class _OnboardingGoalPageBodyState extends State<OnboardingGoalPageBody> {
               _label(goal),
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            // The tint and outline mark the choice; a tick would widen it and
+            // push the badge to the next line.
+            showCheckmark: false,
             selected: _selected == goal,
             onSelected: (_) => _onSelected(goal),
           ),
         ),
-        if (isSuggested) ...[
-          const SizedBox(width: Dimens.spacing8),
-          _buildSuggestedBadge(),
-        ],
+        if (isSuggested) _buildSuggestedBadge(),
       ],
     );
   }

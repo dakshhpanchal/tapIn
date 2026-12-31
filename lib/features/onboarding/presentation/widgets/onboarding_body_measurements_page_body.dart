@@ -329,6 +329,7 @@ class _OnboardingBodyMeasurementsPageBodyState
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(S.of(dialogContext).onboardingImplausibleTitle),
         content: Text(body),
         actions: [
@@ -538,11 +539,11 @@ class _OnboardingBodyMeasurementsPageBodyState
                   segments: [
                     ButtonSegment(
                       value: false,
-                      label: Text(S.of(context).cmLabel),
+                      label: Text(S.of(context).cmLabel, textAlign: TextAlign.center),
                     ),
                     ButtonSegment(
                       value: true,
-                      label: Text(S.of(context).ftLabel),
+                      label: Text(S.of(context).ftLabel, textAlign: TextAlign.center),
                     ),
                   ],
                   selected: {_isHeightImperial},
@@ -641,15 +642,15 @@ class _OnboardingBodyMeasurementsPageBodyState
                   segments: [
                     ButtonSegment(
                       value: BodyWeightUnit.kg,
-                      label: Text(S.of(context).kgLabel),
+                      label: Text(S.of(context).kgLabel, textAlign: TextAlign.center),
                     ),
                     ButtonSegment(
                       value: BodyWeightUnit.lb,
-                      label: Text(S.of(context).lbsLabel),
+                      label: Text(S.of(context).lbsLabel, textAlign: TextAlign.center),
                     ),
                     ButtonSegment(
                       value: BodyWeightUnit.st,
-                      label: Text(S.of(context).stLabel),
+                      label: Text(S.of(context).stLabel, textAlign: TextAlign.center),
                     ),
                   ],
                   selected: {_bodyWeightUnit},

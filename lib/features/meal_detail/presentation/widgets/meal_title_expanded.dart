@@ -76,7 +76,7 @@ class MealTitleExpanded extends StatelessWidget {
                   ],
                 ),
               ),
-            meal.mealQuantity != null
+            (double.tryParse(meal.mealQuantity ?? '') ?? 0) > 0
                 ? Center(
                     child: MealValueUnitText(
                       value: double.tryParse(meal.mealQuantity ?? '') ?? 0,

@@ -1,5 +1,7 @@
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
@@ -51,14 +53,15 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
 
   Future<void> _pickWhen() async {
     final date = await showDatePicker(
+      builder: fitPicker,
       context: context,
       initialDate: _startedAt,
       firstDate: DateTime(2000),
       lastDate: DateTime.now().add(const Duration(days: 1)),
     );
     if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
+    final time = await pickTime(
+      context,
       initialTime: TimeOfDay.fromDateTime(_startedAt),
     );
     if (time == null) return;
@@ -147,7 +150,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Workout'),
+        title: const PageTitle('Edit Workout'),
         actions: [
           IconButton(
             tooltip: 'Reorder Exercises',

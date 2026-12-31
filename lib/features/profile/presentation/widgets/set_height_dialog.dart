@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:horizontal_picker/horizontal_picker.dart';
+import 'package:opennutritracker/core/presentation/widgets/value_ruler.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_picker_bounds.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/feet_inches_input.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -54,6 +54,7 @@ class _SetHeightDialogState extends State<SetHeightDialog> {
     final maxHeight = maxSelectableHeight(widget.userHeightCm, false);
 
     return AlertDialog(
+      scrollable: true,
       title: Text(S.of(context).selectHeightDialogLabel),
       content: Wrap(
         children: [
@@ -67,18 +68,22 @@ class _SetHeightDialogState extends State<SetHeightDialog> {
                   onChangedCm: (cm) => setState(() => _imperialCm = cm),
                 )
               else
-                HorizontalPicker(
-                  height: 100,
-                  backgroundColor: Colors.transparent,
-                  minValue: minHeight,
-                  maxValue: maxHeight,
-                  divisions: 400,
-                  suffix: S.of(context).cmLabel,
-                  onChanged: (value) {
-                    setState(() {
-                      _pickerCm = value;
-                    });
-                  },
+                // The dialog measures its content first, and the ruler has no
+                // width of its own to give: as wide as there is room for.
+                SizedBox(
+                  width: 400,
+                  child: ValueRuler(
+                    min: minHeight,
+                    max: maxHeight,
+                    step: 0.5,
+                    initial: widget.userHeightCm,
+                    unit: S.of(context).cmLabel,
+                    onChanged: (value) {
+                      setState(() {
+                        _pickerCm = value;
+                      });
+                    },
+                  ),
                 ),
             ],
           ),
@@ -91,7 +96,7 @@ class _SetHeightDialogState extends State<SetHeightDialog> {
           },
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: _submit,
           child: Text(S.of(context).dialogOKLabel),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -69,8 +70,8 @@ class DailyKcalOverview extends StatelessWidget {
           const SizedBox(height: Dimens.spacing8),
           Text(
             S.of(context).mealDetailDayTotalLabel(
-                  projected.toStringAsFixed(0),
-                  dayKcalGoal.toStringAsFixed(0),
+                  EnergyDisplay.formatValue(context, projected),
+                  EnergyDisplay.formatWithUnit(context, dayKcalGoal),
                 ),
             style: textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primaryText,
@@ -81,9 +82,12 @@ class DailyKcalOverview extends StatelessWidget {
           if (hasLiveSelection) ...[
             const SizedBox(height: Dimens.spacing4),
             Text(
-              S.of(context).mealDetailCurrentSelectionLabel(
-                    currentSelectionKcal.toStringAsFixed(0),
-                  ),
+              EnergyDisplay.withUnit(
+                context,
+                S.of(context).mealDetailCurrentSelectionLabel(
+                  EnergyDisplay.formatValue(context, currentSelectionKcal),
+                ),
+              ),
               style: textTheme.labelSmall?.copyWith(color: palette.textMuted),
               textAlign: TextAlign.center,
             ),

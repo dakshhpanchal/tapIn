@@ -1,5 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/pick_time.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
@@ -269,6 +270,7 @@ class _OnboardingAboutYouPageBodyState
   void onDateInputClicked() async {
     final selected = _selectedDate;
     final pickedDate = await showDatePicker(
+      builder: fitPicker,
       context: context,
       // Nobody scrolls month by month to 1994, so the picker opens on the
       // year grid.

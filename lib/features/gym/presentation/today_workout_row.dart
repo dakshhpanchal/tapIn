@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -114,9 +115,11 @@ class _TodayWorkoutRowState extends State<TodayWorkoutRow> {
                 ),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
-                  child: Text(
+                  child: AutoSizeText(
                     title,
-                    maxLines: 1,
+                    maxLines: 2,
+                    minFontSize: 10,
+                    wrapWords: false,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall?.copyWith(
                       color: muted ? scheme.onSurfaceVariant : null,

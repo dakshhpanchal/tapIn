@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -132,6 +133,19 @@ class _DiaryTableCalendarState extends State<DiaryTableCalendar> {
           ),
           selectedDayPredicate: (day) => isSameDay(widget.selectedDate, day),
           calendarBuilders: CalendarBuilders(
+            // One line for every month, so the grid never moves up or down.
+            headerTitleBuilder: (context, month) => Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  DateFormat.yMMMM().format(month),
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: palette.textStrong,
+                  ),
+                ),
+              ),
+            ),
             markerBuilder: (context, date, events) {
               final trackedDay = widget.trackedDaysMap[date.toParsedDay()];
               if (trackedDay != null) {

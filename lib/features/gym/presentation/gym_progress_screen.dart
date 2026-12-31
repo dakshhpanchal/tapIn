@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -24,7 +25,7 @@ class GymProgressScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: AppBar(title: const PageTitle('Progress')),
       body: BlocBuilder<GymCubit, GymState>(
         builder: (context, state) {
           if (state.sessions.isEmpty) {
@@ -407,15 +408,15 @@ class _GainRow extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    maxLines: 1,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleSmall,
                   ),
-                  // Always two lines, first workout over latest, so every
-                  // row has the same shape.
+                  // First workout over latest, so every row has the same
+                  // shape.
                   Text(
                     setText(gain.first),
-                    maxLines: 1,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: mutedColor(context)),
                   ),
@@ -423,7 +424,7 @@ class _GainRow extends StatelessWidget {
                     gain.sessions < 2
                         ? 'No second workout yet'
                         : '→ ${setText(gain.latest)}',
-                    maxLines: 1,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: mutedColor(context)),
                   ),
@@ -491,13 +492,13 @@ class _RecordsCard extends StatelessWidget {
                       children: [
                         Text(
                           r.exerciseName,
-                          maxLines: 1,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: text.titleSmall,
                         ),
                         Text(
                           '${_kinds(r.kinds)} · ${dateText(r.date)}',
-                          maxLines: 1,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodySmall?.copyWith(
                             color: mutedColor(context),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/switch_row.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
@@ -154,7 +156,7 @@ class _FoodSourcesScreenState extends State<FoodSourcesScreen> {
     final s = S.of(context);
     final region = _region;
     return Scaffold(
-      appBar: AppBar(title: Text(s.settingsFoodSourcesLabel)),
+      appBar: AppBar(title: PageTitle(s.settingsFoodSourcesLabel)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -188,39 +190,37 @@ class _FoodSourcesScreenState extends State<FoodSourcesScreen> {
                 if (_packs.isNotEmpty) ...[
                   _header(s.foodSourcesBundledTitle),
                   for (final pack in _packs)
-                    SwitchListTile(
+                    SwitchRow(
                       secondary: _infoButton(pack.url),
-                      title: Text(pack.name),
-                      subtitle: Text(
+                      title: pack.name,
+                      subtitle:
                         [
                           s.foodSourcesPackSubtitle(pack.count, pack.license),
                           if (!pack.isGlobal && pack.suits(region))
                             s.foodSourcesForYourRegion,
                         ].join(' · '),
-                      ),
                       value: _toggles[pack.id] ?? true,
                       onChanged: (value) => _toggle(pack.id, value),
                     ),
                 ],
                 _header(s.foodSourcesOnlineTitle),
-                SwitchListTile(
+                SwitchRow(
                   secondary: _infoButton(OFFConst.offWebsiteUrl),
-                  title: const Text(OFFConst.offSourceName),
-                  subtitle: Text(s.foodSourcesAlwaysEnabledLabel),
+                  title: OFFConst.offSourceName,
+                  subtitle: s.foodSourcesAlwaysEnabledLabel,
                   value: true,
                   onChanged: null,
                 ),
                 if (_hasBackend)
                   for (final sourceCode
                       in SPConst.settingsSelectableFoodSources)
-                    SwitchListTile(
+                    SwitchRow(
                       secondary: _infoButton(
                         SPConst.foodSourceWebsites[sourceCode]!,
                       ),
-                      title: Text(
+                      title:
                         SPConst.foodSourceDisplayNames[sourceCode] ??
                             sourceCode,
-                      ),
                       value: _toggles[sourceCode] ?? true,
                       onChanged: (value) => _toggle(sourceCode, value),
                     ),

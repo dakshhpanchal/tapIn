@@ -75,7 +75,7 @@ class _CaloriesProfileInfoDialogState extends State<CaloriesProfileInfoDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(S.of(context).dialogCancelLabel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.of(context).pop(_selected),
           child: Text(S.of(context).dialogOKLabel),
         ),

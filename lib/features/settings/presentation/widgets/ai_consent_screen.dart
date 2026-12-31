@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/presentation/ai_assist_summary.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -61,7 +62,7 @@ class AiConsentScreen extends StatelessWidget {
     final body = theme.textTheme.bodyLarge;
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.aiConsentTitle)),
+      appBar: AppBar(title: PageTitle(s.aiConsentTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),

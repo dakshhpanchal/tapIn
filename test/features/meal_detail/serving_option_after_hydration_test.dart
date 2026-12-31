@@ -47,7 +47,7 @@ import '../../helpers/test_l10n.dart';
 // hydration swaps in once the detail screen is open.
 
 /// Search-a-licious hit for 0080457761112. No `quantity`, so the entity's
-/// `mealUnit` is null and the dropdown opens on "N/A (g/ml)".
+/// `mealUnit` is null and the dropdown opens on "g/ml".
 const _seabrookCrispsSearchHit = <String, dynamic>{
   'code': '0080457761112',
   'brands': ['seabrook'],
@@ -241,8 +241,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String naLabel() =>
-      '${l10nEn.notAvailableLabel} (${l10nEn.gramMilliliterUnit})';
+  String naLabel() => l10nEn.gramMilliliterUnit;
 
   testWidgets(
     'Seabrook crisps: the 31.8 g serving is selected once hydration lands',

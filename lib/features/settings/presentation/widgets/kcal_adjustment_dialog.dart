@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:opennutritracker/core/presentation/widgets/title_with_reset.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
@@ -334,30 +335,20 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              context.watch<EnergyUnitProvider>().usesKilojoules
-                  ? s.settingsKjAdjustmentLabel
-                  : s.settingsKcalAdjustmentLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: _loaded
-                ? () {
-                    setState(() => _kcalAdjustment = 0);
-                    _kcalController.text = '0';
-                    _kcalTextEdited = false;
-                  }
-                : null,
-            child: Text(s.buttonResetLabel),
-          ),
-        ],
+      title: TitleWithReset(
+        title: context.watch<EnergyUnitProvider>().usesKilojoules
+              ? s.settingsKjAdjustmentLabel
+              : s.settingsKcalAdjustmentLabel,
+        action: TextButton(
+          onPressed: _loaded
+              ? () {
+                  setState(() => _kcalAdjustment = 0);
+                  _kcalController.text = '0';
+                  _kcalTextEdited = false;
+                }
+              : null,
+          child: Text(s.buttonResetLabel),
+        ),
       ),
       content: !_loaded
           ? const SizedBox(
@@ -373,23 +364,16 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
                   // build currently ships) but kept visible here as a
                   // read-only reference so the source of the kcal target
                   // doesn't feel hidden.
-                  DropdownButtonFormField(
-                    isExpanded: true,
-                    itemHeight: null,
+                  InputDecorator(
                     decoration: InputDecoration(
                       enabled: false,
                       filled: false,
                       labelText: s.calculationsTDEELabel,
                     ),
-                    items: [
-                      DropdownMenuItem(
-                        child: Text(
-                          '${s.calculationsTDEEIOM2006Label} ${s.calculationsRecommendedLabel}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                    onChanged: null,
+                    child: Text(
+                      '${s.calculationsTDEEIOM2006Label} ${s.calculationsRecommendedLabel}',
+                      style: TextStyle(color: Theme.of(context).disabledColor),
+                    ),
                   ),
                   // The calorie reference picker only shows for non-binary
                   // users since the male/female equations are unambiguous
@@ -431,15 +415,17 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
-                              Expanded(
-                                child: Text(
+                              Text(
                                   headingLabel,
                                   style: Theme.of(
                                     context,
                                   ).textTheme.titleMedium,
-                                ),
                               ),
                               SizedBox(
                                 // Scale with the user's text setting so the value
@@ -537,7 +523,7 @@ class _KcalAdjustmentDialogState extends State<KcalAdjustmentDialog> {
         ),
         Semantics(
           identifier: 'kcal-adjustment-save',
-          child: TextButton(
+          child: FilledButton(
             onPressed: _loaded ? _save : null,
             child: Text(s.dialogOKLabel),
           ),

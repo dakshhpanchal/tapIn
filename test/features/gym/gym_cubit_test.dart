@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/gym/data/gym_repository.dart';
@@ -13,9 +14,17 @@ import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
 
 class _FakeConfig extends Fake implements GetConfigUsecase {
+  final BodyWeightUnit unit;
+  _FakeConfig([this.unit = BodyWeightUnit.kg]);
+
   @override
-  Future<ConfigEntity> getConfig() async =>
-      ConfigEntity(true, true, true, AppThemeEntity.system);
+  Future<ConfigEntity> getConfig() async => ConfigEntity(
+    true,
+    true,
+    true,
+    AppThemeEntity.system,
+    bodyWeightUnit: unit,
+  );
 }
 
 void main() {
@@ -931,5 +940,81 @@ void main() {
     await cubit.restoreSession(session);
     expect(cubit.state.sessions.single.id, session.id);
     expect((await loaded()).state.sessions.single.id, session.id);
+  });
+
+  group('switching an exercise to plates', () {
+    List<double> weights(GymCubit c) => [
+      for (final s in c.state.active!.exercises[0].sets) s.weightKg,
+    ];
+
+    test('a weight in kg does not become a number of plates', () async {
+      final cubit = await loaded();
+      await cubit.startEmptyWorkout();
+      await cubit.addExercise(cubit.state.exercises.first);
+      await cubit.updateSet(0, 0, (s) => s.copyWith(weightKg: 72.5, reps: 8));
+
+      await cubit.setExercisePlates(0, true);
+      expect(weights(cubit), [0]);
+      expect(cubit.state.active!.exercises[0].sets.single.reps, 8);
+    });
+
+    test('and back in kg the last logged weight returns', () async {
+      final cubit = await loaded();
+      await cubit.startEmptyWorkout();
+      await cubit.addExercise(cubit.state.exercises.first);
+      await cubit.updateSet(
+        0,
+        0,
+        (s) => s.copyWith(weightKg: 72.5, reps: 8, done: true),
+      );
+      await cubit.finishWorkout();
+
+      await cubit.startEmptyWorkout();
+      await cubit.addExercise(cubit.state.exercises.first);
+      expect(weights(cubit), [72.5]);
+      await cubit.setExercisePlates(0, true);
+      expect(weights(cubit), [0]);
+      await cubit.setExercisePlates(0, false);
+      expect(weights(cubit), [72.5]);
+      // What was logged is untouched.
+      final logged = cubit.state.sessions.single.exercises.single;
+      expect(logged.plates, isFalse);
+      expect(logged.sets.single.weightKg, 72.5);
+    });
+
+    test('a ticked set keeps the number on screen, also in lb', () async {
+      final cubit = GymCubit(repo, _FakeConfig(BodyWeightUnit.lb));
+      await cubit.load();
+      await cubit.createExercise('Pec Deck');
+      await cubit.startEmptyWorkout();
+      await cubit.addExercise(cubit.state.exercises.first);
+      await cubit.updateSet(
+        0,
+        0,
+        (s) => s.copyWith(weightKg: lbToKg(9), reps: 8, done: true),
+      );
+
+      await cubit.setExercisePlates(0, true);
+      expect(weights(cubit), [9]);
+      await cubit.setExercisePlates(0, false);
+      expect(weights(cubit).single, closeTo(lbToKg(9), 1e-9));
+    });
+
+    test('the plan and Edit Exercise follow the same rule', () async {
+      final cubit = await loaded();
+      final e = cubit.state.exercises.first;
+      await cubit.saveRoutine(
+        name: 'Push',
+        exercises: [
+          WorkoutExercise.of(e).copyWith(
+            sets: const [SetEntry(weightKg: 60), SetEntry(weightKg: 60)],
+          ),
+        ],
+      );
+      await cubit.updateExercise(e, name: e.name, muscle: e.muscle, plates: true);
+      final planned = cubit.state.routines.single.exercises.single;
+      expect(planned.plates, isTrue);
+      expect(planned.sets.map((s) => s.weightKg), [0, 0]);
+    });
   });
 }
