@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>README and share pictures</title>
+<!-- open with #banner, #share, #food, #gym, #trends or #habits; see cards.mjs -->
+<style>
+@font-face{font-family:Sora;src:url(../../website/fonts/Sora.woff2);font-weight:100 800}
+*{margin:0;box-sizing:border-box}body{font-family:Sora;color:#fff;background:#0b0b0d;overflow:hidden}
+section{display:none;position:relative;width:100vw;height:100vh;overflow:hidden;background:#0b0b0d}section:target{display:block}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
+.sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,13,.93),rgba(11,11,13,.15) 60%,rgba(11,11,13,.35))}
+h1{position:absolute;font-weight:700;letter-spacing:-.06em;line-height:.92}p{position:absolute;color:#e6e6ea}
+img{position:absolute;filter:drop-shadow(0 30px 40px rgba(0,0,0,.5))}.m{filter:none}
+#banner .m{left:80px;top:70px;width:72px}#banner h1{left:78px;top:190px;font-size:150px}#banner p{left:84px;bottom:74px;font-size:26px}#banner .h{height:128%;right:70px;top:38px}
+#share .m{left:64px;top:54px;width:60px}#share h1{left:62px;top:150px;font-size:118px}#share p{left:66px;bottom:48px;font-size:23px;line-height:1.4}#share .h{height:132%;right:36px;top:34px}
+#food,#trends{background:#15151b}#food img,#trends img{height:100%;right:0;filter:none}
+#gym{background:#f2f2f4}#gym img{height:88%;left:50%;translate:-50%;top:6%;filter:drop-shadow(0 30px 30px rgba(20,14,12,.3))}
+#habits{background:#e4713d}#habits img{width:92%;left:4%;top:9%;filter:drop-shadow(0 30px 26px rgba(70,20,0,.42))}
+</style>
+<section id="banner"><img class="bg" style="filter:none" src="../../website/media/end.webp"><div class="sh"></div><img class="m" src="../../website/mark-on-dark.svg"><h1>Eat.<br>Train.<br>Track.</h1><p>Food, gym and habits in one Android app</p><img class="h" src="../../website/media/r-hero.webp"></section>
+<section id="share"><img class="bg" style="filter:none" src="../../website/media/end.webp"><div class="sh"></div><img class="m" src="../../website/mark-on-dark.svg"><h1>Eat.<br>Train.<br>Track.</h1><p>Food, gym and habits<br>in one Android app</p><img class="h" src="../../website/media/r-hero.webp"></section>
+<section id="food"><img src="../../website/media/r-ring.webp"></section>
+<section id="gym"><img src="../../website/media/r-progress.webp"></section>
+<section id="trends"><img src="../../website/media/r-weight.webp"></section>
+<section id="habits"><img src="../../website/media/r-habits.webp"></section>
