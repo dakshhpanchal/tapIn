@@ -148,6 +148,7 @@ import 'package:opennutritracker/features/off_account/data/off_account_storage.d
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/scanner/domain/usecase/search_product_by_barcode_usecase.dart';
 import 'package:opennutritracker/features/scanner/presentation/scanner_bloc.dart';
+import 'package:opennutritracker/features/settings/domain/full_backup.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/download_sample_csv_usecase.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/download_sample_json_usecase.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/import_recipes_json_usecase.dart';
@@ -335,7 +336,14 @@ Future<void> initLocator() async {
     ),
   );
   locator.registerLazySingleton<ProfileBloc>(
-    () => ProfileBloc(locator(), locator(), locator(), locator(), locator()),
+    () => ProfileBloc(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    ),
   );
   locator.registerLazySingleton<RecipesBloc>(() => RecipesBloc(locator()));
   // Singleton so a unit change in Settings can refresh the live Trends page
@@ -633,6 +641,7 @@ Future<void> initLocator() async {
       locator(),
       habits: locator(),
       dailyMetrics: locator(),
+      fullBackup: FullBackup(hiveDBProvider, locator()),
     ),
   );
   locator.registerLazySingleton(
@@ -648,6 +657,8 @@ Future<void> initLocator() async {
       habits: locator(),
       onHabitsRestored: () => locator<HabitsCubit>().load(),
       dailyMetrics: locator(),
+      fullBackup: FullBackup(hiveDBProvider, locator()),
+      onFullBackupRestored: () => locator<GymCubit>().load(),
       restoreTrackedDays:
           (
             write, {

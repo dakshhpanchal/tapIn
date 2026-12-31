@@ -12,6 +12,7 @@ import 'package:opennutritracker/features/gym/presentation/exercise_picker_scree
 import 'package:opennutritracker/features/gym/presentation/exercise_progress_screen.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
+import 'package:opennutritracker/features/gym/presentation/rir_label.dart';
 import 'package:opennutritracker/features/gym/presentation/reorder_sheet.dart';
 import 'package:opennutritracker/features/gym/presentation/workout_summary_screen.dart';
 
@@ -140,6 +141,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   Future<void> _addExercise(BuildContext context, GymCubit cubit) async {
+    // Or the keyboard comes back for the field left behind.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await Navigator.of(context).push<Exercise>(
       MaterialPageRoute(builder: (_) => const ExercisePickerScreen()),
     );
@@ -234,8 +237,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           !anyDone
               ? 'No set has reps logged, so finishing discards this workout.'
               : pending > 0
-              ? '$pending ${pending == 1 ? 'set is' : 'sets are'} unticked or have no '
-                    'reps, so ${pending == 1 ? 'it is' : 'they are'} left out.'
+              ? '${counted(pending, 'set')} without a tick or reps will be '
+                    'left out.'
               : 'Save this workout to your history.',
         ),
         actions: [
@@ -486,7 +489,7 @@ class _ExerciseCard extends StatelessWidget {
                   ),
                 ),
                 const Expanded(flex: 2, child: Center(child: Text('Reps'))),
-                const Expanded(flex: 2, child: Center(child: Text('RIR'))),
+                const Expanded(flex: 2, child: Center(child: RirLabel())),
                 const SizedBox(width: 48),
               ],
             ),
@@ -676,92 +679,117 @@ class _SetRowState extends State<_SetRow> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final done = widget.set.done;
-    return Container(
-      color: done ? scheme.primaryContainer.withValues(alpha: 0.35) : null,
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 36,
-                child: PopupMenuButton<String>(
-                  tooltip: 'Set Options',
-                  padding: EdgeInsets.zero,
-                  onSelected: (v) => v == 'delete'
-                      ? widget.onDelete()
-                      : widget.onToggleWarmup(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'warmup',
-                      child: Text(
-                        widget.set.warmup
-                            ? 'Make Working Set'
-                            : 'Mark as Warm-Up',
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Delete Set'),
-                    ),
-                  ],
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+          // The done colour reaches past the columns, so the set number does
+          // not touch its edge while the columns stay under their headers.
+          if (done)
+            Positioned(
+              left: -8,
+              right: -8,
+              top: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: Dimens.borderRadiusS,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: _columns(context, scheme, done),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _columns(BuildContext context, ColorScheme scheme, bool done) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            SizedBox(
+              width: 36,
+              child: PopupMenuButton<String>(
+                tooltip: 'Set Options',
+                padding: EdgeInsets.zero,
+                onSelected: (v) =>
+                    v == 'delete' ? widget.onDelete() : widget.onToggleWarmup(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'warmup',
                     child: Text(
-                      widget.number,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: widget.set.warmup ? scheme.tertiary : null,
-                      ),
+                      widget.set.warmup
+                          ? 'Make Working Set'
+                          : 'Mark as Warm-Up',
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete Set'),
+                  ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    widget.number,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: widget.set.warmup ? scheme.tertiary : null,
                     ),
                   ),
                 ),
               ),
-              Expanded(flex: 2, child: _field(_weight, decimal: true)),
-              Expanded(flex: 2, child: _field(_reps, decimal: false)),
-              Expanded(flex: 2, child: _field(_rir, decimal: false, hint: '0')),
-              SizedBox(
-                width: 48,
-                child: Checkbox(
-                  value: done,
-                  onChanged: (v) => widget.onDone(v ?? false),
-                ),
-              ),
-            ],
-          ),
-          // What this set was last time: kg under kg, reps under reps, RIR
-          // under RIR, in the same columns as the fields above.
-          if (widget.previous case final last?)
-            Semantics(
-              label:
-                  'Last time: ${last.weight} ${widget.plates ? 'plates' : (widget.useLb ? 'lb' : 'kg')}, '
-                  '${last.reps} reps, RIR ${last.rir}',
-              excludeSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 2),
-                child: Row(
-                  children: [
-                    SizedBox(width: 36, child: _last(context, 'Last')),
-                    Expanded(
-                      flex: 2,
-                      child: Center(child: _last(context, last.weight)),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Center(child: _last(context, last.reps)),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Center(child: _last(context, last.rir)),
-                    ),
-                    const SizedBox(width: 48),
-                  ],
-                ),
+            ),
+            Expanded(flex: 2, child: _field(_weight, decimal: true)),
+            Expanded(flex: 2, child: _field(_reps, decimal: false)),
+            Expanded(flex: 2, child: _field(_rir, decimal: false, hint: '–')),
+            SizedBox(
+              width: 48,
+              child: Checkbox(
+                value: done,
+                onChanged: (v) => widget.onDone(v ?? false),
               ),
             ),
-        ],
-      ),
+          ],
+        ),
+        // What this set was last time: kg under kg, reps under reps, RIR
+        // under RIR, in the same columns as the fields above.
+        if (widget.previous case final last?)
+          Semantics(
+            label:
+                'Last time: ${last.weight} ${widget.plates ? 'plates' : (widget.useLb ? 'lb' : 'kg')}, '
+                '${last.reps} reps, RIR ${last.rir}',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: Row(
+                children: [
+                  SizedBox(width: 36, child: _last(context, 'Last')),
+                  Expanded(
+                    flex: 2,
+                    child: Center(child: _last(context, last.weight)),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Center(child: _last(context, last.reps)),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Center(child: _last(context, last.rir)),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 

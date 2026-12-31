@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
@@ -179,7 +180,7 @@ class _ClassificationRow extends StatelessWidget {
     final style = isUsers
         ? theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.bold,
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.primaryText,
           )
         : theme.textTheme.bodyMedium;
     return Padding(

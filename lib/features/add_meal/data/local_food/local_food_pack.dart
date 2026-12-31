@@ -1,4 +1,5 @@
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/search/food_words.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_portion_entity.dart';
 
@@ -150,6 +151,11 @@ class LocalFoodPack {
     final name = _lower[i];
     var total = 0.0;
     for (final w in words) {
+      if (cookedWords.contains(w)) {
+        if (!cookedWords.any((c) => _startsAWord(name, c))) return null;
+        total += 2;
+        continue;
+      }
       final at = name.indexOf(w);
       if (at < 0) return null;
       if (at == 0) {
@@ -182,6 +188,7 @@ class LocalFoodPack {
       }
     }
     if (name.contains(', raw')) total -= 0.5;
+    total -= 4 * cookedness(name, whole);
     // Foods with more of the name beyond the query rank after plainer ones.
     return total + name.length / 40;
   }

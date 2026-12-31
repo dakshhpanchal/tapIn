@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#000000</color>
+    <color name="ic_launcher_background">#0E0E11</color>
     <!-- The launch screen is the app's own background, so it looks open at
          once. -->
     <color name="splash_background">#F6F5FC</color>
-    <color name="habit_widget_card">#FAFAFA</color>
-    <color name="habit_widget_text">#757575</color>
+    <color name="habit_widget_card">#FFFFFF</color>
+    <color name="habit_widget_text">#6B6880</color>
 </resources>

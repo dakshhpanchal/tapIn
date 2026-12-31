@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
@@ -11,6 +12,7 @@ import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 import 'package:opennutritracker/features/gym/presentation/exercise_progress_screen.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_stats.dart';
 import 'package:opennutritracker/features/gym/presentation/list_tools.dart';
 import 'package:opennutritracker/features/gym/presentation/list_prefs.dart';
 
@@ -61,22 +63,6 @@ class GymProgressScreen extends StatelessWidget {
   }
 }
 
-Widget _stat(BuildContext context, String label, String value) => SizedBox(
-  width: 100,
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(value, style: Theme.of(context).textTheme.titleLarge),
-      Text(
-        label,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
-      ),
-    ],
-  ),
-);
-
 class _ConsistencyCard extends StatelessWidget {
   final List<WeekCount> weeks;
   final int total;
@@ -86,8 +72,12 @@ class _ConsistencyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
-    final lastFour = weeks.sublist(weeks.length - 4);
-    final perWeek = lastFour.fold(0, (n, w) => n + w.count) / 4;
+    // Over the last four weeks, or since the first workout if that is less.
+    final first = weeks.indexWhere((w) => w.count > 0);
+    final span = first < 0 ? 4 : (weeks.length - first).clamp(1, 4);
+    final perWeek =
+        weeks.sublist(weeks.length - span).fold(0, (n, w) => n + w.count) /
+        span;
     final maxCount = weeks.fold(1, (m, w) => w.count > m ? w.count : m);
     final streak = workoutWeekStreak(weeks);
     return AppCard(
@@ -97,22 +87,16 @@ class _ConsistencyCard extends StatelessWidget {
         children: [
           Text('Consistency', style: text.titleMedium),
           const SizedBox(height: Dimens.spacing12),
-          Wrap(
-            spacing: Dimens.spacing24,
-            runSpacing: Dimens.spacing12,
-            children: [
-              _stat(context, 'This Week', '${weeks.last.count}'),
-              _stat(
-                context,
-                'Per Week',
+          GymStats([
+              ('This Week', '${weeks.last.count}'),
+              ('Per Week',
                 perWeek == perWeek.roundToDouble()
                     ? '${perWeek.round()}'
                     : perWeek.toStringAsFixed(1),
               ),
-              _stat(context, 'Week Streak', '$streak'),
-              _stat(context, 'Workouts', '$total'),
-            ],
-          ),
+              ('Week Streak', '$streak'),
+              ('Workouts', '$total'),
+          ]),
           const SizedBox(height: Dimens.spacing16),
           SizedBox(
             height: 120,
@@ -461,7 +445,9 @@ class _GainRow extends StatelessWidget {
               child: Text(
                 change,
                 style: text.labelLarge?.copyWith(
-                  color: up ? accent : mutedColor(context),
+                  color: up
+                      ? Theme.of(context).colorScheme.primaryText
+                      : mutedColor(context),
                 ),
               ),
             ),

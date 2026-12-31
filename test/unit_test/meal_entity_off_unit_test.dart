@@ -6,6 +6,7 @@ OFFProductDTO _product({
   String? servingQuantityUnit,
   String? servingSize,
   String? quantity,
+  dynamic servingQuantity = 30,
 }) {
   return OFFProductDTO(
     code: '123',
@@ -22,7 +23,7 @@ OFFProductDTO _product({
     url: null,
     quantity: quantity,
     product_quantity: null,
-    serving_quantity: 30,
+    serving_quantity: servingQuantity,
     serving_size: servingSize,
     serving_quantity_unit: servingQuantityUnit,
     nutriments: null,
@@ -79,5 +80,24 @@ void main() {
         expect(meal.isSolid, isTrue, reason: 'for "$servingSize"');
       }
     });
+  });
+
+  group('serving quantity sent as text', () {
+    for (final (input, expected) in [
+      ('30', 30.0),
+      ('30 g', 30.0),
+      ('1,5 l', 1500.0),
+      ('25cl', 250.0),
+      ('1 kg', 1000.0),
+      ('500 mg', 0.5),
+      ('about a cup', null),
+    ]) {
+      test('"$input" reads as $expected', () {
+        final meal = MealEntity.fromOFFProduct(
+          _product(servingQuantity: input),
+        );
+        expect(meal.servingQuantity, expected);
+      });
+    }
   });
 }

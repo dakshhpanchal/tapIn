@@ -94,10 +94,8 @@ class _HighlightButtonState extends State<HighlightButton> {
                   ).copyWith(elevation: ButtonStyleButton.allOrNull(0.0))
                 : _inactiveStyle(colors),
             icon: const Icon(Icons.navigate_next_outlined),
-            label: Text(
-              widget.buttonLabel,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            // No colour of its own: the button's, which suits any accent.
+            label: Text(widget.buttonLabel),
           ),
         ),
       ),

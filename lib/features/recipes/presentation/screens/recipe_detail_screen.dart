@@ -271,8 +271,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   Future<IntakeTypeEntity?> _pickIntakeType(BuildContext context) {
     final s = S.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = isDark ? AppPalette.dark : AppPalette.light;
     return showAppSheet<IntakeTypeEntity>(
       context: context,
       builder: (ctx) {
@@ -300,16 +298,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: Dimens.spacing12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: palette.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: Dimens.spacing8),
               tile(IntakeTypeEntity.breakfast, s.breakfastLabel),
               tile(IntakeTypeEntity.lunch, s.lunchLabel),
               tile(IntakeTypeEntity.dinner, s.dinnerLabel),

@@ -93,11 +93,15 @@ ThemeData buildAppTheme(AppPalette p) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: p.accent,
+        foregroundColor: scheme.primaryText,
         textStyle: text.labelLarge,
         shape: pill,
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(foregroundColor: scheme.primaryText),
+    ),
+    tabBarTheme: TabBarThemeData(labelColor: scheme.primaryText),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: p.surfaceMuted,
@@ -106,6 +110,15 @@ ThemeData buildAppTheme(AppPalette p) {
       // floating label inside the field instead of straddling its top edge.
       border: const UnderlineInputBorder(borderRadius: Dimens.borderRadiusM, borderSide: BorderSide.none),
       enabledBorder: const UnderlineInputBorder(borderRadius: Dimens.borderRadiusM, borderSide: BorderSide.none),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.error)
+              ? scheme.error
+              : states.contains(WidgetState.focused)
+              ? scheme.primaryText
+              : p.textMuted,
+        ),
+      ),
       focusedBorder: UnderlineInputBorder(
         borderRadius: Dimens.borderRadiusM,
         borderSide: BorderSide(color: p.accent, width: 2),
@@ -128,8 +141,22 @@ ThemeData buildAppTheme(AppPalette p) {
     ),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
-      backgroundColor: p.surfaceMuted,
-      side: BorderSide.none,
+      // The chosen one is tinted and outlined in the accent; it used to be
+      // the same grey as the rest.
+      color: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Color.alphaBlend(p.accent.withValues(alpha: 0.2), p.surface)
+            : p.surfaceMuted,
+      ),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected)
+              ? p.accent
+              : p.surfaceMuted,
+          width: 1.5,
+        ),
+      ),
+      secondaryLabelStyle: text.labelLarge?.copyWith(color: p.textStrong),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
@@ -137,6 +164,19 @@ ThemeData buildAppTheme(AppPalette p) {
       shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusL),
     ),
     listTileTheme: const ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM)),
+    // A rounded message in the app's own colours, above the + button.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.surfaceMuted,
+      contentTextStyle: text.bodyMedium?.copyWith(color: p.textStrong),
+      actionTextColor: scheme.primaryText,
+      closeIconColor: p.textStrong,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: Dimens.borderRadiusM,
+        side: BorderSide(color: p.border),
+      ),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,

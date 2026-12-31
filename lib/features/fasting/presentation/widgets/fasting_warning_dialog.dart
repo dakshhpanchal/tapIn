@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,7 +38,7 @@ class FastingWarningDialog extends StatelessWidget {
                   TextSpan(
                     text: l10n.fastingLinkBeat,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: colors.primary,
+                      color: colors.primaryText,
                       decoration: TextDecoration.underline,
                     ),
                     recognizer: TapGestureRecognizer()
@@ -53,7 +54,7 @@ class FastingWarningDialog extends StatelessWidget {
                   TextSpan(
                     text: l10n.fastingLinkNeda,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: colors.primary,
+                      color: colors.primaryText,
                       decoration: TextDecoration.underline,
                     ),
                     recognizer: TapGestureRecognizer()

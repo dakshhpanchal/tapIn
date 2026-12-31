@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/low_kcal_warning_card.dart';
@@ -43,7 +44,7 @@ class OnboardingOverviewPageBody extends StatelessWidget {
     final usesKilojoules = context.watch<EnergyUnitProvider>().usesKilojoules;
     final parsedKcalGoal = double.tryParse(calorieGoalDayString) ?? 0;
     final displayGoalString = usesKilojoules
-        ? UnitCalc.kcalToKj(parsedKcalGoal).toInt().toString()
+        ? UnitCalc.kcalToKj(parsedKcalGoal).round().toString()
         : calorieGoalDayString;
     final perDayLabel = usesKilojoules
         ? S.of(context).onboardingKjPerDayLabel
@@ -72,7 +73,7 @@ class OnboardingOverviewPageBody extends StatelessWidget {
                 Text(
                   displayGoalString,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Theme.of(context).colorScheme.primaryText,
                       ),
                 ),
                 Text(

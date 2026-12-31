@@ -23,6 +23,7 @@ import 'package:opennutritracker/core/presentation/widgets/image_full_screen.dar
 import 'package:opennutritracker/core/presentation/widgets/keyboard_dismisser.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/app_theme.dart';
+import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/core/utils/app_locale_service.dart';
 import 'package:opennutritracker/core/utils/app_locale_sync.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
@@ -176,7 +177,9 @@ Future<void> _bootstrapApp() async {
 
   // If the user has accepted anonymous data collection, run the app with
   // sentry enabled, else run without it
-  if (kReleaseMode && hasAcceptedAnonymousData) {
+  if (kReleaseMode &&
+      hasAcceptedAnonymousData &&
+      AppConst.crashReportsAvailable) {
     log.info('Starting App with Sentry enabled ...');
     _runAppWithSentryReporting(
       isUserInitialized,
@@ -372,7 +375,7 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
       builder: (lightDynamic, darkDynamic) {
         // The friendly-flat canvas, surfaces and macro colours are fixed; only
         // the single vivid accent follows the user. Material You (when enabled)
-        // or a picked accent drives that one role, otherwise the brand green.
+        // or a picked accent drives that one role, otherwise tapIn's orange.
         AppPalette light = AppPalette.baseLight;
         AppPalette dark = AppPalette.baseDark;
         if (useMaterialYou && lightDynamic != null && darkDynamic != null) {

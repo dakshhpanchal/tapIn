@@ -75,6 +75,8 @@ class HabitRepository {
     await savePrefs(backup.prefs);
   }
 
+  bool get hasPrefs => _db.habitBox?.get(_prefsKey) != null;
+
   HabitListPrefs getPrefs() {
     final raw = _db.habitBox?.get(_prefsKey);
     if (raw == null) return const HabitListPrefs();

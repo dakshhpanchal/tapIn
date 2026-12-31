@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
+import 'package:opennutritracker/features/gym/presentation/rir_label.dart';
 
 /// One set being edited: its text boxes, kept for as long as the screen lives
 /// so typing is never interrupted by a rebuild.
@@ -165,7 +166,7 @@ class ExerciseEditCard extends StatelessWidget {
                 ),
                 if (showReps) ...const [
                   Expanded(child: Center(child: Text('Reps'))),
-                  Expanded(child: Center(child: Text('RIR'))),
+                  Expanded(child: Center(child: RirLabel())),
                 ],
                 const SizedBox(width: 40),
               ],
@@ -185,7 +186,7 @@ class ExerciseEditCard extends StatelessWidget {
                   if (showReps) ...[
                     Expanded(child: _field(e.sets[s].reps, decimal: false)),
                     Expanded(
-                      child: _field(e.sets[s].rir, decimal: false, hint: '0'),
+                      child: _field(e.sets[s].rir, decimal: false, hint: '–'),
                     ),
                   ],
                   IconButton(
@@ -235,7 +236,7 @@ class ExerciseEditCard extends StatelessWidget {
     required bool decimal,
     String? hint,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     child: TextField(
       controller: c,
       textAlign: TextAlign.center,

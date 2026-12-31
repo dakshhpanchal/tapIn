@@ -25,13 +25,13 @@ void main() {
     final form = find.byType(Form).first;
     tester.state<FormState>(form).validate();
     await tester.pump();
-    expect(find.text(l10nEn.onboardingWrongHeightLabel), findsNothing);
+    expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsNothing);
 
     // Tapping a blocked Next asks the page to reveal what is missing.
     showErrors.value++;
     await tester.pump();
 
-    expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsOneWidget);
   });
 
   testWidgets(
@@ -50,7 +50,7 @@ void main() {
         ),
       );
 
-      final imperialButton = find.byType(ToggleButtons).first;
+      final imperialButton = find.byType(SegmentedButton<bool>).first;
       await tester.tap(
         find.descendant(
           of: imperialButton,
@@ -83,7 +83,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(ToggleButtons).first,
+        of: find.byType(SegmentedButton<bool>).first,
         matching: find.text(l10nEn.ftLabel),
       ),
     );
@@ -115,7 +115,7 @@ void main() {
       ),
     );
 
-    final metricButton = find.byType(ToggleButtons).first;
+    final metricButton = find.byType(SegmentedButton<bool>).first;
     await tester.tap(
       find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
     );
@@ -128,7 +128,7 @@ void main() {
     showErrors.value++;
     await tester.pump();
 
-    expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsOneWidget);
   });
 
   testWidgets('Case 6: Value is below minimum height with decimal units', (
@@ -151,7 +151,7 @@ void main() {
       ),
     );
 
-    final metricButton = find.byType(ToggleButtons).first;
+    final metricButton = find.byType(SegmentedButton<bool>).first;
     await tester.tap(
       find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
     );
@@ -164,7 +164,7 @@ void main() {
     showErrors.value++;
     await tester.pump();
 
-    expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsOneWidget);
   });
 
   testWidgets('Case 4: imperial feet + inches with a weight is accepted', (
@@ -184,7 +184,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(ToggleButtons).first,
+        of: find.byType(SegmentedButton<bool>).first,
         matching: find.text(l10nEn.ftLabel),
       ),
     );
@@ -218,7 +218,7 @@ void main() {
       ),
     );
 
-    final metricButton = find.byType(ToggleButtons).first;
+    final metricButton = find.byType(SegmentedButton<bool>).first;
     await tester.tap(
       find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
     );
@@ -238,7 +238,7 @@ void main() {
     await tester.pump();
 
     expect(isValid, isTrue);
-    expect(find.text(l10nEn.onboardingWrongHeightLabel), findsNothing);
+    expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsNothing);
   });
 
   // Regression coverage for #244 — the weight field used to be locked to
@@ -271,7 +271,7 @@ void main() {
     // digitsOnly formatter would have stripped the dot).
     expect(find.text('65.5'), findsOneWidget);
     expect(isValid, isTrue);
-    expect(find.text(l10nEn.onboardingWrongWeightLabel), findsNothing);
+    expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsNothing);
   });
 
   testWidgets(
@@ -298,7 +298,7 @@ void main() {
 
       expect(find.text('65,5'), findsOneWidget);
       expect(isValid, isTrue);
-      expect(find.text(l10nEn.onboardingWrongWeightLabel), findsNothing);
+      expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsNothing);
     },
   );
 
@@ -323,7 +323,7 @@ void main() {
     await tester.enterText(weightField, '0');
     await tester.pump();
     expect(
-      find.text(l10nEn.onboardingWrongWeightLabel),
+      find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')),
       findsNothing,
       reason: 'no error while the field still has focus',
     );
@@ -331,7 +331,7 @@ void main() {
     showErrors.value++;
     await tester.pump();
 
-    expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsOneWidget);
   });
 
   // Regression coverage: switching the body-weight unit used to leave the

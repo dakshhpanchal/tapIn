@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
@@ -57,6 +59,29 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
+  static const _ringRadius = 90.0;
+
+  /// Where the ring starts: up between the two stats, and lower the less room
+  /// there is beside it, so it never touches the weight.
+  double _ringTop(BuildContext context, double width) {
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    var top = Dimens.spacing32;
+    // The inner bottom corner of "101.5 kg" with its pencil, then of the
+    // label under it: how far in from the edge, and how far down.
+    for (final (inset, bottom) in [
+      (22 + 66 * scale, 46 + 22 * scale),
+      (4 + 40 * scale, 46 + 38 * scale),
+    ]) {
+      final dx = width / 2 - inset;
+      const reach = _ringRadius + 6;
+      final dy = dx >= reach
+          ? 0.0
+          : math.sqrt(reach * reach - math.max(dx, 0) * math.max(dx, 0));
+      top = math.max(top, bottom + dy - _ringRadius);
+    }
+    return top;
+  }
+
   @override
   Widget build(BuildContext context) {
     double kcalValue = 0;
@@ -114,7 +139,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                 // below them; the corners of its box are empty. Stats first,
                 // so they are read first; the weight's pencil is clear of the
                 // ring's box.
-                Stack(
+                LayoutBuilder(
+                  builder: (context, box) => Stack(
                   children: [
                     Row(
                       children: [
@@ -138,7 +164,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                       ],
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: Dimens.spacing32),
+                      padding: EdgeInsets.only(top: _ringTop(context, box.maxWidth)),
                       child: Center(
                         child: Semantics(
                           identifier: 'home-kcal-gauge',
@@ -160,7 +186,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                               behavior: HitTestBehavior.opaque,
                               onTap: _openKcalGoalInfoScreen,
                               child: CircularPercentIndicator(
-                                radius: 90,
+                                radius: _ringRadius,
                                 lineWidth: 16,
                                 percent: gaugeValue.clamp(0.0, 1.0),
                                 animation: true,
@@ -198,6 +224,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                       ),
                     ),
                   ],
+                  ),
                 ),
                 if (widget.bottom != null) ...[
                   const SizedBox(height: Dimens.spacing20),
@@ -308,7 +335,12 @@ class _MacroTile extends StatelessWidget {
             children: [
               Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Flexible(child: Text(label, style: textTheme.labelMedium)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: textTheme.labelMedium),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: Dimens.spacing12),
@@ -322,9 +354,13 @@ class _MacroTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Dimens.spacing12),
-          Text(
-            '${intake.round()}/${goal.round()} g',
-            style: textTheme.bodySmall?.copyWith(color: palette.textStrong, fontWeight: FontWeight.w700),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${intake.round()}/${goal.round()} g',
+              maxLines: 1,
+              style: textTheme.bodySmall?.copyWith(color: palette.textStrong, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

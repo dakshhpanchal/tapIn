@@ -83,3 +83,37 @@ String? relaxedQuery(String query) {
       '(${words.where((w) => w != left).map(_wordOrLabel).join(' AND ')})',
   ].join(' OR ');
 }
+
+/// Ways to say a food has been cooked in water. Someone who types one of them
+/// means any: "cooked rice" is Boiled rice too.
+const cookedWords = {'cooked', 'boiled', 'steamed'};
+
+/// Foods weighed dry in a database but eaten cooked, at about a third of the
+/// calories.
+const _cookedToEat = {
+  'rice',
+  'chawal',
+  'pasta',
+  'spaghetti',
+  'macaroni',
+  'noodles',
+  'quinoa',
+  'barley',
+  'bulgur',
+  'couscous',
+  'millet',
+};
+
+const _dryWords = {'raw', 'dry', 'uncooked', 'milled'};
+
+/// For a food that is only eaten cooked: 1 when [name] is the plain cooked one,
+/// -1 when it is dry, unless [query] asks for it dry; 0 for everything else.
+int cookedness(String? name, String query) {
+  final wanted = foodWords(query).toSet();
+  if (!wanted.any(_cookedToEat.contains)) return 0;
+  if (wanted.any(_dryWords.contains)) return 0;
+  final words = foodWords(name).toSet();
+  if (!words.any(_cookedToEat.contains)) return 0;
+  if (words.any(_dryWords.contains)) return -1;
+  return words.any(cookedWords.contains) ? 1 : 0;
+}

@@ -122,9 +122,6 @@ flutter:
 
   assets:
     - assets/icon/nonbinary_symbol.svg
-    - assets/icon/tapin_launcher_1024.png
-    - assets/icon/tapin_glyph.png
-    - assets/icon/tapin_splash.png
     # Offline demo profile portrait (bundled Unsplash photo; credit in
     # unsplash_attribution.dart). Avoids a hot network download on Try Demo.
     - assets/demo/alex_demo_avatar.jpg
@@ -135,6 +132,8 @@ flutter:
     # Food databases that ship inside the app, searched offline by region
     # (built by tool/food_packs; licences are in the manifest and in Settings).
     - assets/food_packs/
+    # Shown in the app and by PrivacyPolicyActivity.kt.
+    - assets/legal/privacy_policy.txt
 
   fonts:
     - family: CustomIcons

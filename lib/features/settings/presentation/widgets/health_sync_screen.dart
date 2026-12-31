@@ -1,7 +1,9 @@
 import 'dart:io' show Platform;
 
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/data/data_source/health/health_connect_workout_reader.dart';
 import 'package:intl/intl.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/data/repository/health_import_repository.dart';
@@ -165,6 +167,12 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
         setState(() => _importEnabled = false);
         _showMessage(
           S.of(context).healthSyncPermissionDeniedLabel(healthPlatformName),
+          action: defaultTargetPlatform == TargetPlatform.android
+              ? SnackBarAction(
+                  label: S.of(context).stepsHealthOpen,
+                  onPressed: HealthConnectWorkoutReader.openPermissions,
+                )
+              : null,
         );
         return;
       }
@@ -246,10 +254,10 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
     await locator<SettingsBloc>().setHealthWorkoutKcalMultiplier(multiplier);
   }
 
-  void _showMessage(String message) {
+  void _showMessage(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   void _openSources() {

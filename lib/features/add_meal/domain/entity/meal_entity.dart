@@ -1,4 +1,3 @@
-
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_portion_entity.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
@@ -582,10 +581,18 @@ class MealEntity extends Equatable {
     } else if (value is int) {
       parsedValue = value.toDouble();
     } else if (value is String) {
-      value.replaceAll(RegExp("mg|g|kg|ml|cl|l| "), ""); // TODO extract
-      final doubleParsed =
-          double.tryParse(value) ?? int.tryParse(value)?.toDouble();
-      parsedValue = doubleParsed;
+      // "30", "30 g", "1,5 l": a number with an optional unit, in g or ml.
+      final match = RegExp(
+        r'^\s*(\d+(?:[.,]\d+)?)\s*(kg|mg|g|cl|ml|l)?\s*$',
+        caseSensitive: false,
+      ).firstMatch(value);
+      final number = double.tryParse(
+        match?.group(1)?.replaceAll(',', '.') ?? '',
+      );
+      if (number != null) {
+        const toBase = {'kg': 1000.0, 'mg': 0.001, 'cl': 10.0, 'l': 1000.0};
+        parsedValue = number * (toBase[match!.group(2)?.toLowerCase()] ?? 1);
+      }
     }
     return parsedValue;
   }

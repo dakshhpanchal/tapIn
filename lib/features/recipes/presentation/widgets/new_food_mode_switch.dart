@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -71,7 +73,8 @@ class NewFoodModeSwitch extends StatelessWidget implements PreferredSizeWidget {
 /// callers that cannot swap to the other mode, like the ingredient picker.
 /// With [intakeType] the nutrition form carries on to log the new food to that
 /// meal on [day] after saving; without it the food is only saved to My foods.
-/// Completes with the saved food when the nutrition form saves one.
+/// Completes with the saved food when the nutrition form saves one, and only
+/// once New food is closed: not when the user swaps to the other mode.
 Future<Object?> openNewFood(
   BuildContext context,
   NewFoodMode mode, {
@@ -80,7 +83,7 @@ Future<Object?> openNewFood(
   bool showModeSwitch = true,
   DateTime? day,
   IntakeTypeEntity? intakeType,
-}) {
+}) async {
   final navigator = Navigator.of(context);
   final route = mode == NewFoodMode.ingredients
       ? NavigationOptions.recipeBuilderRoute
@@ -96,7 +99,26 @@ Future<Object?> openNewFood(
           newFood: true,
           showModeSwitch: showModeSwitch && intakeType == null,
         );
-  return replace
-      ? navigator.pushReplacementNamed(route, arguments: arguments)
-      : navigator.pushNamed(route, arguments: arguments);
+  if (replace) {
+    final closed = Completer<Object?>();
+    final result = navigator.pushReplacementNamed<Object?, Object?>(
+      route,
+      arguments: arguments,
+      result: _SwappedMode(closed.future),
+    );
+    closed.complete(result);
+    return result;
+  }
+  var result = await navigator.pushNamed<Object?>(route, arguments: arguments);
+  while (result is _SwappedMode) {
+    result = await result.closed;
+  }
+  return result;
+}
+
+/// What a New food screen returns when the other mode takes its place.
+class _SwappedMode {
+  final Future<Object?> closed;
+
+  const _SwappedMode(this.closed);
 }

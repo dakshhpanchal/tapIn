@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 
 /// A small icon button that opens a menu of choices, one of them checked.
@@ -153,7 +154,7 @@ class GroupHeader extends StatelessWidget {
     child: Text(
       '$title · $count',
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        color: Theme.of(context).colorScheme.primary,
+        color: Theme.of(context).colorScheme.primaryText,
       ),
     ),
   );

@@ -68,6 +68,9 @@ String dateText(DateTime d) {
   return (sameYear ? DateFormat.MMMEd() : DateFormat.yMMMEd()).format(d);
 }
 
+/// "1 exercise", "3 exercises".
+String counted(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
+
 /// Text colour for secondary labels, following the theme.
 Color mutedColor(BuildContext context) =>
     (Theme.of(context).brightness == Brightness.dark

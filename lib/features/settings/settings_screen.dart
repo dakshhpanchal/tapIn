@@ -9,11 +9,13 @@ import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart
 import 'package:opennutritracker/core/l10n/shipped_locales.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_banner_version.dart';
+import 'package:opennutritracker/core/presentation/widgets/tapin_logo.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/ai_assist_summary.dart';
 import 'package:opennutritracker/core/presentation/widgets/badged_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/presentation/privacy_policy_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/disclaimer_dialog.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_all_user_data_usecase.dart';
 import 'package:opennutritracker/core/utils/app_const.dart';
@@ -34,6 +36,7 @@ import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart'
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/about_credits.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/export_import_dialog.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/import_custom_food_data_dialog.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/food_sources_screen.dart';
@@ -76,12 +79,7 @@ class SettingsScreenArguments {
 }
 
 class SettingsScreen extends StatefulWidget {
-  /// When true, renders the settings list inline (no Scaffold/AppBar, the list
-  /// shrink-wraps) so it can be hosted inside the You tab's scroll. The pushed
-  /// route uses the default (full-screen) form.
-  final bool embedded;
-
-  const SettingsScreen({super.key, this.embedded = false});
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -142,12 +140,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Reloads when the user comes back to this screen from a route pushed
   /// over it.
   ///
-  /// `initState` covers the pushed form, which is built fresh on every visit,
-  /// but the embedded form lives on in the You tab: the search and scan
-  /// screens that fill the cache are pushed over it and popped, and nothing
-  /// rebuilt it, so the "Clear cached items" count stayed at what it was
-  /// when Settings was first expanded (#1368). `isCurrentOf` makes this run
-  /// again whenever the route stops or starts being the top one.
+  /// The search and scan screens that fill the cache can be pushed over it,
+  /// and nothing rebuilt it, so the "Clear cached items" count went stale
+  /// (#1368). `isCurrentOf` makes this run again whenever the route stops or
+  /// starts being the top one.
   void _reloadOnReturn() {
     final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
     if (isCurrent && _wasCovered) _settingsBloc.add(LoadSettingsEvent());
@@ -156,14 +152,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Acts on what the caller asked the settings route for — see
   /// [SettingsScreenArguments].
-  ///
-  /// The embedded form is skipped: it has no route of its own, so what it
-  /// would read is the host route's arguments, which are not addressed to it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reloadOnReturn();
-    if (_routeRequestHandled || widget.embedded) return;
+    if (_routeRequestHandled) return;
     _routeRequestHandled = true;
     final arguments = ModalRoute.of(context)?.settings.arguments;
     if (arguments is! SettingsScreenArguments || !arguments.openAiAssist) {
@@ -197,24 +190,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           final palette = isDark ? AppPalette.dark : AppPalette.light;
           final error = Theme.of(context).colorScheme.error;
-          // Built once, then wrapped in one of two shapes — because the
-          // embedded form is not a scrollable and should not pretend to be.
-          //
-          // It used to be a `ListView` either way, `shrinkWrap` with
-          // `NeverScrollableScrollPhysics` when embedded: a viewport that
-          // cannot scroll, nested inside the You tab's viewport that can.
-          // Rows outside the outer viewport are marked `isHidden`, and which
-          // of them cleared was decided by that outer list's offset — flung,
-          // it moves in large non-overlapping jumps, and a band in the middle
-          // was never uncovered. Four rows (the food databases, Health
-          // Connect, AI Assist, custom food import) could not be reached by a
-          // screen reader at all. #974.
-          //
-          // A `Column` has no viewport, so nothing here hides anything and
-          // the outer list alone decides what is on screen, exactly as it
-          // does for every other row of the You tab. It renders the same: a
-          // shrink-wrapped, unscrollable list of fixed children *is* a
-          // Column, with a viewport in the way.
           final children = <Widget>[
             _categoryHeader(
               context,
@@ -694,13 +669,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   palette: palette,
                   icon: Icons.policy_rounded,
-                  title: S.of(context).settingsPrivacySettings,
-                  onTap: () => _showPrivacyDialog(
-                    context,
-                    state.sendAnonymousData,
-                    isDemoData: state.isDemoData,
-                  ),
+                  title: S.of(context).privacyPolicyLabel,
+                  onTap: () => PrivacyPolicyScreen.open(context),
                 ),
+                if (AppConst.crashReportsAvailable)
+                  _SettingsTile(
+                    palette: palette,
+                    icon: Icons.privacy_tip_rounded,
+                    title: S.of(context).settingsPrivacySettings,
+                    onTap: () => _showPrivacyDialog(
+                      context,
+                      state.sendAnonymousData,
+                      isDemoData: state.isDemoData,
+                    ),
+                  ),
                 _SettingsTile(
                   palette: palette,
                   icon: Icons.description_rounded,
@@ -733,9 +715,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             AppBannerVersion(versionNumber: state.versionNumber),
           ];
 
-          if (widget.embedded) {
-            return Column(mainAxisSize: MainAxisSize.min, children: children);
-          }
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               Dimens.spacing16,
@@ -749,7 +728,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return const SizedBox();
       },
     );
-    if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(title: Text(S.of(context).settingsLabel)),
       body: body,
@@ -1479,19 +1457,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _reportError(BuildContext context) async {
-    // Reports go to tapIn's own issue tracker, not to the upstream project.
-    final reportUri = Uri.parse("${AppConst.sourceCodeUrl}/issues/new");
-
-    if (await canLaunchUrl(reportUri)) {
-      launchUrl(reportUri, mode: LaunchMode.externalApplication);
-    } else {
-      // Cannot open email app, show error snackbar
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).errorOpeningEmail)),
-        );
-      }
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = S.of(context).errorOpeningEmail;
+    final version = await AppConst.getVersionNumber();
+    // An email rather than the issue tracker, which needs an account.
+    final reportUri = Uri(
+      scheme: 'mailto',
+      path: AppConst.supportEmail,
+      query: 'subject=${Uri.encodeComponent('tapIn $version: Problem')}',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(reportUri);
+    } catch (_) {
+      // No email app.
     }
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(failed)));
   }
 
   void _showPrivacyDialog(
@@ -1571,36 +1552,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showAboutDialog(
         context: context,
         applicationName: S.of(context).appTitle,
-        applicationIcon: SizedBox(
-          width: 40,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Image.asset('assets/icon/tapin_launcher_1024.png'),
-          ),
-        ),
+        applicationIcon: const TapInLogo(size: 40),
         applicationVersion: packageInfo.version,
         applicationLegalese: S.of(context).appLicenseLabel,
         children: [
-          TextButton(
-            onPressed: () {
-              _launchSourceCodeUrl(context);
-            },
-            child: Row(
-              children: [
-                const Icon(Icons.code_outlined),
-                const SizedBox(width: 8.0),
-                Text(S.of(context).settingsSourceCodeLabel),
-              ],
-            ),
-          ),
+          const SizedBox(height: 12),
+          AboutCredits(onOpen: (url) => _launchUrl(context, url)),
         ],
       );
     }
-  }
-
-  void _launchSourceCodeUrl(BuildContext context) async {
-    final sourceCodeUri = Uri.parse(AppConst.sourceCodeUrl);
-    _launchUrl(context, sourceCodeUri);
   }
 
   void _launchUrl(BuildContext context, Uri url) async {

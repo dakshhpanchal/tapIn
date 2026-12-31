@@ -1,5 +1,8 @@
 # Legal and platform-policy constraints on AI-assisted meal logging
 
+> About OpenNutriTracker's own policy, before the fork. tapIn's policy is
+> [assets/legal/privacy_policy.txt](../assets/legal/privacy_policy.txt).
+
 Research notes gathered 2026-08-02 against primary sources — EUR-Lex for EU
 legislation, the European Commission's own MDCG guidance, Apple's and Google's
 own policy pages, F-Droid's own documentation, gnu.org, and

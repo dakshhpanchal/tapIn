@@ -25,6 +25,7 @@ import 'package:opennutritracker/core/utils/export_write_verifier.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
+import 'package:opennutritracker/features/settings/domain/full_backup.dart';
 import 'package:opennutritracker/features/settings/domain/goal_settings_backup.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
 
@@ -50,6 +51,9 @@ class ExportDataUsecase {
   /// Null where steps are not part of it (tests).
   final DailyMetricsRepository? _dailyMetrics;
 
+  /// Null where the rest of tapIn's data is not part of it (tests).
+  final FullBackup? _fullBackup;
+
   static const dailyMetricsJsonFileName = 'daily_metrics.json';
 
   ExportDataUsecase(
@@ -64,7 +68,9 @@ class ExportDataUsecase {
     this._favouriteMealRepository, {
     HabitRepository? habits,
     DailyMetricsRepository? dailyMetrics,
+    FullBackup? fullBackup,
   }) : _habits = habits,
+       _fullBackup = fullBackup,
        _dailyMetrics = dailyMetrics;
 
   /// Exports user activity, intake, tracked day, recipe, weight-log, Custom
@@ -263,7 +269,7 @@ class ExportDataUsecase {
         );
 
         // Export the current library version while preserving when it was
-        // starred. The custom-meal and recipe libraries are not exported.
+        // starred.
         final fullFavourites = await _favouriteMealRepository
             .getAllFavouritesDBO();
         final favouriteBytes = utf8.encode(
@@ -338,6 +344,13 @@ class ExportDataUsecase {
           archive.addFile(
             ArchiveFile(dailyMetricsJsonFileName, bytes.length, bytes),
           );
+        }
+
+        // tapIn: workouts, water, fasting, custom foods, profile, settings.
+        final rest = await _fullBackup?.export() ?? const <String, String>{};
+        for (final MapEntry(key: name, value: text) in rest.entries) {
+          final bytes = utf8.encode(text);
+          archive.addFile(ArchiveFile(name, bytes.length, bytes));
         }
 
         // The profile's goal settings (#1363), so a restore after a reset or

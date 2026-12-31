@@ -135,6 +135,7 @@ class _HabitsHomeCardState extends State<HabitsHomeCard> {
                           day: state.today,
                           color: habitColor(context, habit.color),
                           questionMarks: state.prefs.questionMarks,
+                          today: state.today,
                           onTap: (_, {long = false}) => tapHabitDay(
                             context,
                             habit,

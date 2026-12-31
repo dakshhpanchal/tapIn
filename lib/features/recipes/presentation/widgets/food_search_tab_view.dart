@@ -57,7 +57,12 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
     _productsBloc = locator<ProductsBloc>();
     _foodBloc = locator<FoodBloc>();
     _recentMealBloc = locator<RecentMealBloc>();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: 3,
+      // Plain foods first: a recipe is mostly made of those.
+      initialIndex: 1,
+      vsync: this,
+    );
     _tabController.addListener(() {
       _onSearchSubmit(_searchStringListener.value);
     });

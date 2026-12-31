@@ -28,6 +28,7 @@ import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
+import 'package:opennutritracker/features/settings/domain/full_backup.dart';
 import 'package:opennutritracker/features/settings/domain/goal_settings_backup.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
 
@@ -74,6 +75,10 @@ class ImportDataUsecase {
   /// Null where steps are not part of it (tests).
   final DailyMetricsRepository? _dailyMetrics;
 
+  /// Null where the rest of tapIn's data is not part of it (tests).
+  final FullBackup? _fullBackup;
+  final Future<void> Function()? _onFullBackupRestored;
+
   ImportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -88,7 +93,11 @@ class ImportDataUsecase {
     HabitRepository? habits,
     void Function()? onHabitsRestored,
     DailyMetricsRepository? dailyMetrics,
+    FullBackup? fullBackup,
+    Future<void> Function()? onFullBackupRestored,
   }) : _habits = habits,
+       _fullBackup = fullBackup,
+       _onFullBackupRestored = onFullBackupRestored,
        _dailyMetrics = dailyMetrics,
        _onHabitsRestored = onHabitsRestored,
        _pickFile = pickFile,
@@ -205,6 +214,17 @@ class ImportDataUsecase {
         ? null
         : _decodeJsonList(metricsFile, DailyMetricsDBO.fromJson);
 
+    // tapIn: the rest, absent from zips written before it was exported.
+    final fullBackupData = ExportImportFailure.guardSync(
+      ExportImportFailureReason.unreadableOrWrongFormat,
+      'Could not parse the workouts, foods, profile or settings',
+      () => FullBackup.parse({
+        for (final name in FullBackup.files)
+          if (archive.findFile(name) case final file?)
+            name: _decodeFinite(utf8.decode(file.content as List<int>)),
+      }),
+    );
+
     final keyedBy = _decodeBoundary(
       archive.findFile(TrackedDayBoundaryRecord.jsonFileName),
       TrackedDayBoundaryRecord.fromJson,
@@ -255,6 +275,11 @@ class ImportDataUsecase {
       if (habits != null && _habits != null) {
         await _habits.restore(habits);
         _onHabitsRestored?.call();
+      }
+
+      if (_fullBackup != null) {
+        await _fullBackup.restore(fullBackupData);
+        await _onFullBackupRestored?.call();
       }
 
       final recipeDir = await UserImageStorage.ensureDirectory(

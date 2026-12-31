@@ -555,7 +555,7 @@ class _DailyNutrientPanelState extends State<DailyNutrientPanel> {
                             Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
                                   color: Theme.of(dialogContext)
                                       .colorScheme
-                                      .primary,
+                                      .primaryText,
                                   decoration: TextDecoration.underline,
                                 ),
                       ),

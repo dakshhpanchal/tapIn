@@ -142,4 +142,17 @@ void main() {
     expect(_tooltipFor(chart, today), '1,039 kcal');
     expect(chart.data.lineBarsData[1].spots.last.y, _goalKcal);
   });
+
+  testWidgets('the line starts at the first day logged, not at zero', (
+    tester,
+  ) async {
+    final chart = await _pumpCaloriesChart(tester, usesKilojoules: false);
+    final line = chart.data.lineBarsData.first;
+
+    expect(line.spots, hasLength(1));
+    // Still where that day belongs in the week, and seen without a line.
+    expect(line.spots.single.x, 6);
+    expect(chart.data.maxX, 6);
+    expect(line.dotData.show, isTrue);
+  });
 }

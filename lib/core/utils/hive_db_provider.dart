@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,9 @@ import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
+import 'package:opennutritracker/core/utils/hive_zero_tail.dart';
 import 'package:opennutritracker/hive_registrar.g.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Owns every Hive box the app uses.
 ///
@@ -337,6 +340,7 @@ class HiveDBProvider extends ChangeNotifier {
   Future<Box<E>> _openEncryptedBox<E>(
     String name, {
     bool repair = false,
+    bool afterTailFix = false,
   }) async {
     try {
       return await Hive.openBox<E>(
@@ -355,12 +359,26 @@ class HiveDBProvider extends ChangeNotifier {
       if (lower.contains('checksum') ||
           lower.contains('corrupted') ||
           lower.contains('crc')) {
+        // Empty bytes left by a power cut hold no data: cut them off and try
+        // once more. A wrong key still fails the second time.
+        if (!afterTailFix && await _dropZeroTailOf(name)) {
+          return _openEncryptedBox<E>(name, repair: repair, afterTailFix: true);
+        }
         Error.throwWithStackTrace(
           HiveStorageIntegrityException.wrongKeyOrCorrupted(error),
           stackTrace,
         );
       }
       rethrow;
+    }
+  }
+
+  Future<bool> _dropZeroTailOf(String name) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      return await dropZeroTail(File('${dir.path}/${name.toLowerCase()}.hive'));
+    } on Exception {
+      return false;
     }
   }
 

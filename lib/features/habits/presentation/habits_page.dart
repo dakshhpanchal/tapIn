@@ -94,7 +94,7 @@ class HabitsAppbar extends StatelessWidget implements PreferredSizeWidget {
             for (final (order, label) in const [
               (HabitOrder.position, 'Sort Manually'),
               (HabitOrder.nameAsc, 'Sort by Name'),
-              (HabitOrder.colorAsc, 'Sort by Color'),
+              (HabitOrder.colorAsc, 'Sort by Colour'),
               (HabitOrder.scoreDesc, 'Sort by Score'),
               (HabitOrder.statusDesc, 'Sort by Status'),
             ])
@@ -154,7 +154,7 @@ class HabitsAppbar extends StatelessWidget implements PreferredSizeWidget {
         Semantics(
           identifier: 'habits-selection-color',
           child: IconButton(
-            tooltip: 'Change Color',
+            tooltip: 'Change Colour',
             icon: const Icon(Icons.palette_outlined),
             onPressed: () async {
               final color = await pickHabitColor(
@@ -244,7 +244,7 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
   int _offset = 0;
   double _dragged = 0;
   Timer? _midnight;
-  static const _margin = 3.0;
+  static const _margin = Dimens.spacing16;
   final _confetti = GlobalKey<ConfettiState>();
   int? _pickedUp;
 
@@ -286,9 +286,9 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
     // The newest day is at the left, so the past is pulled in from the right;
     // turned round, from the left.
     final direction = reversed ? 1 : -1;
-    final steps = (_dragged * direction / habitCell).truncate();
+    final steps = (_dragged * direction / habitCellWidth).truncate();
     if (steps == 0) return;
-    _dragged -= steps * habitCell * direction;
+    _dragged -= steps * habitCellWidth * direction;
     setState(() => _offset = math.max(0, _offset + steps));
   }
 
@@ -357,7 +357,7 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
                 // A third for the name, and whole cells in the rest.
                 final days = math.max(
                   1,
-                  (width - math.max(width / 3, 120)) ~/ habitCell,
+                  (width - math.max(width / 3, 120)) ~/ habitCellWidth,
                 );
                 return Column(
                   children: [
@@ -454,7 +454,7 @@ class _HabitsPageState extends State<HabitsPage> with WidgetsBindingObserver {
                   ),
                   for (final day in _days(state, count))
                     SizedBox(
-                      width: habitCell,
+                      width: habitCellWidth,
                       child: Text(
                         '${weekday.format(dateOf(day)).toUpperCase()}'
                         '\n${dateOf(day).day}',
@@ -620,14 +620,16 @@ class _HabitRow extends StatelessWidget {
       label = ReorderableDelayedDragStartListener(index: index, child: label);
     }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: Dimens.spacing8),
       child: Material(
         color: selected ? c.highlighted : c.card,
         shape: selected
-            ? const RoundedRectangleBorder(
-                side: BorderSide(color: Color(0xFF9E9E9E), width: 2),
+            ? RoundedRectangleBorder(
+                borderRadius: Dimens.borderRadiusS,
+                side: BorderSide(color: c.contrast60, width: 2),
               )
-            : null,
+            : c.cardShape(Dimens.radiusS),
+        clipBehavior: Clip.antiAlias,
         child: RippleRow(
           child: Row(
             children: [
@@ -643,6 +645,7 @@ class _HabitRow extends StatelessWidget {
                         day: day,
                         color: color,
                         questionMarks: state.prefs.questionMarks,
+                        today: state.today,
                         onTap: (at, {long = false}) => state.selected.isNotEmpty
                             ? cubit.toggleSelected(habit.id)
                             : onCell(habit, day, at, long: long),

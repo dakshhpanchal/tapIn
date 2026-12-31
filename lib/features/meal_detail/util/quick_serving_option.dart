@@ -25,11 +25,12 @@ class QuickServingOption {
 /// can hide the row entirely rather than show a chip that rounds to
 /// nothing meaningful.
 ///
-/// [gramUnitLabel] is passed in so this helper stays context-free.
+/// [gramUnitLabel] and [wholeRecipeLabel] are passed in so this helper stays context-free.
 List<QuickServingOption> quickServingOptionsFor(
   MealEntity product,
-  String gramUnitLabel,
-) {
+  String gramUnitLabel, {
+  String? wholeRecipeLabel,
+}) {
   final servingUnit = UnitDropdownItem.serving.toString();
   final gramUnit = UnitDropdownItem.g.toString();
   final options = <QuickServingOption>[];
@@ -55,6 +56,19 @@ List<QuickServingOption> quickServingOptionsFor(
         label: '2×',
       ),
     ]);
+  }
+  final whole = double.tryParse(product.mealQuantity ?? '') ?? 0;
+  if (wholeRecipeLabel != null &&
+      product.source == MealSourceEntity.recipe &&
+      whole > 0) {
+    options.add(
+      QuickServingOption(
+        id: 'whole-recipe',
+        quantity: (whole * 100).round() / 100,
+        unit: gramUnit,
+        label: wholeRecipeLabel,
+      ),
+    );
   }
   // Mirror the unit dropdown's gate at meal_detail_bottom_sheet.dart:167-170,
   // so quick-add custom meals (mealUnit == 'g/ml') and liquids with no

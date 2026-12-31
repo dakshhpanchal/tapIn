@@ -2,12 +2,22 @@
 // copyright (C) Alinson Santos Xavier and contributors, GPL-3.0-or-later.
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
 
-/// Loop's greys, from what is nearest the background to what is furthest.
+/// Loop's shades, from what is nearest the background to what is furthest, in
+/// tapIn's own surfaces, outline and text colours.
 class LoopColors {
+  /// Dialogs, menus, and text on a habit's colour.
   final Color contrast0;
+
+  /// Dividers and empty squares.
   final Color contrast20;
+
+  /// Marks of days not done.
   final Color contrast40;
+
+  /// Secondary text.
   final Color contrast60;
   final Color contrast80;
   final Color contrast100;
@@ -18,52 +28,58 @@ class LoopColors {
   final Color accent;
   final bool dark;
 
-  const LoopColors._({
-    required this.contrast0,
-    required this.contrast20,
-    required this.contrast40,
-    required this.contrast60,
-    required this.contrast80,
-    required this.contrast100,
-    required this.card,
-    required this.header,
-    required this.window,
-    required this.highlighted,
-    required this.accent,
-    required this.dark,
-  });
+  LoopColors._from(AppPalette p)
+    : contrast0 = p.surface,
+      contrast20 = p.border,
+      contrast40 = _markOn(p),
+      contrast60 = p.textMuted,
+      contrast80 = p.textStrong,
+      contrast100 = p.textStrong,
+      card = p.surface,
+      header = p.canvas,
+      window = p.canvas,
+      highlighted = p.surfaceMuted,
+      accent = p.brightness == Brightness.dark
+          ? const Color(0xFF64B5F6)
+          : const Color(0xFF1565C0),
+      dark = p.brightness == Brightness.dark;
 
-  static const _light = LoopColors._(
-    contrast0: Color(0xFFFFFFFF),
-    contrast20: Color(0xFFE0E0E0),
-    contrast40: Color(0xFFD8D8D8),
-    contrast60: Color(0xFF9E9E9E),
-    contrast80: Color(0xFF616161),
-    contrast100: Color(0xFF424242),
-    card: Color(0xFFFAFAFA),
-    header: Color(0xFFEEEEEE),
-    window: Color(0xFFEEEEEE),
-    highlighted: Color(0xFFF5F5F5),
-    accent: Color(0xFF1565C0),
-    dark: false,
-  );
-  static const _dark = LoopColors._(
-    contrast0: Color(0xFF212121),
-    contrast20: Color(0xFF424242),
-    contrast40: Color(0xFF525252),
-    contrast60: Color(0xFF9E9E9E),
-    contrast80: Color(0xFFE0E0E0),
-    contrast100: Color(0xFFF5F5F5),
-    card: Color(0xFF303030),
-    header: Color(0xFF212121),
-    window: Color(0xFF212121),
-    highlighted: Color(0xFF424242),
-    accent: Color(0xFF64B5F6),
-    dark: true,
-  );
+  /// Fainter than text, but at 3:1 still seen.
+  static Color _markOn(AppPalette p) {
+    for (var t = 0.0; t < 1; t += 0.05) {
+      final mark = Color.lerp(p.border, p.textMuted, t)!;
+      if (contrastRatio(mark, p.surface) >= 3) return mark;
+    }
+    return p.textMuted;
+  }
 
-  static LoopColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? _dark : _light;
+  /// The first of the text colours that reads on [fill], or the best of them.
+  Color inkOn(Color fill) {
+    final inks = [contrast60, card, contrast100];
+    return inks.firstWhere(
+      (ink) => contrastRatio(ink, fill) >= 4.5,
+      orElse: () => inks.reduce(
+        (a, b) => contrastRatio(a, fill) >= contrastRatio(b, fill) ? a : b,
+      ),
+    );
+  }
+
+  /// One per palette, so the charts can tell that nothing changed.
+  static final _kept = Expando<LoopColors>();
+
+  static LoopColors of(BuildContext context) {
+    final palette = Theme.of(context).brightness == Brightness.dark
+        ? AppPalette.dark
+        : AppPalette.light;
+    return _kept[palette] ??= LoopColors._from(palette);
+  }
+
+  /// The app's card: its outline and corners.
+  ShapeBorder cardShape([double radius = Dimens.radiusL]) =>
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: contrast20, width: Dimens.hairline),
+      );
 }
 
 /// Loop's look in tapIn's font, its menus and dialogs too. The bar at the top
@@ -78,11 +94,11 @@ class LoopTheme extends StatelessWidget {
     final base = Theme.of(context);
     final c = LoopColors.of(context);
     const square = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(4)),
+      borderRadius: Dimens.borderRadiusS,
     );
     OutlineInputBorder box(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: Dimens.borderRadiusS,
           borderSide: BorderSide(color: color, width: width),
         );
     final text = base.textTheme.apply(
@@ -93,6 +109,17 @@ class LoopTheme extends StatelessWidget {
       primary: c.accent,
       onPrimary: c.dark ? Colors.black : Colors.white,
       secondary: c.accent,
+      // The time picker's boxes.
+      primaryContainer: Color.alphaBlend(
+        c.accent.withValues(alpha: 0.2),
+        c.contrast0,
+      ),
+      onPrimaryContainer: c.contrast100,
+      tertiaryContainer: Color.alphaBlend(
+        c.accent.withValues(alpha: 0.2),
+        c.contrast0,
+      ),
+      onTertiaryContainer: c.contrast100,
       surface: c.contrast0,
       onSurface: c.contrast100,
       onSurfaceVariant: c.contrast60,
@@ -122,7 +149,7 @@ class LoopTheme extends StatelessWidget {
         dialogTheme: DialogThemeData(
           backgroundColor: c.contrast0,
           surfaceTintColor: Colors.transparent,
-          shape: square,
+          shape: Dimens.shapeL,
           titleTextStyle: text.titleLarge,
           contentTextStyle: text.bodyMedium,
         ),

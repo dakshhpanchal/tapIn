@@ -48,11 +48,12 @@ class HabitDrawing(
     private val dp: Float,
     dark: Boolean,
 ) {
-    private val card = if (dark) 0xFF303030.toInt() else 0xFFFAFAFA.toInt()
-    private val muted = if (dark) 0xFF424242.toInt() else 0xFFE0E0E0.toInt()
-    private val grid = if (dark) 0xFF424242.toInt() else 0xFFE0E0E0.toInt()
-    private val faint = if (dark) 0xFF9E9E9E.toInt() else 0xFF9E9E9E.toInt()
-    private val strong = if (dark) 0xFFF5F5F5.toInt() else 0xFF424242.toInt()
+    // surface, border, textMuted and textStrong of AppPalette in Dart.
+    private val card = if (dark) 0xFF181822.toInt() else 0xFFFFFFFF.toInt()
+    private val muted = if (dark) 0xFF2E2E42.toInt() else 0xFFE1E0F2.toInt()
+    private val grid = muted
+    private val faint = if (dark) 0xFFA3A1B8.toInt() else 0xFF6B6880.toInt()
+    private val strong = if (dark) 0xFFEDEBFA.toInt() else 0xFF2B2A33.toInt()
     private val color = (if (dark) HabitColors.dark else HabitColors.light)[habit.color.coerceIn(0, 19)]
     private val today = snapshot.today()
     private val locale = Locale.getDefault()

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
@@ -427,7 +428,7 @@ class _ResultCard extends StatelessWidget {
             Text(
               EnergyDisplay.formatWithUnit(context, breakdown.totalKcalGoal),
               style: theme.textTheme.titleLarge?.copyWith(
-                color: theme.colorScheme.primary,
+                color: theme.colorScheme.primaryText,
                 fontWeight: FontWeight.bold,
               ),
             ),

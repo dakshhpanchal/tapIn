@@ -107,8 +107,12 @@ WordMatch matchWords(MealEntity meal, String query) {
     var best = WordMatch.none;
     for (final h in have) {
       final WordMatch m;
-      if (w == h || _singular(w) == _singular(h)) {
+      if (w == h ||
+          _singular(w) == _singular(h) ||
+          (cookedWords.contains(w) && cookedWords.contains(h))) {
         m = WordMatch.word;
+      } else if (cookedWords.contains(w)) {
+        m = WordMatch.none; // "uncooked" is not cooked
       } else if (h.startsWith(w)) {
         m = WordMatch.prefix;
       } else if (w.length >= 4 && w[0] == h[0] && _oneLetterOff(w, h)) {
@@ -204,7 +208,13 @@ double _closeness(MealEntity meal, String query) {
     // name for it ("Chapati/Roti").
     final titles = i == 0 || name.contains('/');
     if (titles && part == wanted) best = math.max(best, 1);
-    if (i > 0) continue;
+    if (i > 0) {
+      // Another name in brackets: "Boiled rice (Uble chawal)" is chawal.
+      if (part.endsWith(' $wanted') && name.contains('(')) {
+        best = math.max(best, 0.9);
+      }
+      continue;
+    }
     final mixed = RegExp(r'\b(with|and|in|for)\b').hasMatch(part);
     if (part.endsWith(' $wanted')) best = math.max(best, mixed ? 0.3 : 0.9);
     if (part.startsWith('$wanted ')) {
@@ -289,6 +299,7 @@ double scoreForSearch(MealEntity meal, String query, SearchContext context) {
       use * trust +
       source +
       20 * closeness +
+      10 * cookedness(meal.name, query) +
       _everyday(meal, query) -
       // Its numbers are not known yet: after one just like it whose are.
       (meal.source == MealSourceEntity.off &&

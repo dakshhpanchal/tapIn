@@ -259,7 +259,7 @@ void main() {
       await tester.enterText(fields.at(0), '2');
       await tester.pump();
       expect(
-        find.text(l10nEn.onboardingWrongHeightLabel),
+        find.textContaining(RegExp(r'^Enter .*(cm|")$')),
         findsNothing,
         reason: 'still typing',
       );
@@ -267,7 +267,7 @@ void main() {
       await tester.tap(fields.at(2));
       await tester.pumpAndSettle();
 
-      expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Enter .*(cm|")$')), findsOneWidget);
     });
 
     testWidgets('an incomplete stones weight reports its error on blur', (
@@ -289,12 +289,12 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(1), '11');
       await tester.pump();
-      expect(find.text(l10nEn.onboardingWrongWeightLabel), findsNothing);
+      expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsNothing);
 
       await tester.tap(fields.at(0));
       await tester.pumpAndSettle();
 
-      expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsOneWidget);
     });
 
     testWidgets(
@@ -331,7 +331,7 @@ void main() {
 
         showErrors.value++;
         await tester.pump();
-        expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
+        expect(find.textContaining(RegExp(r'^Enter .*(kg|lbs|st)$')), findsOneWidget);
       },
     );
 

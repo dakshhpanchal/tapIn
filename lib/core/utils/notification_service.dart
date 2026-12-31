@@ -30,7 +30,7 @@ class NotificationService {
     tz.setLocalLocation(tz.getLocation(timeZone.identifier));
 
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_stat_tapin',
     );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,

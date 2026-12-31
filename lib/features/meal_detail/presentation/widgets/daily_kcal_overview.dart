@@ -73,7 +73,7 @@ class DailyKcalOverview extends StatelessWidget {
                   dayKcalGoal.toStringAsFixed(0),
                 ),
             style: textTheme.labelLarge?.copyWith(
-              color: accent,
+              color: Theme.of(context).colorScheme.primaryText,
               fontWeight: FontWeight.w700,
             ),
             textAlign: TextAlign.center,

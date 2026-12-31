@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
+import 'package:opennutritracker/core/utils/bounds/ranges_const.dart';
 import 'package:opennutritracker/core/utils/bounds/validator.dart';
 import 'package:opennutritracker/core/utils/calc/healthy_weight_calc.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
@@ -527,9 +528,40 @@ class _OnboardingBodyMeasurementsPageBodyState
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _headingWithUnits(
               S.of(context).heightLabel,
-              style: Theme.of(context).textTheme.headlineSmall,
+              Semantics(
+                identifier: 'onboarding-height-unit',
+                container: true,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(S.of(context).cmLabel),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(S.of(context).ftLabel),
+                    ),
+                  ],
+                  selected: {_isHeightImperial},
+                  onSelectionChanged: (selection) => setState(() {
+                    _isHeightImperial = selection.first;
+                    // Metric is a single field; when returning to it from
+                    // ft/in, rewrite the displayed cm text from the live
+                    // parsed value rather than leaving whatever was typed
+                    // before the last switch to imperial.
+                    if (!_isHeightImperial && _parsedHeight != null) {
+                      _heightController.text = _formatRestoredNumber(
+                        _parsedHeight!,
+                      );
+                    }
+                    _heightFormKey.currentState?.validate();
+                    checkCorrectInput();
+                  }),
+                ),
+              ),
             ),
             Text(
               S.of(context).onboardingHeightQuestionSubtitle,
@@ -549,7 +581,7 @@ class _OnboardingBodyMeasurementsPageBodyState
                         initialCm: _parsedHeight ?? widget.initialHeightCm,
                         identifierPrefix: 'onboarding-height',
                         errorText: _showHeightError && _parsedHeight == null
-                            ? S.of(context).onboardingWrongHeightLabel
+                            ? _heightRangeText()
                             : null,
                         onChangedCm: (cm) {
                           setState(() => _parsedHeight = cm);
@@ -598,80 +630,46 @@ class _OnboardingBodyMeasurementsPageBodyState
                       ),
                     ),
                   ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: ToggleButtons(
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-                isSelected: [!_isHeightImperial, _isHeightImperial],
-                onPressed: (int index) {
-                  setState(() {
-                    _isHeightImperial = index == 1;
-                    // Metric is a single field; when returning to it from
-                    // ft/in, rewrite the displayed cm text from the live
-                    // parsed value rather than leaving whatever was typed
-                    // before the last switch to imperial.
-                    if (!_isHeightImperial && _parsedHeight != null) {
-                      _heightController.text = _formatRestoredNumber(
-                        _parsedHeight!,
-                      );
-                    }
-                    _heightFormKey.currentState?.validate();
-                    checkCorrectInput();
-                  });
-                },
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Text(S.of(context).cmLabel),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Text(S.of(context).ftLabel),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32.0),
-            Text(
+            const SizedBox(height: 24.0),
+            _headingWithUnits(
               S.of(context).weightLabel,
-              style: Theme.of(context).textTheme.headlineSmall,
+              Semantics(
+                identifier: 'onboarding-body-weight-unit',
+                container: true,
+                child: SegmentedButton<BodyWeightUnit>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: BodyWeightUnit.kg,
+                      label: Text(S.of(context).kgLabel),
+                    ),
+                    ButtonSegment(
+                      value: BodyWeightUnit.lb,
+                      label: Text(S.of(context).lbsLabel),
+                    ),
+                    ButtonSegment(
+                      value: BodyWeightUnit.st,
+                      label: Text(S.of(context).stLabel),
+                    ),
+                  ],
+                  selected: {_bodyWeightUnit},
+                  onSelectionChanged: (Set<BodyWeightUnit> selection) {
+                    setState(() {
+                      _bodyWeightUnit = selection.first;
+                      _reseedWeightControllersForUnitChange();
+                      if (!_isWeightSt) {
+                        _weightFormKey.currentState?.validate();
+                        _targetWeightFormKey.currentState?.validate();
+                      }
+                      checkCorrectInput();
+                    });
+                  },
+                ),
+              ),
             ),
             Text(
               S.of(context).onboardingWeightQuestionSubtitle,
               style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8.0),
-            // 3-way body-weight unit selector.
-            Semantics(
-              identifier: 'onboarding-body-weight-unit',
-              child: SegmentedButton<BodyWeightUnit>(
-                segments: [
-                  ButtonSegment(
-                    value: BodyWeightUnit.kg,
-                    label: Text(S.of(context).kgLabel),
-                  ),
-                  ButtonSegment(
-                    value: BodyWeightUnit.lb,
-                    label: Text(S.of(context).lbsLabel),
-                  ),
-                  ButtonSegment(
-                    value: BodyWeightUnit.st,
-                    label: Text(S.of(context).stLabel),
-                  ),
-                ],
-                selected: {_bodyWeightUnit},
-                onSelectionChanged: (Set<BodyWeightUnit> selection) {
-                  setState(() {
-                    _bodyWeightUnit = selection.first;
-                    _reseedWeightControllersForUnitChange();
-                    if (!_isWeightSt) {
-                      _weightFormKey.currentState?.validate();
-                      _targetWeightFormKey.currentState?.validate();
-                    }
-                    checkCorrectInput();
-                  });
-                },
-              ),
             ),
             const SizedBox(height: 16.0),
             _isWeightSt
@@ -682,7 +680,7 @@ class _OnboardingBodyMeasurementsPageBodyState
                       initialKg: _parsedWeight ?? widget.initialWeightKg,
                       unit: BodyWeightUnit.st,
                       errorText: _showWeightError && _parsedWeight == null
-                          ? S.of(context).onboardingWrongWeightLabel
+                          ? _weightRangeText()
                           : null,
                       onChangedKg: (kg) {
                         setState(() => _parsedWeight = kg);
@@ -740,7 +738,7 @@ class _OnboardingBodyMeasurementsPageBodyState
                       ),
                     ),
                   ),
-            const SizedBox(height: 32.0),
+            const SizedBox(height: 24.0),
             // Target weight — optional. A new user can set it once in onboarding
             // instead of having to find Profile after first-run. Leaving it blank
             // keeps the user without a target and is valid.
@@ -769,7 +767,7 @@ class _OnboardingBodyMeasurementsPageBodyState
                           _showTargetError &&
                               _targetHasInput &&
                               _parsedTargetWeight == null
-                          ? S.of(context).onboardingWrongWeightLabel
+                          ? _weightRangeText()
                           : null,
                       onInputPresenceChanged: (hasInput) {
                         _targetHasInput = hasInput;
@@ -834,7 +832,7 @@ class _OnboardingBodyMeasurementsPageBodyState
               const SizedBox(height: 16.0),
               _buildHealthyRangeCard(),
             ],
-            const SizedBox(height: 32.0),
+            const SizedBox(height: 24.0),
             // Food units are chosen explicitly rather than inferred from the
             // height toggle, so a UK user on feet and stones can still log
             // food in grams.
@@ -847,47 +845,36 @@ class _OnboardingBodyMeasurementsPageBodyState
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8.0),
-            Builder(
-              builder: (context) {
-                // Two equal-width buttons filling the row so each can show the
-                // full metric / imperial unit list rather than one example.
-                final buttonWidth =
-                    (MediaQuery.of(context).size.width - 48) / 2;
-                return Semantics(
-                  identifier: 'onboarding-food-units',
-                  child: ToggleButtons(
-                    borderRadius: const BorderRadius.all(Radius.circular(8)),
-                    constraints: BoxConstraints(
-                      minHeight: 48,
-                      minWidth: buttonWidth,
-                      maxWidth: buttonWidth,
+            Semantics(
+              identifier: 'onboarding-food-units',
+              container: true,
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(
+                        S.of(context).settingsFoodUnitsMetric,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                    isSelected: [!_isFoodImperial, _isFoodImperial],
-                    onPressed: (int index) {
-                      setState(() {
-                        _isFoodImperial = index == 1;
-                        checkCorrectInput();
-                      });
-                    },
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                        child: Text(
-                          S.of(context).settingsFoodUnitsMetric,
-                          textAlign: TextAlign.center,
-                        ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(
+                        S.of(context).settingsFoodUnitsImperial,
+                        textAlign: TextAlign.center,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                        child: Text(
-                          S.of(context).settingsFoodUnitsImperial,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                    ),
+                  ],
+                  selected: {_isFoodImperial},
+                  onSelectionChanged: (selection) => setState(() {
+                    _isFoodImperial = selection.first;
+                    checkCorrectInput();
+                  }),
+                ),
+              ),
             ),
           ],
         ),
@@ -895,12 +882,55 @@ class _OnboardingBodyMeasurementsPageBodyState
     );
   }
 
+  /// A section's heading, with the units it is entered in at its end.
+  Widget _headingWithUnits(String label, Widget units) => Row(
+    children: [
+      Expanded(
+        child: Text(label, style: Theme.of(context).textTheme.headlineSmall),
+      ),
+      units,
+    ],
+  );
+
+  String _heightRangeText() {
+    String feet(double cm) {
+      final inches = (cm / 2.54).round();
+      return "${inches ~/ 12}'${inches % 12}\"";
+    }
+
+    return _isHeightImperial
+        ? S.of(context).onboardingWrongRangeLabel(
+            feet(Ranges.minHeight),
+            feet(Ranges.maxHeight),
+          )
+        : S.of(context).onboardingWrongRangeLabel(
+            '${Ranges.minHeight.round()}',
+            '${Ranges.maxHeight.round()} ${S.of(context).cmLabel}',
+          );
+  }
+
+  String _weightRangeText() => switch (_bodyWeightUnit) {
+    BodyWeightUnit.kg => S.of(context).onboardingWrongRangeLabel(
+      '${Ranges.minWeight.round()}',
+      '${Ranges.maxWeight.round()} ${S.of(context).kgLabel}',
+    ),
+    BodyWeightUnit.lb => S.of(context).onboardingWrongRangeLabel(
+      '${Ranges.minWeightInLbs.ceil()}',
+      '${Ranges.maxWeightInLbs.floor()} ${S.of(context).lbsLabel}',
+    ),
+    // A stone is 14 lb.
+    _ => S.of(context).onboardingWrongRangeLabel(
+      '${(Ranges.minWeightInLbs / 14).ceil()}',
+      '${(Ranges.maxWeightInLbs / 14).floor()} st',
+    ),
+  };
+
   String? validateHeight(String? value) {
     // Silence until the field has been left or Next was tried: the button
     // is gated on the parsed value, so nothing depends on this returning
     // an error while the user is still typing.
     if (!_showHeightError) return null;
-    final label = S.of(context).onboardingWrongHeightLabel;
+    final label = _heightRangeText();
     if (ValueValidator.heightStringValidator(
           value,
           label,
@@ -923,7 +953,7 @@ class _OnboardingBodyMeasurementsPageBodyState
   }
 
   String? _weightErrorFor(String? value) {
-    final label = S.of(context).onboardingWrongWeightLabel;
+    final label = _weightRangeText();
     if (ValueValidator.weightStringValidator(
           value,
           label,

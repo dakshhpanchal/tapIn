@@ -99,6 +99,23 @@ void main() {
       expect(cubit.byId(h.id)!.entries[today]!.notes, 'n');
     });
 
+    test('whoever has habits already keeps the taps they know', () async {
+      await repo.save(Habit(id: 'old', name: 'Old'));
+      cubit.load();
+      await add('Read');
+      expect(cubit.state.prefs.shortToggle, isFalse);
+    });
+
+    test('only a past day of a kept habit counts as missed', () async {
+      final h = await add('Read');
+      expect(h.missedOn(today - 1, today), isFalse);
+      await cubit.setEntry(h.id, today - 3, const HabitEntry(2));
+      final kept = cubit.byId(h.id)!;
+      expect(kept.missedOn(today - 4, today), isFalse);
+      expect(kept.missedOn(today - 1, today), isTrue);
+      expect(kept.missedOn(today, today), isFalse);
+    });
+
     test('sorting, and turning it round', () async {
       await add('B', color: 1);
       await add('A', color: 3);
@@ -293,12 +310,17 @@ void main() {
       await tester.runAsync(() => add('Read'));
       await pump(tester);
       int? value() => cubit.state.habits.single.entries[today]?.value;
+      // Someone new ticks with a tap; the other way round is a setting.
+      expect(cubit.state.prefs.shortToggle, isTrue);
+      await tester.runAsync(() => cubit.setPrefs(const HabitListPrefs()));
+      await tester.pumpAndSettle();
       await tester.longPress(cells().first);
       await tester.pumpAndSettle();
       expect(value(), EntryValue.yesManual);
       await tester.tap(cells().first);
       await tester.pumpAndSettle();
-      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Add a Note'), findsOneWidget);
+      expect(find.textContaining('Read\n'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'chapter 3');
       await tester.tap(find.bySemanticsIdentifier('habit-entry-no'));
       await tester.pumpAndSettle();
@@ -326,7 +348,7 @@ void main() {
       await tester.drag(cells().first, const Offset(-250, 0));
       await tester.pumpAndSettle();
       expect(newest(), lessThan(today));
-      await tester.longPress(cells().first);
+      await tester.tap(cells().first);
       await tester.pumpAndSettle();
       expect(cubit.state.habits.single.entries.keys.single, newest());
       await tester.drag(cells().first, const Offset(900, 0));
@@ -382,7 +404,7 @@ void main() {
       await pump(tester);
       await tester.longPress(find.text('A'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Change Color'));
+      await tester.tap(find.byTooltip('Change Colour'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(CircleAvatar).at(3));
       await tester.pumpAndSettle();

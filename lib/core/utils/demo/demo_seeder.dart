@@ -29,6 +29,7 @@ import 'package:opennutritracker/core/utils/calc/calorie_goal_calc.dart';
 import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/calc/met_calc.dart';
 import 'package:opennutritracker/core/utils/demo/demo_content.dart';
+import 'package:opennutritracker/core/utils/demo/demo_training.dart';
 import 'package:opennutritracker/core/utils/demo/unsplash_attribution.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
@@ -38,6 +39,9 @@ import 'package:opennutritracker/core/utils/url_const.dart';
 import 'package:opennutritracker/features/fasting/data/repository/fasting_repository.dart';
 import 'package:opennutritracker/features/fasting/domain/entity/fasting_session_entity.dart';
 import 'package:opennutritracker/features/fasting/domain/usecase/acknowledge_fasting_warning_usecase.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
+import 'package:opennutritracker/features/habits/data/habit_repository.dart';
+import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:path_provider/path_provider.dart';
 
 final _log = Logger('DemoSeeder');
@@ -282,6 +286,7 @@ Future<void> seedDemoData(DemoSeedOptions options) async {
 
   await seedRecipes(now, foods);
   await seedCustomActivityTemplate();
+  await _seedTraining(startOfToday, options.daysOfHistory);
 
   // Marks the active profile as holding sample, not real, data — drives
   // the Home screen's demo-mode banner (see `main_screen.dart`) and, as a
@@ -299,6 +304,15 @@ Future<void> seedDemoData(DemoSeedOptions options) async {
   await addConfig.setConfigIsDemoData(true);
 
   _log.info('Demo data seeded.');
+}
+
+/// The Gym and Habits tabs. Both are cleared with the profile's own data.
+Future<void> _seedTraining(DateTime today, int days) async {
+  final gym = locator<GymCubit>();
+  await gym.load();
+  await gym.importJson(demoWorkoutsJson(today, days));
+  await locator<HabitRepository>().saveAll(demoHabits(today, days));
+  locator<HabitsCubit>().load();
 }
 
 /// Wipes the active profile's tracked data plus the demo-only shared

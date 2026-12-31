@@ -89,6 +89,7 @@ class _SessionEditScreenState extends State<SessionEditScreen> {
   }
 
   Future<void> _addExercise() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await Navigator.of(context).push<Exercise>(
       MaterialPageRoute(builder: (_) => const ExercisePickerScreen()),
     );

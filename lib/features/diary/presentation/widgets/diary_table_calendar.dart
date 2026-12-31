@@ -113,7 +113,7 @@ class _DiaryTableCalendarState extends State<DiaryTableCalendar> {
             outsideTextStyle: textTheme.bodyMedium?.copyWith(color: palette.textMuted) ?? const TextStyle(),
             todayTextStyle: textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: accent,
+                  color: Theme.of(context).colorScheme.primaryText,
                 ) ??
                 const TextStyle(),
             todayDecoration: BoxDecoration(
@@ -140,7 +140,10 @@ class _DiaryTableCalendarState extends State<DiaryTableCalendar> {
                   padding: const EdgeInsets.all(1),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: trackedDay.getCalendarDayRatingColor(context),
+                    color: trackedDay.getCalendarDayRatingColor(
+                      context,
+                      inProgress: isSameDay(date, widget.currentDate),
+                    ),
                   ),
                   width: 5.0,
                   height: 5.0,

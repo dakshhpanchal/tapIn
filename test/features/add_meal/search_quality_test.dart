@@ -258,6 +258,18 @@ void main() {
     expect((await all('aloo')).first.name, startsWith('Potato'));
   });
 
+  test('rice is the boiled rice people eat, not the raw grain', () async {
+    for (final q in ['rice', 'chawal', 'cooked rice', 'boiled rice']) {
+      final names = (await all(q)).map((m) => m.name).toList();
+      expect(names.first, 'Boiled rice (Uble chawal)', reason: '$q: $names');
+    }
+    expect(await top('raw rice'), startsWith('Rice, raw'));
+    expect(
+      (await all('cooked rice')).map((m) => m.name),
+      isNot(contains(contains('uncooked'))),
+    );
+  });
+
   test('part of a regional name is not that food', () async {
     final jam = (await all('jam')).take(5).map((m) => m.backendSource);
     expect(jam, isNot(contains('ifct')));

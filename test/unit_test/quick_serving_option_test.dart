@@ -147,4 +147,33 @@ void main() {
       ]);
     });
   });
+
+  test('a recipe can be logged whole, by its finished weight', () {
+    MealEntity food(MealSourceEntity source) => MealEntity(
+      code: 'whole',
+      name: 'Rajma',
+      url: null,
+      mealQuantity: '840.004',
+      mealUnit: 'g',
+      servingQuantity: 210,
+      servingUnit: 'g',
+      servingSize: null,
+      nutriments: MealNutrimentsEntity.empty(),
+      source: source,
+    );
+    final whole = quickServingOptionsFor(
+      food(MealSourceEntity.recipe),
+      'g',
+      wholeRecipeLabel: 'Whole Recipe',
+    ).singleWhere((o) => o.id == 'whole-recipe');
+    expect((whole.quantity, whole.unit), (840, 'g'));
+    expect(
+      quickServingOptionsFor(
+        food(MealSourceEntity.custom),
+        'g',
+        wholeRecipeLabel: 'Whole Recipe',
+      ).map((o) => o.id),
+      isNot(contains('whole-recipe')),
+    );
+  });
 }

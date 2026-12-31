@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/presentation/ai_assist_summary.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/ai_model_catalogue.dart';
@@ -1421,7 +1422,7 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
     child: Text(
       text,
       style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.colorScheme.primary,
+        color: theme.colorScheme.primaryText,
       ),
     ),
   );

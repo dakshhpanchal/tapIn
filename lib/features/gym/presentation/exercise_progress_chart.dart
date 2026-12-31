@@ -84,6 +84,8 @@ enum ProgressStyle {
       .firstWhere((s) => s.name == name, orElse: () => ProgressStyle.barsLine);
 }
 
+String _reps(int n) => n == 1 ? '1 rep' : '$n reps';
+
 enum _Change { first, weight, reps, rir, same, less }
 
 /// What changed from the workout before [i]: more weight, more reps at the
@@ -161,58 +163,31 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
         '+${_num(p.weight - pts[sel - 1].weight)} ${widget.unit}',
         weightColor,
       ),
-      _Change.reps => ('+${p.reps - pts[sel - 1].reps} reps', repsColor),
+      _Change.reps => ('+${_reps(p.reps - pts[sel - 1].reps)}', repsColor),
       _Change.rir => ('+${p.rirOrZero - pts[sel - 1].rirOrZero} RIR', rirColor),
       _Change.same => ('Same', palette.textMuted),
       _Change.less => (
         p.weight < pts[sel - 1].weight
             ? '−${_num(pts[sel - 1].weight - p.weight)} ${widget.unit}'
             : p.reps < pts[sel - 1].reps
-            ? '−${pts[sel - 1].reps - p.reps} reps'
+            ? '−${_reps(pts[sel - 1].reps - p.reps)}'
             : '−${pts[sel - 1].rirOrZero - p.rirOrZero} RIR',
         theme.colorScheme.error,
       ),
     };
+    final tagInk = [Colors.white, palette.onAccent].reduce(
+      (a, b) => contrastRatio(a, tagColor) >= contrastRatio(b, tagColor) ? a : b,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    dateText(p.date) +
-                        (sel == pts.length - 1 ? ' · latest' : ''),
-                    style: text.bodySmall?.copyWith(color: palette.textMuted),
-                  ),
-                  const SizedBox(height: 2),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: _num(p.weight),
-                          style: text.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: palette.textStrong,
-                          ),
-                        ),
-                        TextSpan(
-                          text:
-                              ' ${widget.unit} × ${p.reps} reps'
-                              '${rirSuffix(p.rir)}',
-                          style: text.bodyMedium?.copyWith(
-                            color: palette.textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              child: Text(
+                dateText(p.date) + (sel == pts.length - 1 ? ' · latest' : ''),
+                style: text.bodySmall?.copyWith(color: palette.textMuted),
               ),
             ),
             Container(
@@ -227,7 +202,7 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
               child: Text(
                 tagText,
                 style: text.labelMedium?.copyWith(
-                  color: Colors.white,
+                  color: tagInk,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -263,6 +238,29 @@ class _ExerciseProgressChartState extends State<ExerciseProgressChart> {
                 }),
               ),
           ],
+        ),
+        // Under the row, so that it has the whole width.
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: _num(p.weight),
+                style: text.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: palette.textStrong,
+                ),
+              ),
+              TextSpan(
+                text:
+                    ' ${widget.unit} × ${_reps(p.reps)}'
+                    '${rirSuffix(p.rir)}',
+                style: text.bodyMedium?.copyWith(
+                  color: palette.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
         if (widget.onView != null && p.sessionId != null)
           Align(

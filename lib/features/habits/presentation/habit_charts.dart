@@ -560,18 +560,9 @@ class HabitCalendar extends StatelessWidget {
       }
       canvas.restore();
     }
-    double contrast(Color a, Color b) {
-      final x = a.computeLuminance() + 0.05;
-      final y = b.computeLuminance() + 0.05;
-      return x > y ? x / y : y / x;
-    }
-
-    final text = contrast(fill, c.card) > contrast(fill, c.contrast60)
-        ? c.card
-        : c.contrast60;
     TextInk.centred(
       canvas,
-      ink.text('${dateOf(day).day}', size: size, ink: text),
+      ink.text('${dateOf(day).day}', size: size, ink: c.inkOn(fill)),
       box.center,
     );
     if (entry != null && entry.notes.trim().isNotEmpty) {
@@ -730,9 +721,16 @@ class StreakChart extends StatelessWidget {
     final margin = 0.5 * ink.tiny;
     for (final (i, s) in streaks.indexed) {
       final share = s.length / longest;
+      final fill = share >= 1
+          ? ink.color
+          : share >= 0.8
+          ? ink.color.withValues(alpha: 192 / 255)
+          : share >= 0.5
+          ? ink.color.withValues(alpha: 96 / 255)
+          : c.contrast20;
       final number = ink.text(
         '${s.length}',
-        ink: share >= 0.5 ? c.contrast0 : c.contrast60,
+        ink: c.inkOn(Color.alphaBlend(fill, c.card)),
       );
       final room = size.width - 2 * labels - (shown ? 2 * margin : 0);
       final bar = math.max(room * share, number.width + ink.tiny);
@@ -743,14 +741,7 @@ class StreakChart extends StatelessWidget {
           Rect.fromLTWH(gap, i * row + row * 0.05, bar, row * 0.9),
           const Radius.circular(2),
         ),
-        Paint()
-          ..color = share >= 1
-              ? ink.color
-              : share >= 0.8
-              ? ink.color.withValues(alpha: 192 / 255)
-              : share >= 0.5
-              ? ink.color.withValues(alpha: 96 / 255)
-              : c.contrast20,
+        Paint()..color = fill,
       );
       TextInk.centred(canvas, number, Offset(size.width / 2, middle));
       if (!shown) continue;
@@ -854,12 +845,18 @@ class TargetChart extends StatelessWidget {
           Paint()..color = ink.color,
         );
       }
-      final value = ink.text(shortNumber(r.value), ink: c.contrast0);
+      final value = ink.text(
+        shortNumber(r.value),
+        ink: c.inkOn(ink.color),
+      );
       if (done > value.width + 8) {
         TextInk.centred(canvas, value, Offset(box.left + done / 2, middle));
       }
       final rest = box.width - done;
-      final left0 = ink.text(shortNumber(math.max(0, r.target - r.value)));
+      final left0 = ink.text(
+        shortNumber(math.max(0, r.target - r.value)),
+        ink: c.inkOn(c.contrast20),
+      );
       if (rest > left0.width + 8) {
         TextInk.centred(
           canvas,

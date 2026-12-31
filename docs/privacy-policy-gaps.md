@@ -1,5 +1,8 @@
 # What the published privacy policy still does not say about what the app does
 
+> About OpenNutriTracker's own policy, before the fork. tapIn's policy is
+> [assets/legal/privacy_policy.txt](../assets/legal/privacy_policy.txt).
+
 **Verdict: the policy is in far better shape than a gap audit usually finds —
 it names Supabase, Sentry, Open Food Facts, OpenRouter and the gateway log,
 and the German translation is in sync. The remaining gaps are almost all of

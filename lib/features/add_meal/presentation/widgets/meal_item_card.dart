@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
+import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
@@ -73,62 +76,93 @@ class MealItemCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: Dimens.spacing4),
-                  _buildSubtitle(context, palette, accent, isRecipe),
+                  // The buttons sit under the name, so that it has the whole
+                  // width of the card.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_energy(context) case final energy?)
+                              Text(
+                                energy,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            const SizedBox(height: Dimens.spacing4),
+                            _buildSubtitle(context, palette, accent, isRecipe),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Dimens.spacing8),
+                      // A builder row leaves the identifier out and its list carries
+                      // one (AGENTS.md, "Dynamic lists"); the add-item sheet's fixed
+                      // recent rows pass their own.
+                      if (_isOwnFood)
+                        Semantics(
+                          identifier: 'meal-item-edit',
+                          child: IconButton(
+                            tooltip: S.of(context).editItemDialogTitle,
+                            icon: Icon(Icons.edit_outlined, color: palette.textMuted),
+                            onPressed: () => _onEditPressed(context),
+                          ),
+                        ),
+                      FavouriteToggleButton(
+                        meal: mealEntity,
+                        semanticsIdentifier: favouriteSemanticsIdentifier,
+                      ),
+                      if (onRemoveFromRecents != null)
+                        Semantics(
+                          identifier: 'meal-item-recent-menu',
+                          child: PopupMenuButton<String>(
+                            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+                            icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
+                            onSelected: (_) => onRemoveFromRecents!(),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'remove',
+                                child: Text(S.of(context).recentRemoveLabel),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Semantics(
+                        identifier: 'meal-item-add',
+                        child: IconButton(
+                          style: IconButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                            backgroundColor: accent,
+                            shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 24),
+                          onPressed: () => _onItemPressed(context),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              ),
-            ),
-            const SizedBox(width: Dimens.spacing8),
-            // A builder row leaves the identifier out and its list carries
-            // one (AGENTS.md, "Dynamic lists"); the add-item sheet's fixed
-            // recent rows pass their own.
-            if (_isOwnFood)
-              Semantics(
-                identifier: 'meal-item-edit',
-                child: IconButton(
-                  tooltip: S.of(context).editItemDialogTitle,
-                  icon: Icon(Icons.edit_outlined, color: palette.textMuted),
-                  onPressed: () => _onEditPressed(context),
-                ),
-              ),
-            FavouriteToggleButton(
-              meal: mealEntity,
-              semanticsIdentifier: favouriteSemanticsIdentifier,
-            ),
-            if (onRemoveFromRecents != null)
-              Semantics(
-                identifier: 'meal-item-recent-menu',
-                child: PopupMenuButton<String>(
-                  tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-                  icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
-                  onSelected: (_) => onRemoveFromRecents!(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text(S.of(context).recentRemoveLabel),
-                    ),
-                  ],
-                ),
-              ),
-            Semantics(
-              identifier: 'meal-item-add',
-              child: IconButton(
-                style: IconButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  backgroundColor: accent,
-                  shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 24),
-                onPressed: () => _onItemPressed(context),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// "130 kcal / 100 g", so raw and cooked rice can be told apart before one
+  /// is opened. Null when it is not known, or for a Quick add, which has no
+  /// weight.
+  String? _energy(BuildContext context) {
+    final kcal = mealEntity.nutriments.energyKcal100;
+    if (kcal == null || mealEntity.isQuickAdd) return null;
+    final useKj =
+        context.watch<EnergyUnitProvider?>()?.usesKilojoules ?? false;
+    final s = S.of(context);
+    final value = useKj
+        ? '${UnitCalc.kcalToKj(kcal).round()} ${s.kjLabel}'
+        : '${kcal.round()} ${s.kcalLabel}';
+    return '$value / 100 ${mealEntity.isLiquid ? s.milliliterUnit : s.gramUnit}';
   }
 
   Widget _buildThumbnail() {

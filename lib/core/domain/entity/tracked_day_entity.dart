@@ -92,30 +92,43 @@ class TrackedDayEntity extends Equatable {
     );
   }
 
-  // TODO: make enum class for rating
-  Color getCalendarDayRatingColor(BuildContext context) {
-    if (_hasExceededMaxKcalDifferenceGoal(calorieGoal, caloriesTracked)) {
+  /// [inProgress] is the day still being logged: under goal is not bad yet.
+  Color getCalendarDayRatingColor(
+    BuildContext context, {
+    bool inProgress = false,
+  }) {
+    if (_isGood(inProgress)) {
       return Theme.of(context).colorScheme.primary;
     } else {
       return Theme.of(context).colorScheme.error;
     }
   }
 
-  Color getRatingDayTextColor(BuildContext context) {
-    if (_hasExceededMaxKcalDifferenceGoal(calorieGoal, caloriesTracked)) {
+  Color getRatingDayTextColor(
+    BuildContext context, {
+    bool inProgress = false,
+  }) {
+    if (_isGood(inProgress)) {
       return Theme.of(context).colorScheme.onSecondaryContainer;
     } else {
       return Theme.of(context).colorScheme.onErrorContainer;
     }
   }
 
-  Color getRatingDayTextBackgroundColor(BuildContext context) {
-    if (_hasExceededMaxKcalDifferenceGoal(calorieGoal, caloriesTracked)) {
+  Color getRatingDayTextBackgroundColor(
+    BuildContext context, {
+    bool inProgress = false,
+  }) {
+    if (_isGood(inProgress)) {
       return Theme.of(context).colorScheme.secondaryContainer;
     } else {
       return Theme.of(context).colorScheme.errorContainer;
     }
   }
+
+  bool _isGood(bool inProgress) =>
+      (inProgress && caloriesTracked <= calorieGoal) ||
+      _hasExceededMaxKcalDifferenceGoal(calorieGoal, caloriesTracked);
 
   bool _hasExceededMaxKcalDifferenceGoal(double calorieGoal, caloriesTracked) {
     double difference = calorieGoal - caloriesTracked;

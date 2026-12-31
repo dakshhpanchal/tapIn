@@ -296,7 +296,7 @@ void main() {
       final bloc = _bloc(
         exportError: const ExportImportFailure(
           ExportImportFailureReason.writeFailed,
-          'Could not save opennutritracker-export.zip',
+          'Could not save tapin-backup.zip',
         ),
       );
       addTearDown(bloc.close);

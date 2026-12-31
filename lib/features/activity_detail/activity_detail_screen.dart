@@ -51,7 +51,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     quantityTextController = TextEditingController();
     quantityTextController.text = "0";
     quantityTextController.addListener(_onQuantityChanged);
-    totalQuantity = 0; // TODO change to 60
+    totalQuantity = 0;
     totalKcal = 0;
     super.initState();
   }

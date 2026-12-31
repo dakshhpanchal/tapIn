@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_calc.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_stats.dart';
 
 /// Shown right after a workout is finished: the totals and any records set.
 class WorkoutSummaryScreen extends StatelessWidget {
@@ -45,15 +46,11 @@ class WorkoutSummaryScreen extends StatelessWidget {
                   style: text.bodyMedium?.copyWith(color: mutedColor(context)),
                 ),
                 const SizedBox(height: Dimens.spacing16),
-                Wrap(
-                  spacing: Dimens.spacing24,
-                  runSpacing: Dimens.spacing12,
-                  children: [
-                    _stat(context, 'Time', formatDuration(session.duration)),
-                    _stat(context, 'Sets', '${sessionSetCount(session)}'),
-                    _stat(context, 'Exercises', '${session.exercises.length}'),
-                  ],
-                ),
+                GymStats([
+                    ('Time', formatDuration(session.duration)),
+                    ('Sets', '${sessionSetCount(session)}'),
+                    ('Exercises', '${session.exercises.length}'),
+                ]),
               ],
             ),
           ),
@@ -102,20 +99,4 @@ class WorkoutSummaryScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _stat(BuildContext context, String label, String value) => SizedBox(
-    width: 130,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: Theme.of(context).textTheme.titleLarge),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
-        ),
-      ],
-    ),
-  );
 }

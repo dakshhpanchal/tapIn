@@ -10,7 +10,7 @@ import 'package:opennutritracker/features/fasting/domain/usecase/complete_fastin
 import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
 import 'package:opennutritracker/features/fasting/domain/usecase/start_fasting_usecase.dart';
 
-// TODO(#84 follow-up): optional local notification when the timer reaches its
+// Possible follow-up (#84): optional local notification when the timer reaches its
 // target. The existing `NotificationService` is wired to flutter_local_notifications;
 // a follow-up PR can schedule a one-shot at startedAt + targetDuration so the
 // user can dismiss the app without losing the chime. Skipped in v1 to keep the

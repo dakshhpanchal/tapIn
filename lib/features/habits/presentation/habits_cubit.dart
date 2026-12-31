@@ -99,6 +99,11 @@ class HabitsCubit extends Cubit<HabitsState> {
   Habit? byId(String id) => state.habits.where((h) => h.id == id).firstOrNull;
 
   Future<void> create(Habit draft) async {
+    // Someone new: a tap ticks. Whoever already has habits keeps the taps
+    // they are used to.
+    if (state.habits.isEmpty && !_repository.hasPrefs) {
+      await setPrefs(state.prefs.copyWith(shortToggle: true));
+    }
     final last = state.habits.fold(
       -1,
       (m, h) => h.position > m ? h.position : m,

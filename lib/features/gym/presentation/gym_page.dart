@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_progress_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/confirm_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -10,6 +11,7 @@ import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 import 'package:opennutritracker/features/gym/presentation/active_workout_screen.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_format.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_stats.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_transfer_ui.dart';
 import 'package:opennutritracker/features/gym/presentation/history_screen.dart';
 import 'package:opennutritracker/features/gym/presentation/history_tiles.dart';
@@ -115,7 +117,10 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('New Workout'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('New Workout', maxLines: 1),
+                    ),
                     onPressed: () => _openEditor(context),
                   ),
                 ),
@@ -123,7 +128,10 @@ class _GymPageState extends State<GymPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.flash_on_rounded),
-                    label: const Text('Quick Workout'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Quick Workout', maxLines: 1),
+                    ),
                     // One workout at a time: resume the running one instead.
                     onPressed: state.active != null
                         ? null
@@ -290,13 +298,11 @@ class _WorkoutTile extends StatelessWidget {
                   Text(routine.name, style: text.titleSmall),
                   const SizedBox(height: 2),
                   Text(
-                    '${routine.exercises.length} exercises · $sets sets',
+                    '${counted(routine.exercises.length, 'exercise')} · ${counted(sets, 'set')}',
                     style: text.bodySmall?.copyWith(color: mutedColor(context)),
                   ),
                   Text(
                     routine.exercises.map((e) => e.name).join(', '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: mutedColor(context)),
                   ),
                 ],
@@ -367,18 +373,12 @@ class _WeekCard extends StatelessWidget {
         children: [
           Text('This Week', style: text.titleMedium),
           const SizedBox(height: Dimens.spacing12),
-          Wrap(
-            spacing: Dimens.spacing24,
-            runSpacing: Dimens.spacing12,
-            children: [
-              _stat(context, 'Workouts', '${week.length}'),
-              _stat(
-                context,
-                'Sets',
+          GymStats([
+              ('Workouts', '${week.length}'),
+              ('Sets',
                 '${week.fold(0, (n, s) => n + sessionSetCount(s))}',
               ),
-            ],
-          ),
+          ]),
           if (counts.isNotEmpty) ...[
             const SizedBox(height: Dimens.spacing16),
             for (final e in counts.take(6))
@@ -415,22 +415,6 @@ class _WeekCard extends StatelessWidget {
       ),
     );
   }
-
-  Widget _stat(BuildContext context, String label, String value) => SizedBox(
-    width: 100,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: Theme.of(context).textTheme.titleLarge),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Log today as a rest day, or another day with the date picker.
@@ -508,7 +492,7 @@ class _GettingStartedCard extends StatelessWidget {
             child: Text(
               '$n',
               style: text.labelMedium?.copyWith(
-                color: accent,
+                color: Theme.of(context).colorScheme.primaryText,
                 fontWeight: FontWeight.w800,
               ),
             ),

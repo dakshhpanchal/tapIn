@@ -66,7 +66,6 @@ class _MealSearchBarState extends State<MealSearchBar> {
               decoration: InputDecoration(
                 hintText: S.of(context).searchLabel,
                 hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: palette.textMuted),
-                prefixIcon: Icon(Icons.search_rounded, size: 24, color: palette.textMuted),
                 suffixIcon: widget.onBarcodePressed != null
                     ? Semantics(
                         identifier: 'meal-search-barcode',

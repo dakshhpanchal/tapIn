@@ -14,9 +14,16 @@ class ExportImportLoadingState extends ExportImportState {
   List<Object?> get props => [];
 }
 
+/// What an [ExportImportSuccess] finished, so the dialog can say which.
+enum ExportImportDone { exported, imported, sampleSaved }
+
 class ExportImportSuccess extends ExportImportState {
+  final ExportImportDone done;
+
+  const ExportImportSuccess(this.done);
+
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [done];
 }
 
 /// An export, import or sample download failed, for [reason].

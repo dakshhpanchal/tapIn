@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// A warm-neutral canvas with a gentle surface ladder carries the app; depth
 /// comes from hairline borders and soft shadows, not colour. A single vivid
-/// [accent] (a fresh leaf-green by default, nodding to the nutrition brand) is
+/// [accent] (tapIn's orange by default) is
 /// the only loud colour and is user-overridable via the accent picker / Material
 /// You. The macro trio (carbs amber, fat coral, protein teal) stays fixed so the
 /// dashboard always reads the same, whatever accent is chosen.
@@ -53,10 +53,9 @@ class AppPalette {
     surfaceMuted: Color(0xFFECEBF8),
     border: Color(0xFFE1E0F2),
     shadow: Color(0x142E2B4A),
-    // The coral ring of the launcher icon, with dark text on top for contrast.
-    accent: Color(0xFFFC9375),
+    // The orange of the tapIn mark, with dark text on top for contrast.
+    accent: Color(0xFFE4713D),
     onAccent: Color(0xFF20201C),
-    // Lavender, coral and indigo, the icon's other colours.
     carbsColor: Color(0xFF7E80DC),
     fatColor: Color(0xFFE0653F),
     proteinColor: Color(0xFF3B3D8F),
@@ -71,8 +70,8 @@ class AppPalette {
     surfaceMuted: Color(0xFF232332),
     border: Color(0xFF2E2E42),
     shadow: Color(0x33000000),
-    accent: Color(0xFFFC9375),
-    onAccent: Color(0xFF2A0F06),
+    accent: Color(0xFFE4713D),
+    onAccent: Color(0xFF20201C),
     carbsColor: Color(0xFFA5A6EB),
     fatColor: Color(0xFFFF9A78),
     proteinColor: Color(0xFF6C70E0),
@@ -161,4 +160,32 @@ class AppPalette {
         surfaceTint: Colors.transparent,
         shadow: shadow,
       );
+}
+
+/// [ColorScheme.primary] is chosen to fill buttons and draw charts. As small
+/// text on a light card it can be too pale, so text takes [primaryText].
+extension AccentText on ColorScheme {
+  /// The accent, darkened on light or lightened on dark only as far as text
+  /// needs to be readable on every surface of the app.
+  Color get primaryText {
+    final hsl = HSLColor.fromColor(primary);
+    final step = brightness == Brightness.light ? -0.02 : 0.02;
+    var color = primary;
+    for (var l = hsl.lightness + step; _tooPale(color); l += step) {
+      if (l <= 0 || l >= 1) break;
+      color = hsl.withLightness(l).toColor();
+    }
+    return color;
+  }
+
+  bool _tooPale(Color color) =>
+      contrastRatio(color, surface) < 4.5 ||
+      contrastRatio(color, surfaceContainerHighest) < 4.5;
+}
+
+/// The WCAG contrast between two opaque colours, 1 to 21.
+double contrastRatio(Color a, Color b) {
+  final x = a.computeLuminance() + 0.05;
+  final y = b.computeLuminance() + 0.05;
+  return x > y ? x / y : y / x;
 }

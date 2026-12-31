@@ -138,6 +138,7 @@ class HabitSettingsScreen extends StatelessWidget {
       trailing: DropdownButton<T>(
         value: choices.containsKey(value) ? value : choices.keys.first,
         underline: const SizedBox.shrink(),
+        alignment: AlignmentDirectional.centerEnd,
         items: [
           for (final e in choices.entries)
             DropdownMenuItem(value: e.key, child: Text(e.value)),

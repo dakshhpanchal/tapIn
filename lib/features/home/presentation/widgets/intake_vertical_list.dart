@@ -165,7 +165,7 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
           padding: const EdgeInsets.fromLTRB(
             Dimens.spacing16,
             Dimens.spacing20,
-            Dimens.spacing12,
+            Dimens.spacing4,
             Dimens.spacing8,
           ),
           alignment: Alignment.centerLeft,
@@ -194,11 +194,13 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
               ),
               const SizedBox(width: Dimens.spacing8),
               if (_shouldShowHeaderSummary)
-                Flexible(
+                // Its own width, so that the menus line up from meal to meal.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                  ),
                   child: Text(
                     _buildHeaderSummary(context),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: textTheme.labelMedium?.copyWith(
                       color: palette.textMuted,
                       fontWeight: FontWeight.w700,

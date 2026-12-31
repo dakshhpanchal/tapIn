@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
@@ -143,7 +144,7 @@ class _FoodSourcesScreenState extends State<FoodSourcesScreen> {
     child: Text(
       text,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        color: Theme.of(context).colorScheme.primary,
+        color: Theme.of(context).colorScheme.primaryText,
       ),
     ),
   );
@@ -223,29 +224,27 @@ class _FoodSourcesScreenState extends State<FoodSourcesScreen> {
                       value: _toggles[sourceCode] ?? true,
                       onChanged: (value) => _toggle(sourceCode, value),
                     ),
-                if (_packs.isNotEmpty) ...[
-                  _header(s.foodSourcesCreditsTitle),
+                _header(s.foodSourcesCreditsTitle),
+                for (final credit in [
+                  s.foodSourcesCreditOpenFoodFacts,
                   for (final pack in _packs)
-                    if (_toggles[pack.id] ?? true)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          16,
-                          4,
-                          16,
-                          Dimens.spacing8,
-                        ),
-                        child: Text(
-                          pack.attribution,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
+                    if (_toggles[pack.id] ?? true) pack.attribution,
+                ])
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      Dimens.spacing8,
+                    ),
+                    child: Text(
+                      credit,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                  const SizedBox(height: Dimens.spacing32),
-                ],
+                    ),
+                  ),
+                const SizedBox(height: Dimens.spacing32),
               ],
             ),
     );

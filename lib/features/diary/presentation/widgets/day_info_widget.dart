@@ -221,9 +221,11 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             trackedDay == null
-                ? EmptyHint(
-                    icon: Icons.restaurant_rounded,
-                    title: S.of(context).nothingAddedLabel,
+                ? Center(
+                    child: EmptyHint(
+                      icon: Icons.restaurant_rounded,
+                      title: S.of(context).nothingAddedLabel,
+                    ),
                   )
                 : const SizedBox(),
             trackedDay != null
@@ -246,7 +248,10 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                             ),
                             decoration: BoxDecoration(
                               color: widget.trackedDayEntity
-                                  ?.getRatingDayTextBackgroundColor(context),
+                                  ?.getRatingDayTextBackgroundColor(
+                                    context,
+                                    inProgress: _showsCurrentDay,
+                                  ),
                               borderRadius: Dimens.borderRadiusM,
                             ),
                             child: Text(
@@ -254,7 +259,10 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                                   context, trackedDay),
                               style: textTheme.titleLarge?.copyWith(
                                 color: widget.trackedDayEntity
-                                    ?.getRatingDayTextColor(context),
+                                    ?.getRatingDayTextColor(
+                                      context,
+                                      inProgress: _showsCurrentDay,
+                                    ),
                                 fontWeight: FontWeight.w800,
                               ),
                             ),

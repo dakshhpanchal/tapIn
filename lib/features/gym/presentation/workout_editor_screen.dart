@@ -47,6 +47,7 @@ class _WorkoutEditorScreenState extends State<WorkoutEditorScreen> {
   bool get _canSave => _name.text.trim().isNotEmpty && _exercises.isNotEmpty;
 
   Future<void> _add() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await Navigator.of(context).push<Exercise>(
       MaterialPageRoute(builder: (_) => const ExercisePickerScreen()),
     );

@@ -361,6 +361,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
+    // Only as big as leaves the calories and macros above the panel; a food
+    // without a picture has just its icon.
+    final hasPhoto =
+        meal.localImagePath != null || (meal.mainImageUrl ?? '').isNotEmpty;
+    final photoSize = hasPhoto ? 180.0 : 88.0;
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
@@ -451,16 +456,16 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             const SizedBox(height: 16),
             Center(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(80),
+                borderRadius: BorderRadius.circular(photoSize / 3),
                 child: GestureDetector(
                   child: Hero(
                     tag: ImageFullScreen.fullScreenHeroTag,
                     child: MealPhoto(
-                      width: 250,
-                      height: 250,
+                      width: photoSize,
+                      height: photoSize,
                       localImagePath: meal.localImagePath,
                       imageUrl: meal.mainImageUrl,
-                      fallback: FoodIcon(meal: meal, size: 250),
+                      fallback: FoodIcon(meal: meal, size: photoSize),
                     ),
                   ),
                   onTap: () {

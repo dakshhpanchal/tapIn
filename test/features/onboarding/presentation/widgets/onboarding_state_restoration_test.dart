@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/features/onboarding/domain/entity/user_activity_selection_entity.dart';
 import 'package:opennutritracker/features/onboarding/domain/entity/user_gender_selection_entity.dart';
 import 'package:opennutritracker/features/onboarding/domain/entity/user_goal_selection_entity.dart';
@@ -40,6 +41,8 @@ void main() {
   group('OnboardingIntroPageBody restoration', () {
     testWidgets('reflects initialAcceptedDataCollection in its checkbox',
         (tester) async {
+      AppConst.debugCrashReportsAvailable = true;
+      addTearDown(() => AppConst.debugCrashReportsAvailable = null);
       await tester.pumpWidget(wrap(OnboardingIntroPageBody(
         setPageContent: (_, _) {},
         initialAcceptedDataCollection: true,

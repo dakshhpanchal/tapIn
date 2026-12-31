@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/data/data_source/health/health_connect_workout_reader.dart';
 import 'package:opennutritracker/core/data/data_source/health/health_service.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -182,14 +183,26 @@ class StepsSettingsActions {
     if (ok != true) return;
     final granted = await health.requestStepsPermission();
     if (!granted) {
-      messenger?.showSnackBar(SnackBar(content: Text(s.stepsHealthDenied)));
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(s.stepsHealthDenied),
+          action: SnackBarAction(
+            label: s.stepsHealthOpen,
+            onPressed: HealthConnectWorkoutReader.openPermissions,
+          ),
+        ),
+      );
       return;
     }
     await settingsBloc.setStepsHealthSync(true);
     final days = await locator<StepsHealthSync>().sync(force: true);
     await _reloadAll();
     messenger?.showSnackBar(
-      SnackBar(content: Text(s.stepsHealthSynced(days))),
+      SnackBar(
+        content: Text(
+          days == 0 ? s.stepsHealthNothing : s.stepsHealthSynced(days),
+        ),
+      ),
     );
   }
 

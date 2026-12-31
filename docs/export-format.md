@@ -11,7 +11,7 @@ symmetric. CSV is a second bundle format rather than an addition to the JSON one
 ## Zip layout
 
 The export is a single `.zip` file (default filename
-`opennutritracker-export.zip`).
+`tapin-backup.zip`).
 
 **You pick one format, and the bundle carries only that one.** Settings → Export
 offers a JSON / CSV toggle, and the bundle contains either the JSON files or the
@@ -31,6 +31,13 @@ next to its CSV counterpart will not find one.
 | `goal_settings.json`             | The profile's goal settings. See [below](#goal_settingsjson). |
 | `user_favourites.json`           | The starred foods and meals, each with a meal snapshot. See [below](#user_favouritesjson). |
 | `user_habits.json`               | tapIn: the habits with everything logged for them. Optional. See [below](#user_habitsjson). |
+| `daily_metrics.json`            | tapIn: steps by day. Optional.                           |
+| `user_workouts.json`            | tapIn: exercises, workout plans, finished workouts, rest days. Optional. |
+| `user_water.json`               | tapIn: water entries. Optional.                          |
+| `user_fasting.json`             | tapIn: fasting sessions. Optional.                       |
+| `user_custom_foods.json`        | tapIn: the user's own foods. Optional.                   |
+| `user_profile.json`             | tapIn: the profile. Optional; replaces the one on the phone. |
+| `user_settings.json`            | tapIn: the settings that travel. Optional.               |
 | `tracked_day_boundary.json`      | The day boundary the tracked days are keyed by. See [below](#tracked_day_boundaryjson--tracked_day_boundarycsv). |
 
 **CSV bundle**
@@ -53,11 +60,12 @@ photo reachable from any of them is in the bundle exactly once.
 A CSV export carries none, and the CSV importer does not restore them — another reason to use
 JSON for anything you intend to restore from.
 
-The **profile box** — height, birthday, PAL, goal — is intentionally not
-included; see `lib/core/data/data_source/user_data_source.dart`. Note this is the
-profile only: your logged **weight history** *is* exported, as `weight_log.json`,
-and so are the **goal settings** you set under Settings → Calculations, as
-`goal_settings.json` ([#1363](https://github.com/simonoppowa/OpenNutriTracker/issues/1363)).
+The JSON bundle also carries what tapIn adds on top of the upstream format: workouts, water,
+fasting, custom foods, the **profile** (height, birthday, weight, activity, goal) and the
+**settings**. See [below](#tapin-files). Left out of the settings on purpose: consents, reminders and
+Health Connect (they need a permission on the new phone), the language, and the day boundary. The
+goal settings are in `goal_settings.json`
+([#1363](https://github.com/simonoppowa/OpenNutriTracker/issues/1363)).
 
 The user can re-import the same zip via **Settings → Import**, in either format.
 Import merges into what is on the device: an intake, activity or recipe whose
@@ -378,6 +386,14 @@ terminator, and the same minimal quoting rules as the existing CSV importer
 Column **order** in the exported CSV matches the table below, but the parser
 is **header-driven**, so external tooling can re-order columns freely.
 Header lookup is case-insensitive.
+
+### tapIn files
+
+Written and read by `lib/features/settings/domain/full_backup.dart`. `user_workouts.json` is one object
+with `exercises`, `routines`, `sessions` and `restDays`; a set is `{"w": kg, "r": reps, "d": done}` plus
+`rir` when it was entered. `user_water.json`, `user_fasting.json` and `user_custom_foods.json` are arrays
+of the stored records. On import, a record already on the phone is replaced and others are kept; the
+profile and the listed settings are replaced.
 
 ### `user_intake.csv`
 

@@ -9,6 +9,7 @@ import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dar
 import 'package:opennutritracker/core/domain/usecase/add_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
@@ -36,6 +37,47 @@ class _FakeAddUserUsecase extends Fake implements AddUserUsecase {
 class _FakeAddTrackedDayUsecase extends Fake implements AddTrackedDayUsecase {
   @override
   Future<bool> hasTrackedDay(DateTime day) async => false;
+}
+
+class _TrackedToday extends Fake implements AddTrackedDayUsecase {
+  double? kcal, carbs, fat, protein;
+
+  @override
+  Future<bool> hasTrackedDay(DateTime day) async => true;
+
+  @override
+  Future<void> updateDayCalorieGoal(DateTime day, double calorieGoal) async =>
+      kcal = calorieGoal;
+
+  @override
+  Future<void> updateDayMacroGoals(
+    DateTime day, {
+    double? carbsGoal,
+    double? fatGoal,
+    double? proteinGoal,
+  }) async {
+    carbs = carbsGoal;
+    fat = fatGoal;
+    protein = proteinGoal;
+  }
+}
+
+class _Goal2000 extends Fake implements GetKcalGoalUsecase {
+  @override
+  Future<double> getKcalGoal({
+    UserEntity? userEntity,
+    double? totalKcalActivitiesParam,
+    double? kcalUserAdjustment,
+  }) async => 2000;
+}
+
+class _Macros extends Fake implements GetMacroGoalUsecase {
+  @override
+  Future<double> getCarbsGoal(double kcal) async => kcal * 0.5 / 4;
+  @override
+  Future<double> getFatsGoal(double kcal) async => kcal * 0.3 / 9;
+  @override
+  Future<double> getProteinsGoal(double kcal) async => kcal * 0.2 / 4;
 }
 
 class _FakeGetConfigUsecase extends Fake implements GetConfigUsecase {
@@ -143,5 +185,32 @@ void main() {
     expect(trendsBloc.addedEvents, hasLength(1));
     final event = trendsBloc.addedEvents.single as LoadTrendsEvent;
     expect(event.rangeDays, 7);
+  });
+
+  test('a new weight moves the grams of the day with its calories', () async {
+    final user = UserEntityFixtures.youngSedentaryMaleWantingToMaintainWeight;
+    locator.registerSingleton<HomeBloc>(_FakeHomeBloc());
+    locator.registerSingleton<DiaryBloc>(_FakeDiaryBloc());
+    locator.registerSingleton<CalendarDayBloc>(_FakeCalendarDayBloc());
+    locator.registerSingleton<TrendsBloc>(
+      _FakeTrendsBloc(const TrendsInitial()),
+    );
+    final today = _TrackedToday();
+    final bloc = ProfileBloc(
+      _FakeGetUserUsecase(user),
+      _FakeAddUserUsecase(),
+      today,
+      _FakeGetConfigUsecase(),
+      _Goal2000(),
+      _Macros(),
+    );
+    addTearDown(bloc.close);
+
+    await bloc.updateUser(user);
+
+    expect(today.kcal, 2000);
+    expect(today.carbs, 250);
+    expect(today.fat, closeTo(66.7, 0.1));
+    expect(today.protein, 100);
   });
 }

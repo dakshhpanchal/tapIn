@@ -255,7 +255,7 @@ class _HabitScreenState extends State<HabitScreen> {
               identifier: 'habit-calendar-edit',
               child: TextButton(
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFBDBDBD),
+                  foregroundColor: LoopColors.of(context).contrast60,
                 ),
                 onPressed: () => showDialog<void>(
                   context: context,
@@ -301,7 +301,7 @@ class _HabitScreenState extends State<HabitScreen> {
     String? id,
     double bottom = 16,
   }) => Padding(
-    padding: const EdgeInsets.fromLTRB(3, 0, 3, 1),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     child: Semantics(
       identifier:
           'habit-card-${id ?? title!.toLowerCase().replaceAll(' ', '-')}',
@@ -309,8 +309,10 @@ class _HabitScreenState extends State<HabitScreen> {
       explicitChildNodes: true,
       child: Material(
         color: LoopColors.of(context).card,
+        shape: LoopColors.of(context).cardShape(),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 4, bottom),
+          padding: EdgeInsets.fromLTRB(16, 16, 12, bottom),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

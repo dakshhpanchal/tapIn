@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/privacy_policy_screen.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_banner_version.dart';
 import 'package:opennutritracker/core/utils/app_const.dart';
@@ -25,7 +26,7 @@ class OnboardingIntroPageBody extends StatefulWidget {
 }
 
 class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
-  // tapIn has no policy of its own to accept, so there is no checkbox and
+  // The policy is there to read, not to accept, so there is no checkbox and
   // Start is always available.
   late final bool _acceptedPolicy = true;
   late bool _acceptedDataCollection = widget.initialAcceptedDataCollection;
@@ -65,7 +66,7 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16.0),
-                ListTile(
+                if (AppConst.crashReportsAvailable) ListTile(
                   onTap: () => _toggleDataCollection(),
                   title: Text(
                     S.of(context).dataCollectionLabel,
@@ -129,6 +130,14 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
                   onPressed: () => _openSources(context),
                   icon: const Icon(Icons.menu_book_outlined),
                   label: Text(S.of(context).onboardingIntroSourcesLinkLabel),
+                ),
+                Semantics(
+                  identifier: 'onboarding-privacy-policy',
+                  child: TextButton.icon(
+                    onPressed: () => PrivacyPolicyScreen.open(context),
+                    icon: const Icon(Icons.policy_outlined),
+                    label: Text(S.of(context).privacyPolicyLabel),
+                  ),
                 ),
               ],
             ),

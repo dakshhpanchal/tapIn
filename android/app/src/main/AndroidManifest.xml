@@ -5,10 +5,10 @@
     <!-- #312: Notification reminders -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Habit reminders, at the minute they are set for. Granted on install
-         from Android 13; before, the user can withdraw it, and reminders then
-         come about on time. -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- Habit reminders, at the minute they are set for up to Android 12.
+         From Android 13 they come about on time: USE_EXACT_ALARM, which would
+         keep them exact, is only allowed on Play for alarm and calendar
+         apps. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <!-- Lets the running-workout notification be shown as an Android 16 Live
          Update (a status bar chip and a lock screen card). Not a runtime
@@ -89,8 +89,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Health Connect shows this activity when the user asks why the
-                 app wants their exercise data (pre Android 14). -->
+        </activity>
+        <!-- Health Connect opens this when the user taps the privacy policy
+             on its permission screen (before Android 14). -->
+        <activity
+            android:name=".PrivacyPolicyActivity"
+            android:exported="true"
+            android:label="@string/privacy_policy"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
@@ -99,7 +105,7 @@
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".PrivacyPolicyActivity"
             android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />

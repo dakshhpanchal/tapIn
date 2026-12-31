@@ -167,6 +167,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       scrollPhysics: const NeverScrollableScrollPhysics(),
       back: const Icon(Icons.arrow_back_outlined),
       showBackButton: true,
+      // The first page has no back button; the room for one keeps the dots
+      // where they are on the pages after it.
+      showSkipButton: true,
+      overrideSkip: (_, _) => const SizedBox(height: 48),
       showNextButton: false,
       showDoneButton: false,
       isProgressTap: false,
@@ -315,15 +319,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           image: _defaultImageWidget,
           bodyWidget: OnboardingOverviewPageBody(
             calorieGoalDayString:
-                _onboardingBloc.getOverviewCalorieGoal()?.toInt().toString() ??
+                _onboardingBloc.getOverviewCalorieGoal()?.round().toString() ??
                     "?",
             carbsGoalString:
-                _onboardingBloc.getOverviewCarbsGoal()?.toInt().toString() ??
+                _onboardingBloc.getOverviewCarbsGoal()?.round().toString() ??
                     "?",
             fatGoalString:
-                _onboardingBloc.getOverviewFatGoal()?.toInt().toString() ?? "?",
+                _onboardingBloc.getOverviewFatGoal()?.round().toString() ?? "?",
             proteinGoalString:
-                _onboardingBloc.getOverviewProteinGoal()?.toInt().toString() ??
+                _onboardingBloc.getOverviewProteinGoal()?.round().toString() ??
                     "?",
             setButtonActive: _setOverviewPageContent,
             breakdown: _onboardingBloc.getOverviewBreakdown(),

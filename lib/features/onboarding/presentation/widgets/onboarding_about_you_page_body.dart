@@ -54,7 +54,7 @@ class _OnboardingAboutYouPageBodyState
     super.didChangeDependencies();
     if (_selectedDate != null && _dateInput.text.isEmpty) {
       _dateInput.text =
-          MaterialLocalizations.of(context).formatCompactDate(_selectedDate!);
+          MaterialLocalizations.of(context).formatShortDate(_selectedDate!);
     }
   }
 
@@ -258,6 +258,8 @@ class _OnboardingAboutYouPageBodyState
       child: ChoiceChip(
         label: Text(entity.getName(context)),
         avatar: entity.getIcon(size: 18),
+        // It would be drawn over the icon.
+        showCheckmark: false,
         selected: _selectedGender == selection,
         onSelected: (_) => _onGenderSelected(selection),
       ),
@@ -279,7 +281,7 @@ class _OnboardingAboutYouPageBodyState
     );
     if (pickedDate == null || !mounted) return;
     final localizations = MaterialLocalizations.of(context);
-    final formattedDate = localizations.formatCompactDate(pickedDate);
+    final formattedDate = localizations.formatShortDate(pickedDate);
     setState(() {
       _selectedDate = pickedDate;
       _dateInput.text = formattedDate;

@@ -64,6 +64,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
   bool _formModeHydrated = false;
 
   final _nameTextController = TextEditingController();
+  bool _nameError = false;
   final _brandsTextController = TextEditingController();
   final _barcodeTextController = TextEditingController();
   final _mealQuantityTextController = TextEditingController();
@@ -443,9 +444,13 @@ class _EditMealScreenState extends State<EditMealScreen> {
           controller: _nameTextController,
           decoration: InputDecoration(
             labelText: S.of(context).mealNameLabel,
+            errorText: _nameError ? S.of(context).mealNameValidationError : null,
             border: const OutlineInputBorder(borderRadius: Dimens.borderRadiusM),
           ),
           keyboardType: TextInputType.text,
+          onChanged: (_) {
+            if (_nameError) setState(() => _nameError = false);
+          },
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -776,6 +781,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
     try {
       // Validate meal name: non-empty and contains at least one letter (#211, #214)
       if (!FoodNameValidator.isValid(_nameTextController.text)) {
+        setState(() => _nameError = true);
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).mealNameValidationError)));
         return;

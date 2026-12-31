@@ -224,6 +224,23 @@ class Habit {
     return List.unmodifiable(out);
   }
 
+  /// The first day anything was entered, or null for a habit just made.
+  late final Day? firstDay = () {
+    Day? first;
+    for (final e in entries.entries) {
+      if (e.value.value == EntryValue.unknown) continue;
+      if (first == null || e.key < first) first = e.key;
+    }
+    return first;
+  }();
+
+  /// Whether an empty [day] was missed: today is not over, and a day before
+  /// the habit was kept is nobody's miss.
+  bool missedOn(Day day, Day today) {
+    final first = firstDay;
+    return first != null && day >= first && day < today;
+  }
+
   /// The frequency the habit had on [day].
   HabitFrequency frequencyOn(Day day) {
     for (final g in pastGoals) {

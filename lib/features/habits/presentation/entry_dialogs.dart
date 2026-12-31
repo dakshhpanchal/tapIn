@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/habits/domain/habit.dart';
 import 'package:opennutritracker/features/habits/domain/habit_list_prefs.dart';
 import 'package:opennutritracker/features/habits/presentation/habit_style.dart';
@@ -137,16 +138,30 @@ class _EntryDialogState extends State<_EntryDialog> {
           clipBehavior: Clip.antiAlias,
           constraints: BoxConstraints(minWidth: 208, maxWidth: 208),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(5),
-            side: BorderSide(color: c.contrast40, width: 2),
+            borderRadius: Dimens.borderRadiusM,
+            side: BorderSide(color: c.contrast20),
           ),
           child: Padding(
             padding: const EdgeInsets.all(2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                  child: Text(
+                    '${habit.name}\n'
+                    '${DateFormat.MMMEd(locale).format(dateOf(widget.day))}',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: style.copyWith(
+                      fontSize: wordSize,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 79),
+                  constraints: const BoxConstraints(minHeight: 60),
                   child: Center(
                     heightFactor: 1,
                     child: Semantics(
@@ -160,13 +175,13 @@ class _EntryDialogState extends State<_EntryDialog> {
                         keyboardType: TextInputType.text,
                         textInputAction: TextInputAction.done,
                         style: style,
-                        decoration: plain.copyWith(hintText: 'Notes'),
+                        decoration: plain.copyWith(hintText: 'Add a Note'),
                         onSubmitted: (_) => _keep(),
                       ),
                     ),
                   ),
                 ),
-                Container(height: 1, color: c.contrast40),
+                Container(height: 1, color: c.contrast20),
                 SizedBox(
                   height: 48,
                   child: Material(
@@ -185,7 +200,7 @@ class _EntryDialogState extends State<_EntryDialog> {
   }
 
   Widget _between(LoopColors c) =>
-      Container(width: 1, height: 48, color: c.contrast40);
+      Container(width: 1, height: 48, color: c.contrast20);
 
   Widget _yesNoRow(LoopColors c) {
     final color = habitColor(context, widget.habit.color);

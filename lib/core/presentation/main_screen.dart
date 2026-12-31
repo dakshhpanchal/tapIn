@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/features/habits/data/habit_link.dart';
@@ -15,10 +16,8 @@ import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_page.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
-import 'package:opennutritracker/core/utils/health_rationale_service.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/diary/diary_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/home_appbar.dart';
 import 'package:opennutritracker/features/home/home_page.dart';
@@ -37,10 +36,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _selectedPageIndex = 0;
   bool _isDemoData = false;
 
-  /// Guards against two lifecycle events asking the platform at once. The
-  /// platform side clears the flag on read, so a race would not open the
-  /// screen twice — but it would spend two channel round trips finding out.
-  bool _checkingHealthRationale = false;
+  /// The Add button is out of the way while the page is scrolled down, so it
+  /// never covers what is being read.
+  bool _addHidden = false;
 
   late List<Widget> _bodyPages;
   late List<PreferredSizeWidget> _appbarPages;
@@ -65,11 +63,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    // The activity is singleTop, so Health Connect reaching a process that is
-    // already running never rebuilds this screen — a resume is the only signal
-    // that an intent arrived.
+    // The activity is singleTop, so a tap on a habit's reminder or widget
+    // never rebuilds this screen: a resume is the only signal.
     if (state == AppLifecycleState.resumed) {
-      _maybeOpenHealthRationale();
       _maybeOpenHabit();
     }
   }
@@ -89,42 +85,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   // Checked once per screen instance rather than kept live — leaving demo mode
   // always replaces this whole screen with the onboarding route (see
   // DemoModeBanner), so there is no in-place transition to react to.
-  //
-  // The policy-change notice #887 specified is deliberately **not** shown for
-  // revision 1. #887's reasoning stands on the record and was not refuted —
-  // the corrections name recipients that were always receiving data, so users
-  // were under-informed for the whole time rather than recently — but the call
-  // was made not to spend a first-launch dialog on it. The mechanism itself is
-  // kept, not deleted: `URLConst.policyRevision`, the seeding in
-  // `OnboardingBloc.saveOnboardingData` and `PolicyChangeDialog` are all still
-  // live and tested, so a future revision that does warrant telling people can
-  // restore this by calling the dialog again. What is gone is one call, not
-  // the ability to notify.
   Future<void> _loadConfigDrivenUi() async {
     final config = await locator<GetConfigUsecase>().getConfig();
     if (!mounted) return;
     setState(() => _isDemoData = config.isDemoData);
-    await _maybeOpenHealthRationale();
-  }
-
-  /// Opens the health-sync screen when Health Connect asked the app to explain
-  /// what it wants health data for (#927).
-  ///
-  /// Health Connect starts the app rather than rendering anything itself, so
-  /// without this the user is dropped on the diary having asked a question
-  /// nothing answered. The screen names the data, says what it is used for,
-  /// and links the privacy policy.
-  Future<void> _maybeOpenHealthRationale() async {
-    if (_checkingHealthRationale) return;
-    _checkingHealthRationale = true;
-    final bool requested;
-    try {
-      requested = await HealthRationaleService.consumePendingRequest();
-    } finally {
-      _checkingHealthRationale = false;
-    }
-    if (!requested || !mounted) return;
-    await Navigator.of(context).pushNamed(NavigationOptions.healthSyncRoute);
   }
 
   @override
@@ -156,15 +120,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         children: [
           if (_isDemoData) const DemoModeBanner(),
           Expanded(
-            child: _LazyIndexedStack(
-              index: _selectedPageIndex,
-              children: _bodyPages,
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: _onScroll,
+              child: Stack(
+                children: [
+                  _LazyIndexedStack(
+                    index: _selectedPageIndex,
+                    children: _bodyPages,
+                  ),
+                  if (_selectedPageIndex <= 1) _AddFade(shown: !_addHidden),
+                ],
+              ),
             ),
           ),
         ],
       ),
       // Adding food only makes sense from Home and the Diary.
-      floatingActionButton: _selectedPageIndex > 1
+      floatingActionButton: _selectedPageIndex > 1 || _addHidden
           ? null
           : Semantics(
               identifier: 'fab-add-item',
@@ -244,7 +216,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void _setPage(int selectedIndex) {
     setState(() {
       _selectedPageIndex = selectedIndex;
+      _addHidden = false;
     });
+  }
+
+  /// Hides the Add button on the way down; back on the way up, and at the end
+  /// of the page, which leaves room for it.
+  bool _onScroll(UserScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final hidden = switch (n.direction) {
+      ScrollDirection.reverse => true,
+      ScrollDirection.forward => false,
+      ScrollDirection.idle => _addHidden && n.metrics.extentAfter > 0,
+    };
+    if (hidden != _addHidden) setState(() => _addHidden = hidden);
+    return false;
   }
 
   Future<void> _onFabPressed(BuildContext context) async {
@@ -268,6 +254,40 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           ),
         );
       },
+    );
+  }
+}
+
+/// Fades the page out behind the Add button, so that a row at rest under it
+/// ends softly instead of running into the button.
+class _AddFade extends StatelessWidget {
+  final bool shown;
+  const _AddFade({required this.shown});
+
+  @override
+  Widget build(BuildContext context) {
+    final canvas = Theme.of(context).scaffoldBackgroundColor;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 104,
+      child: IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: const Duration(milliseconds: 150),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [canvas.withValues(alpha: 0), canvas, canvas],
+                stops: const [0, 0.45, 1],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -297,7 +317,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = index == selectedIndex;
     final color = selected
-        ? Theme.of(context).colorScheme.primary
+        ? Theme.of(context).colorScheme.primaryText
         : palette.textMuted;
     return Expanded(
       child: Semantics(

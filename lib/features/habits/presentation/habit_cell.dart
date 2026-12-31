@@ -10,6 +10,9 @@ import 'package:opennutritracker/features/habits/presentation/loop_theme.dart';
 /// Width and height of a day's cell.
 const habitCell = 48.0;
 
+/// How wide a day is: a little less, which leaves the names more room.
+const habitCellWidth = 44.0;
+
 /// Gives the row whose whole width a touch on a cell ripples through.
 class RippleRow extends StatefulWidget {
   final Widget child;
@@ -79,6 +82,9 @@ class HabitCell extends StatelessWidget {
   final Day day;
   final Color color;
   final bool questionMarks;
+
+  /// The day it is, which is not missed yet.
+  final Day today;
   final void Function(Offset at, {bool long}) onTap;
 
   const HabitCell({
@@ -88,6 +94,7 @@ class HabitCell extends StatelessWidget {
     required this.day,
     required this.color,
     required this.questionMarks,
+    required this.today,
     required this.onTap,
   });
 
@@ -111,13 +118,14 @@ class HabitCell extends StatelessWidget {
         onTap: () => onTap(centre()),
         onLongPress: () => onTap(centre(), long: true),
         child: CustomPaint(
-          size: const Size.square(habitCell),
+          size: const Size(habitCellWidth, habitCell),
           painter: _CellPainter(
             day: day,
             habit: habit,
             entry: entry,
             color: color,
             questionMarks: questionMarks,
+            missed: habit.missedOn(day, today),
             colors: LoopColors.of(context),
             scale: spOf(context, 10) / 10,
           ),
@@ -145,6 +153,7 @@ class _CellPainter extends CustomPainter {
   final Day day;
   final Color color;
   final bool questionMarks;
+  final bool missed;
   final LoopColors colors;
   final double scale;
 
@@ -154,6 +163,7 @@ class _CellPainter extends CustomPainter {
     required this.day,
     required this.color,
     required this.questionMarks,
+    required this.missed,
     required this.colors,
     required this.scale,
   });
@@ -206,9 +216,21 @@ class _CellPainter extends CustomPainter {
           questionMarks ? colors.contrast60 : colors.contrast40,
         );
       default:
-        questionMarks
-            ? _glyph(canvas, at, HabitGlyph.question, 12, colors.contrast40)
-            : _glyph(canvas, at, HabitGlyph.times, 14, colors.contrast40);
+        if (questionMarks) {
+          _glyph(canvas, at, HabitGlyph.question, 12, colors.contrast40);
+        } else if (missed) {
+          _glyph(canvas, at, HabitGlyph.times, 14, colors.contrast40);
+        } else {
+          // Nothing yet, and nothing wrong: an empty ring to tap.
+          canvas.drawCircle(
+            at,
+            7 * scale,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.5
+              ..color = colors.contrast40,
+          );
+        }
     }
   }
 
@@ -236,7 +258,7 @@ class _CellPainter extends CustomPainter {
     }
     if (hasUnit) {
       var unit = habit.unit.trim();
-      while (unit.length > 2 && _lay(unit, 12, ink).width > habitCell * 0.9) {
+      while (unit.length > 2 && _lay(unit, 12, ink).width > habitCellWidth * 0.9) {
         unit = '${unit.substring(0, unit.length - 2)}…';
       }
       TextInk.centred(canvas, _lay(unit, 12, ink), at + Offset(0, 8 * scale));
@@ -260,8 +282,8 @@ class _CellPainter extends CustomPainter {
     bool bold = false,
   }) {
     var text = _lay(s, size, ink, bold: bold);
-    if (text.width > habitCell - 4) {
-      text = _lay(s, size * (habitCell - 4) / text.width, ink, bold: bold);
+    if (text.width > habitCellWidth - 4) {
+      text = _lay(s, size * (habitCellWidth - 4) / text.width, ink, bold: bold);
     }
     TextInk.centred(canvas, text, at);
   }
@@ -272,6 +294,7 @@ class _CellPainter extends CustomPainter {
       old.day != day ||
       old.color != color ||
       old.questionMarks != questionMarks ||
+      old.missed != missed ||
       old.colors != colors ||
       old.scale != scale ||
       old.habit.unit != habit.unit ||

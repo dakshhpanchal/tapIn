@@ -557,8 +557,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
   }
 
+  bool _disclaimerShown = false;
+
   /// Show disclaimer dialog after build method
   void _showDisclaimerDialog(BuildContext context) async {
+    // The page can be built again before it is answered.
+    if (_disclaimerShown) return;
+    _disclaimerShown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final dialogConfirmed = await showDialog<bool>(
         context: context,

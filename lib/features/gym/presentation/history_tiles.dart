@@ -60,8 +60,6 @@ class SessionTile extends StatelessWidget {
             ),
             Text(
               session.exercises.map((e) => e.name).join(', '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: text.bodySmall?.copyWith(color: mutedColor(context)),
             ),
           ],

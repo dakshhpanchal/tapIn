@@ -119,8 +119,8 @@ void main() {
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
 
-    // Collapsed, the Settings row is the last thing in the list.
-    final lastRow = tester.getRect(find.byType(ExpansionTile));
+    // The Settings row is the last thing in the list.
+    final lastRow = tester.getRect(find.byType(ListTile).last);
     final fab = tester.getRect(find.byType(FloatingActionButton));
 
     expect(

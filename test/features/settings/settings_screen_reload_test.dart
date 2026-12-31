@@ -159,8 +159,6 @@ void main() {
   });
   testWidgets('coming back from a pushed screen re-reads the cache count '
       '(#1368)', (tester) async {
-    // The embedded form, as the You tab hosts it: it outlives the search and
-    // scan screens that fill the cache, which are pushed over it.
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
@@ -172,9 +170,7 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: S.supportedLocales,
-        home: const Scaffold(
-          body: SingleChildScrollView(child: SettingsScreen(embedded: true)),
-        ),
+        home: const SettingsScreen(),
       ),
     );
     await tester.pumpAndSettle();

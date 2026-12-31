@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/gym/domain/gym_transfer.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 
@@ -39,36 +38,10 @@ Future<void> importWorkouts(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Import Workouts'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Choose a .json file with your workouts. Exercises you do not '
-              'have yet are created from their names, and importing the same '
-              'file again does not duplicate anything. Weights are kg, or '
-              'plates when an exercise has "plates": true; "setting" holds the '
-              'machine setting. To convert your own notes, tap "Copy format" '
-              'and paste it into a chat together with them.',
-            ),
-            const SizedBox(height: Dimens.spacing12),
-            Text('Example', style: Theme.of(ctx).textTheme.labelLarge),
-            const SizedBox(height: Dimens.spacing4),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(Dimens.spacing8),
-              decoration: BoxDecoration(
-                color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const SelectableText(
-                gymImportExample,
-                style: TextStyle(fontFamily: 'monospace', fontSize: 11),
-              ),
-            ),
-          ],
-        ),
+      content: const Text(
+        'Choose a workouts file exported from tapIn.\n\n'
+        'Notes from another app? Tap Copy Format and paste it into an AI chat '
+        'with your notes. It makes a file you can import here.',
       ),
       actions: [
         TextButton(

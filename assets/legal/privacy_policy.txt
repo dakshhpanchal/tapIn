@@ -1,0 +1,56 @@
+# Privacy Policy
+Last updated: 31 December 2026
+
+tapIn is a food, workout and habit tracker for Android. This page says what it stores, what leaves your phone, and what you can do about it.
+
+# In Short
+- Your data stays on your phone. tapIn has no account and no server of its own.
+- There are no ads, no tracking and nothing is sold.
+- Something leaves your phone only when a feature needs it, and those features are listed below.
+
+# What Is Stored on Your Phone
+- Your profile: birthday, height, weight, gender, activity level and goal.
+- What you log: food, water, weight, steps, activities, fasting, workouts and habits, with any notes and photos you add.
+- Your settings, and any account or key you choose to add.
+
+The entries are kept in an encrypted database that only tapIn can open. Photos are kept in the app's private storage. Android's own cloud backup is turned off for tapIn.
+
+# What Leaves Your Phone
+Food search and barcodes: the words you search for and the barcodes you scan are sent to Open Food Facts, a public food database, together with the app version, Android version and app language. Like any website, it can also see your IP address. Product pictures are downloaded from it. Searching the food lists that come with the app works offline and sends nothing.
+
+Adding to Open Food Facts (optional): if you add your Open Food Facts account and choose to submit a product, that product's details, your username and your password are sent to Open Food Facts. Products you submit are public. Your diary is not sent.
+
+AI meal reading (optional, off until you set it up): with your own key, the meal text you type and the photos you choose to read are sent to the provider you picked: OpenAI, Anthropic, OpenRouter, or your own server. Your diary and profile are not sent. Their privacy policies apply to what they receive.
+
+Barcode scanner: the camera picture is read on your phone by Google's ML Kit and is not uploaded. Google may collect technical information about how ML Kit runs.
+
+Backups and shares: an export is a file saved where you choose. It is not encrypted, so keep it somewhere safe. A meal, recipe or workout you share goes only to the person or app you pick.
+
+Links that you open, such as sources or the project page, open in your browser and follow that site's own policy.
+
+# Health Connect
+This is optional and off until you turn it on. With your permission, tapIn reads:
+- Steps, to show your steps for each day.
+- Exercise sessions and calories burned, to add your workouts to the diary.
+
+tapIn only reads. It never writes to Health Connect. What it reads stays on your phone, is used only for these features, and is never sold, shared or used for ads. You can turn it off in Settings, or remove the permission in Health Connect, at any time.
+
+# Permissions
+- Notifications: reminders you set and the workout in progress.
+- Camera: scanning barcodes and taking food photos.
+- Internet: food search and the optional features above.
+
+# Crash Reports
+This version does not send crash reports to anyone.
+
+# Keeping and Deleting Your Data
+Your data stays until you delete it. You can delete single entries, use the reset options in Settings, or uninstall tapIn, which removes everything on the phone. Files you exported are yours to delete. For data held by Open Food Facts or an AI provider, contact them.
+
+# Children
+tapIn is not made for children under 13.
+
+# Changes
+If this policy changes, the new version comes with an app update and the date above changes.
+
+# Contact
+Questions or requests: support@tapinfit.in

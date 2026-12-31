@@ -28,9 +28,8 @@ class HabitTypeDialog extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Material(
-            color: c.contrast0,
-            elevation: 6,
-            borderRadius: BorderRadius.circular(4),
+            color: c.card,
+            shape: c.cardShape(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => Navigator.of(context).pop(type),
@@ -74,7 +73,7 @@ class HabitTypeDialog extends StatelessWidget {
                 choice(
                   HabitType.numerical,
                   'Measurable',
-                  'e.g. How many miles did you run today? How many pages did '
+                  'e.g. How many km did you run today? How many pages did '
                       'you read?',
                 ),
               ],
@@ -91,7 +90,7 @@ Future<int?> pickHabitColor(BuildContext context, int current) =>
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Change Color'),
+        title: const Text('Change Colour'),
         content: Wrap(
           alignment: WrapAlignment.center,
           spacing: Dimens.spacing8,
@@ -418,8 +417,11 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       Semantics(
         identifier: id,
         child: InkWell(
-          borderRadius: BorderRadius.circular(4),
-          onTap: onTap,
+          borderRadius: Dimens.borderRadiusS,
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            onTap();
+          },
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: label,
@@ -445,7 +447,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
         if (!didPop) _onBack(context);
       },
       child: Scaffold(
-        backgroundColor: c.contrast0,
+        backgroundColor: c.window,
         appBar: AppBar(
           title: Text(
             _old == null ? 'Create Habit' : 'Edit Habit',
@@ -464,7 +466,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(4)),
+                      borderRadius: Dimens.borderRadiusS,
                     ),
                   ),
                   onPressed: _save,
@@ -496,16 +498,16 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                     child: Semantics(
                       identifier: 'habit-color',
                       button: true,
-                      label: 'Change Color',
+                      label: 'Change Colour',
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: Dimens.borderRadiusS,
                         onTap: () async {
                           final color = await pickHabitColor(context, _color);
                           if (color != null) _set(() => _color = color);
                         },
                         child: InputDecorator(
                           decoration: const InputDecoration(
-                            labelText: 'Color',
+                            labelText: 'Colour',
                             floatingLabelBehavior: FloatingLabelBehavior.always,
                           ),
                           child: Container(
@@ -528,7 +530,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
               _question,
               'Question',
               hint: _numerical
-                  ? 'e.g. How many miles did you run today?'
+                  ? 'e.g. How many km did you run today?'
                   : 'e.g. Did you exercise today?',
               lines: 4,
             ),
@@ -541,7 +543,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                 () => _pickFrequency(context),
               )
             else ...[
-              _field('habit-unit', _unit, 'Unit', hint: 'e.g. miles'),
+              _field('habit-unit', _unit, 'Unit', hint: 'e.g. km'),
               gap,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,7 +629,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                   Expanded(child: Text(text, style: style)),
                   end ??
                       SizedBox(
-                        width: 48,
+                        // In line with the arrow of Frequency above.
+                        width: 40,
                         child: Icon(
                           Icons.arrow_drop_down_rounded,
                           color: c.contrast60,
@@ -642,7 +645,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       decoration: const InputDecoration(
         labelText: 'Reminder',
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16),
+        contentPadding: EdgeInsets.only(left: 16),
         isDense: true,
       ),
       child: Column(
@@ -681,6 +684,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
   }
 
   Future<void> _pickTime(BuildContext context) async {
+    // Or the keyboard comes back for the field left behind.
+    FocusManager.instance.primaryFocus?.unfocus();
     final old = _reminder;
     final time = await showTimePicker(
       context: context,

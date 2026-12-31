@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -69,7 +70,7 @@ class _TodayWorkoutRowState extends State<TodayWorkoutRow> {
           if (inProgress) {
             trailing = Text(
               'In Progress',
-              style: text.labelSmall?.copyWith(color: scheme.primary),
+              style: text.labelSmall?.copyWith(color: scheme.primaryText),
             );
           }
         } else if (rest) {

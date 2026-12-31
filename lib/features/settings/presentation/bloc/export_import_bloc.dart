@@ -17,7 +17,7 @@ part 'export_import_event.dart';
 part 'export_import_state.dart';
 
 class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
-  static const exportZipFileName = 'opennutritracker-export.zip';
+  static const exportZipFileName = 'tapin-backup.zip';
   static const userActivityJsonFileName = 'user_activity.json';
   static const userIntakeJsonFileName = 'user_intake.json';
   static const trackedDayJsonFileName = 'user_tracked_day.json';
@@ -73,7 +73,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
         );
 
         if (result) {
-          emit(ExportImportSuccess());
+          emit(const ExportImportSuccess(ExportImportDone.exported));
         } else {
           emit(ExportImportInitial());
         }
@@ -100,7 +100,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
               );
         if (result) {
           await _syncTodayGoals();
-          emit(ExportImportSuccess());
+          emit(const ExportImportSuccess(ExportImportDone.imported));
         } else {
           emit(ExportImportInitial());
         }
@@ -151,7 +151,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
       try {
         emit(ExportImportLoadingState());
         final saved = await _downloadSampleCsvUsecase.downloadSample();
-        emit(saved ? ExportImportSuccess() : ExportImportInitial());
+        emit(saved ? const ExportImportSuccess(ExportImportDone.sampleSaved) : ExportImportInitial());
       } catch (e, stackTrace) {
         emit(_failed('Download meals CSV sample', e, stackTrace));
       }
@@ -162,7 +162,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
         emit(ExportImportLoadingState());
         final saved =
             await _downloadSampleCsvUsecase.downloadRecipeSample();
-        emit(saved ? ExportImportSuccess() : ExportImportInitial());
+        emit(saved ? const ExportImportSuccess(ExportImportDone.sampleSaved) : ExportImportInitial());
       } catch (e, stackTrace) {
         emit(_failed('Download recipes CSV sample', e, stackTrace));
       }
@@ -172,7 +172,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
       try {
         emit(ExportImportLoadingState());
         final saved = await _downloadSampleJsonUsecase.downloadSample();
-        emit(saved ? ExportImportSuccess() : ExportImportInitial());
+        emit(saved ? const ExportImportSuccess(ExportImportDone.sampleSaved) : ExportImportInitial());
       } catch (e, stackTrace) {
         emit(_failed('Download meals JSON sample', e, stackTrace));
       }
@@ -228,7 +228,7 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
         // same single-file save flow.
         final saved =
             await _downloadSampleJsonUsecase.downloadRecipeSample();
-        emit(saved ? ExportImportSuccess() : ExportImportInitial());
+        emit(saved ? const ExportImportSuccess(ExportImportDone.sampleSaved) : ExportImportInitial());
       } catch (e, stackTrace) {
         emit(_failed('Download recipes JSON sample', e, stackTrace));
       }

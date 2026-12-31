@@ -59,7 +59,7 @@ class NoResultsWidget extends StatelessWidget {
                   if (onCreateCustomFood != null)
                     Semantics(
                       identifier: 'search-no-results-create-custom-food',
-                      child: FilledButton.tonalIcon(
+                      child: OutlinedButton.icon(
                         onPressed: onCreateCustomFood,
                         icon: const Icon(Icons.add_circle_outline),
                         label: Text(S.of(context).noResultsCreateCustomFood),

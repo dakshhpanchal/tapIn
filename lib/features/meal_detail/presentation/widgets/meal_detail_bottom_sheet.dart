@@ -141,6 +141,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
             : quickServingOptionsFor(
                 widget.product,
                 S.of(context).gramUnit,
+                wholeRecipeLabel: S.of(context).wholeRecipeLabel,
               );
         return Container(
           decoration: BoxDecoration(
@@ -233,6 +234,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                             alignment: Alignment.centerLeft,
                             child: Wrap(
                               spacing: Dimens.spacing8,
+                              runSpacing: Dimens.spacing8,
                               children: [
                                 for (final option in quickOptions)
                                   Semantics(
@@ -464,9 +466,14 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
     final servingSize = widget.product.servingSize;
     // Serving labels are stored in English (see MealEntity._spServingLabel);
     // translate the common household units at display time.
-    final servingLabel = (servingSize != null && servingSize.trim().isNotEmpty)
+    // A recipe's says how many servings it makes, not what one is.
+    final described =
+        servingSize != null &&
+        servingSize.trim().isNotEmpty &&
+        widget.product.source != MealSourceEntity.recipe;
+    final servingLabel = described
         ? localizeServingLabel(S.of(context), servingSize)
-        : '${S.of(context).servingLabel} (${widget.product.servingQuantity} ${widget.product.servingUnit})';
+        : '${S.of(context).servingLabel} (${_formatQuantity(((widget.product.servingQuantity ?? 0) * 10).round() / 10)} ${widget.product.servingUnit})';
     // The label is the food's own text, in grams or millilitres (#1368).
     final servingText = widget.usesImperialUnits
         ? imperialServingLabel(S.of(context), servingLabel)

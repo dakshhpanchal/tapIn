@@ -51,10 +51,10 @@ class UserDataMaskEntity {
   bool dailyReminderEnabled = false;
 
   /// Accent-colour choice from the "Other options" page, mirroring the
-  /// Settings semantics: [useMaterialYou] true + null [accentColor] is the
-  /// platform default (wallpaper palette on Android 12+, static elsewhere);
-  /// picking a preset stores its ARGB value and turns Material You off.
-  bool useMaterialYou = true;
+  /// Settings semantics: both unset is tapIn's own colours, which is what a
+  /// new user gets. [useMaterialYou] true takes the wallpaper palette on
+  /// Android 12+; picking a preset stores its ARGB value.
+  bool useMaterialYou = false;
   int? accentColor;
 
   UserDataMaskEntity({
@@ -89,7 +89,7 @@ class UserDataMaskEntity {
     if (!checkDataProvided()) {
       return null;
     }
-    final userBirthday = birthday ?? DateTime.now(); // TODO
+    final userBirthday = birthday ?? DateTime.now(); // Not reached: checked above.
     final userHeight = height ?? 180;
     final userWeight = weight ?? 70;
     UserGenderEntity userGender;

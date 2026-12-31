@@ -20,7 +20,8 @@ class MealTitleExpanded extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      // The bottom edge clips, so the last line needs room under it.
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -48,14 +49,10 @@ class MealTitleExpanded extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             // Disclosure for unreviewed machine-translated food names from
-            // the backend's translation table. The column is bottom-aligned
-            // in the app bar's flexible space and this row is the last
-            // visible child for backend foods (no package-quantity line),
-            // so without the bottom padding it sits on the clipping edge
-            // and gets cut off.
+            // the backend's translation table.
             if (meal.machineTranslatedName)
               Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

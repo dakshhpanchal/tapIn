@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/privacy_policy_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/health_sync_screen.dart'
     show healthPlatformName, healthStoreReadsBodyFat;
 import 'package:opennutritracker/generated/l10n.dart';
@@ -31,10 +32,24 @@ class HealthDisclosureDialog extends StatelessWidget {
       // Four paragraphs, five where body fat is read, and German runs longest
       // of the nine languages — the dialog's own column is what overflows on a
       // short viewport, so the whole thing scrolls rather than just the
-      // content (see PolicyChangeDialog, which had exactly this bug).
+      // content.
       scrollable: true,
       title: Text(s.healthSyncDisclosureTitle(healthPlatformName)),
-      content: Text(_body(s)),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_body(s)),
+          Semantics(
+            identifier: 'health-disclosure-privacy-policy',
+            child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => PrivacyPolicyScreen.open(context),
+              child: Text(s.privacyPolicyLabel),
+            ),
+          ),
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),

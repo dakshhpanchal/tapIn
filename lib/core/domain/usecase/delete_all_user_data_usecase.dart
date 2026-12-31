@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
@@ -90,6 +91,8 @@ class DeleteAllUserDataUsecase {
         _hiveDBProvider.gymRoutineBox.clear(),
         _hiveDBProvider.gymMetaBox.clear(),
       ]);
+      // Or the Gym tab keeps showing what is gone.
+      if (locator.isRegistered<GymCubit>()) await locator<GymCubit>().load();
     }
 
     // The iOS widget reads its own copy of today's figures from the App

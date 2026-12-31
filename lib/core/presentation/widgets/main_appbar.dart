@@ -110,7 +110,21 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(S.of(context).youLabel)),
+    appBar: AppBar(
+      title: Text(S.of(context).youLabel),
+      actions: [
+        Semantics(
+          identifier: 'you-settings',
+          child: IconButton(
+            tooltip: S.of(context).settingsLabel,
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => Navigator.of(
+              context,
+            ).pushNamed(NavigationOptions.settingsRoute),
+          ),
+        ),
+      ],
+    ),
     body: const ProfilePage(),
   );
 }

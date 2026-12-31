@@ -111,22 +111,27 @@ class _MacroRing extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${intake.isFinite ? intake.round() : 0}/'
-                  '${goal.isFinite ? goal.round() : 0} g',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: palette.textStrong,
-                    fontWeight: FontWeight.w700,
+                // Smaller rather than cut off: these are the numbers.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${intake.isFinite ? intake.round() : 0}/'
+                    '${goal.isFinite ? goal.round() : 0} g',
+                    maxLines: 1,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: palette.textStrong,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      textTheme.bodySmall?.copyWith(color: palette.textMuted),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style:
+                        textTheme.bodySmall?.copyWith(color: palette.textMuted),
+                  ),
                 ),
               ],
             ),

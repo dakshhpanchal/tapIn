@@ -473,7 +473,7 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: accent,
+                color: Theme.of(context).colorScheme.primaryText,
                 fontWeight: FontWeight.w700,
               ),
             ),

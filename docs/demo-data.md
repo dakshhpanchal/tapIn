@@ -41,6 +41,7 @@ is **not** dev-only, since the onboarding flow needs it in every build:
 - `demo_content.dart` — the food set, activity pool, recipes, and the
   per-day macro-targeting algorithm. Duration-agnostic; reused unchanged by
   both presets.
+- `demo_training.dart` — workouts with their history, and habits.
 - `unsplash_attribution.dart` — a small, hand-picked set of Unsplash photo
   ids (not a live search), so seeding needs network access only to fetch
   those fixed URLs (and downloads the profile picture locally); a failed

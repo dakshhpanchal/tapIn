@@ -93,6 +93,12 @@ class _TrendsView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(
               Dimens.spacing16, Dimens.spacing8, Dimens.spacing16, 96),
           children: [
+            if (!state.summaryDays.followedBy(state.days).any(
+              (d) => d.caloriesTracked > 0,
+            )) ...[
+              _FirstDayNote(palette: palette),
+              const SizedBox(height: Dimens.spacing16),
+            ],
             // The streak runs over everything logged, not the range below.
             _StreakCard(
               days: state.summaryDays.isEmpty ? state.days : state.summaryDays,
@@ -198,6 +204,29 @@ class _TrendsView extends StatelessWidget {
       },
     );
   }
+}
+
+/// Says why every number below is still zero: today only counts tomorrow.
+class _FirstDayNote extends StatelessWidget {
+  final AppPalette palette;
+  const _FirstDayNote({required this.palette});
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(Dimens.spacing16),
+    child: Row(
+      children: [
+        Icon(Icons.info_outline_rounded, size: 20, color: palette.textMuted),
+        const SizedBox(width: Dimens.spacing12),
+        Expanded(
+          child: Text(
+            S.of(context).trendsFirstDayNote,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RangeSelector extends StatelessWidget {
@@ -371,7 +400,10 @@ class _CaloriesTrendCard extends StatelessWidget {
       final day = DateTime(today.year, today.month, today.day - (rangeDays - 1 - i));
       final d = byDay[day];
       final tracked = d?.caloriesTracked ?? 0;
-      spots.add(FlSpot(i.toDouble(), EnergyDisplay.convert(context, tracked)));
+      // The line starts at the first day logged, not at zero before it.
+      if (tracked > 0 || spots.isNotEmpty) {
+        spots.add(FlSpot(i.toDouble(), EnergyDisplay.convert(context, tracked)));
+      }
       if (d != null && d.calorieGoal > 0) {
         goal = EnergyDisplay.convert(context, d.calorieGoal);
       }
@@ -405,7 +437,9 @@ class _CaloriesTrendCard extends StatelessWidget {
                 children: [
                   Text(
                     '${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(avgKcal.round())} ${EnergyDisplay.unitLabel(context)}',
-                    style: text.titleMedium?.copyWith(color: accent),
+                    style: text.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primaryText,
+                    ),
                   ),
                   Text(
                     stats != null && goalSpots.isNotEmpty
@@ -460,7 +494,7 @@ class _CaloriesTrendCard extends StatelessWidget {
                     preventCurveOverShooting: true,
                     color: accent,
                     barWidth: 3,
-                    dotData: FlDotData(show: rangeDays <= 7),
+                    dotData: FlDotData(show: rangeDays <= 7 || spots.length == 1),
                     belowBarData: BarAreaData(show: true, color: accent.withValues(alpha: 0.12)),
                   ),
                   // The goal each day had: above or below it reads as over or
@@ -521,7 +555,9 @@ class _DailyAmountCard extends StatelessWidget {
     for (int i = 0; i < rangeDays; i++) {
       final day = DateTime(today.year, today.month, today.day - (rangeDays - 1 - i));
       final ml = waterByDay[DateTime(day.year, day.month, day.day)] ?? 0;
-      spots.add(FlSpot(i.toDouble(), ml.toDouble()));
+      if (ml > 0 || spots.isNotEmpty) {
+        spots.add(FlSpot(i.toDouble(), ml.toDouble()));
+      }
       if (ml > 0) {
         sum += ml;
         loggedDays++;
@@ -601,7 +637,7 @@ class _DailyAmountCard extends StatelessWidget {
                       preventCurveOverShooting: true,
                       color: color,
                       barWidth: 3,
-                      dotData: FlDotData(show: rangeDays <= 7),
+                      dotData: FlDotData(show: rangeDays <= 7 || spots.length == 1),
                       belowBarData: BarAreaData(
                           show: true, color: color.withValues(alpha: 0.12)),
                     ),
@@ -1251,7 +1287,7 @@ class _SummaryCardState extends State<_SummaryCard> {
                 Text(
                   'See Days',
                   style: text.labelLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: Theme.of(context).colorScheme.primaryText,
                   ),
                 ),
                 Icon(

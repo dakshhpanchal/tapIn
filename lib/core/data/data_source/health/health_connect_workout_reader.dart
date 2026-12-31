@@ -23,6 +23,18 @@ class HealthConnectWorkoutReader {
   HealthConnectWorkoutReader({MethodChannel? channel})
     : _methodChannel = channel ?? _channel;
 
+  /// Opens tapIn's permissions in Health Connect; false when it cannot be
+  /// opened. After two refusals Android no longer shows the question, and this
+  /// is the only way back.
+  static Future<bool> openPermissions() async {
+    try {
+      return await _channel.invokeMethod<bool>('openPermissions') ?? false;
+    } catch (e) {
+      _log.warning('Could not open Health Connect: $e');
+      return false;
+    }
+  }
+
   /// Steps per day, `from` to `to` inclusive, from Health Connect's
   /// aggregate (which drops the double count of a watch and a phone).
   Future<Map<DateTime, int>> readStepsByDay({

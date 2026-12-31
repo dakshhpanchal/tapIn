@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/utils/theme_mode_provider.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
@@ -11,6 +13,7 @@ import 'package:opennutritracker/features/settings/presentation/bloc/settings_bl
 import 'package:opennutritracker/features/settings/presentation/widgets/export_import_error_text.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:provider/provider.dart';
 
 /// Export / Import App Data dialog. A SegmentedButton at the top picks
 /// which format the user is working with — JSON (the canonical
@@ -69,42 +72,21 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
                   _exportImportBloc.add(ResetExportImportStateEvent());
                 },
               ),
-              if (_exportFormat == ExportFormat.csv) ...[
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        S.of(context).exportImportCsvRecipesNote,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 12),
               BlocBuilder<ExportImportBloc, ExportImportState>(
                 bloc: _exportImportBloc,
                 builder: (context, state) {
                   if (state is ExportImportInitial) {
                     return Text(
-                      S.of(context).exportImportDescription,
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 15,
+                      _exportFormat == ExportFormat.json
+                          ? S.of(context).exportImportJsonNote
+                          : S.of(context).exportImportCsvNote,
                     );
                   } else if (state is ExportImportLoadingState) {
                     return const LinearProgressIndicator();
                   } else if (state is ExportImportSuccess) {
-                    refreshScreens();
+                    final imported = state.done == ExportImportDone.imported;
+                    if (imported) refreshScreens();
                     return Row(
                       children: [
                         Icon(
@@ -113,7 +95,11 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(S.of(context).exportImportSuccessLabel),
+                          child: Text(
+                            imported
+                                ? S.of(context).importSuccessLabel
+                                : S.of(context).exportSuccessLabel,
+                          ),
                         ),
                       ],
                     );
@@ -174,5 +160,17 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
     if (trendsState is TrendsLoaded) {
       trendsBloc.add(LoadTrendsEvent(rangeDays: trendsState.rangeDays));
     }
+    _applyRestoredLook();
+  }
+
+  /// tapIn: a restore can bring back the theme and colours, which are
+  /// otherwise only read when the app starts.
+  Future<void> _applyRestoredLook() async {
+    final config = await locator<ConfigRepository>().getConfig();
+    if (!mounted) return;
+    final look = Provider.of<ThemeModeProvider>(context, listen: false);
+    if (look.appTheme != config.appTheme) look.updateTheme(config.appTheme);
+    look.updateUseMaterialYou(config.useMaterialYou);
+    look.updateAccentColor(config.accentColor);
   }
 }

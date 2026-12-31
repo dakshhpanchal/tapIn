@@ -23,4 +23,5 @@
     <string name="habit_widget_none">Add a habit in tapIn first.</string>
     <string name="habit_widget_none_measurable">This widget needs a measurable habit. Add one in tapIn first.</string>
     <string name="habit_widget_save">Save</string>
+    <string name="privacy_policy">Privacy Policy</string>
 </resources>

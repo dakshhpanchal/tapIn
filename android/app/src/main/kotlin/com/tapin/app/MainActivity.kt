@@ -24,7 +24,6 @@ import kotlinx.coroutines.launch
 // registerForActivityResult, which needs a ComponentActivity host.
 class MainActivity : FlutterFragmentActivity() {
     private val localeChannelName = "com.opennutritracker/locale"
-    private val healthRationaleChannelName = "com.opennutritracker/health_rationale"
     private val healthConnectChannelName = "com.opennutritracker/health_connect"
     private val workoutLiveChannelName = "com.tapin.app/workout_live"
 
@@ -39,17 +38,6 @@ class MainActivity : FlutterFragmentActivity() {
      */
     private val healthConnectScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    /**
-     * Whether Health Connect started us to ask what the app wants health data
-     * for, and Dart has not picked it up yet.
-     *
-     * A flag that Dart pulls, rather than a call pushed at Dart, because the
-     * intent is known in onCreate while the Flutter engine and the widget tree
-     * that has to react to it are not ready until later. Pushing would mean
-     * racing engine startup for the one launch that most needs to work.
-     */
-    private var healthRationalePending = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // Straight into the app: no reveal after the launch screen.
         if (Build.VERSION.SDK_INT >= 31) {
@@ -60,25 +48,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
-        // A cold start: the launching intent is the one held by the activity.
-        // Or-ing rather than assigning so an intent that arrived through
-        // onNewIntent while the engine was being rebuilt is not dropped.
-        healthRationalePending = healthRationalePending || isHealthRationaleIntent(intent)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, healthRationaleChannelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    // Reading clears the flag: the request is a one-shot event,
-                    // and leaving it set would reopen the screen on every
-                    // resume for the rest of the session.
-                    "consumePendingRequest" -> {
-                        result.success(healthRationalePending)
-                        healthRationalePending = false
-                    }
-                    else -> result.notImplemented()
-                }
-            }
 
         // The notification for the workout in progress: a Live Update on
         // Android 16+, an ordinary ongoing notification before that.
@@ -172,6 +141,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, healthConnectChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "openPermissions" -> result.success(openHealthPermissions())
                     "readExerciseSessions" -> {
                         val from = call.argument<Number>("fromMillis")?.toLong()
                         val to = call.argument<Number>("toMillis")?.toLong()
@@ -281,9 +251,6 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         noteHabit(intent)
-        if (isHealthRationaleIntent(intent)) {
-            healthRationalePending = true
-        }
     }
 
     /** Keeps which habit a reminder or widget asked for, until Dart takes it. */
@@ -307,25 +274,27 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /**
-     * Both actions declared for this activity in the manifest mean the same
-     * thing to a user: explain the health import. ACTION_SHOW_PERMISSIONS_RATIONALE
-     * comes from the grant dialog, VIEW_PERMISSION_USAGE from Health Connect's
-     * own settings for an app that already holds permissions.
-     *
-     * Matched as literals rather than through the Health Connect client's
-     * constants, so this file stays independent of the plugin's dependencies
-     * and can be read against the manifest side by side.
-     */
-    private fun isHealthRationaleIntent(intent: Intent?): Boolean =
-        when (intent?.action) {
-            ACTION_SHOW_PERMISSIONS_RATIONALE, ACTION_VIEW_PERMISSION_USAGE -> true
-            else -> false
-        }
-
-    /**
      * The language the user picked in Android's settings, or null when they
      * have not overridden it and the app should follow the system.
      */
+    /** tapIn's own page in Health Connect, or else its start page. */
+    private fun openHealthPermissions(): Boolean {
+        val intents = listOf(
+            Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, packageName),
+            Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"),
+            Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"),
+        )
+        return intents.any { intent ->
+            try {
+                startActivity(intent)
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
     private fun applicationLocaleTag(): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         val locales = getSystemService(LocaleManager::class.java)?.applicationLocales
@@ -349,7 +318,5 @@ class MainActivity : FlutterFragmentActivity() {
         const val EXTRA_HABIT = "com.tapin.app.habit"
         const val EXTRA_HABIT_ENTER = "com.tapin.app.habit_enter"
         private const val HABITS_CHANNEL = "com.tapin.app/habits"
-        private const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
-        private const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
     }
 }

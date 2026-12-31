@@ -7,6 +7,7 @@ import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dar
 import 'package:opennutritracker/core/domain/usecase/add_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/calc/bmi_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -26,14 +27,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final AddTrackedDayUsecase _addTrackedDayUsecase;
   final GetConfigUsecase _getConfigUsecase;
   final GetKcalGoalUsecase _getKcalGoalUsecase;
+  final GetMacroGoalUsecase? _getMacroGoalUsecase;
 
   ProfileBloc(
     this._getUserUsecase,
     this._addUserUsecase,
     this._addTrackedDayUsecase,
     this._getConfigUsecase,
-    this._getKcalGoalUsecase,
-  ) : super(ProfileInitial()) {
+    this._getKcalGoalUsecase, [
+    this._getMacroGoalUsecase,
+  ]) : super(ProfileInitial()) {
     on<LoadProfileEvent>((event, emit) async {
       emit(ProfileLoadingState());
 
@@ -114,6 +117,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           );
 
           await _addTrackedDayUsecase.updateDayCalorieGoal(day, totalKcalGoal);
+          // With the calories, or the Diary keeps the old grams while Home
+          // shows the new ones.
+          final macros = _getMacroGoalUsecase;
+          if (macros != null) {
+            await _addTrackedDayUsecase.updateDayMacroGoals(
+              day,
+              carbsGoal: await macros.getCarbsGoal(totalKcalGoal),
+              fatGoal: await macros.getFatsGoal(totalKcalGoal),
+              proteinGoal: await macros.getProteinsGoal(totalKcalGoal),
+            );
+          }
         }
       });
 }

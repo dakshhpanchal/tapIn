@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/core/presentation/privacy_policy_screen.dart';
+import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/features/onboarding/presentation/onboarding_intro_page_body.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -43,10 +45,26 @@ void main() {
     return calls;
   }
 
-  testWidgets('has no privacy-policy checkbox or link', (tester) async {
+  setUp(() => AppConst.debugCrashReportsAvailable = true);
+  tearDown(() => AppConst.debugCrashReportsAvailable = null);
+
+  testWidgets('links the privacy policy, with no checkbox for it', (
+    tester,
+  ) async {
     await pump(tester);
     expect(find.byType(Checkbox), findsOneWidget); // data collection only
-    expect(find.textContaining('privacy policy'), findsNothing);
+    await tester.ensureVisible(find.text('Privacy Policy'));
+    await tester.tap(find.text('Privacy Policy'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
+  });
+
+  testWidgets('offers no crash reports when they have nowhere to go', (
+    tester,
+  ) async {
+    AppConst.debugCrashReportsAvailable = false;
+    await pump(tester);
+    expect(find.byType(Checkbox), findsNothing);
   });
 
   testWidgets('Start is reported active from the first frame', (tester) async {

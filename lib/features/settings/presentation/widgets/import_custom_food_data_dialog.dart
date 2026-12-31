@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
@@ -100,7 +101,7 @@ class _ImportCustomFoodDataDialogState
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(S.of(context).exportImportSuccessLabel),
+                          child: Text(S.of(context).sampleSavedLabel),
                         ),
                       ],
                     );
@@ -278,7 +279,7 @@ class _ImportCustomFoodDataDialogState
                 TextSpan(
                   text: S.of(context).csvImportContributeOffAndroidLink,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Theme.of(context).colorScheme.primaryText,
                         decoration: TextDecoration.underline,
                       ),
                   recognizer: TapGestureRecognizer()
@@ -289,7 +290,7 @@ class _ImportCustomFoodDataDialogState
                 TextSpan(
                   text: S.of(context).csvImportContributeOffIosLink,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Theme.of(context).colorScheme.primaryText,
                         decoration: TextDecoration.underline,
                       ),
                   recognizer: TapGestureRecognizer()
