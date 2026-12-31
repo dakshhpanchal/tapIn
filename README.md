@@ -1,105 +1,83 @@
 <p align="center">
-  <img alt="tapIn" src="docs/media/banner.png" width="640" />
+  <img alt="tapIn: eat, train, track. Two phones showing calories left and a lift going up" src="docs/media/banner.webp" width="100%" />
 </p>
 
-<h3 align="center">Eat. Train. Track.</h3>
+<h3 align="center">Food, gym and habits in one Android app</h3>
 
 <p align="center">
-  Calories, macros and workouts in one Android app.<br />
-  No account, no ads, no subscription. Everything stays on your phone.
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPLv3-fc9375?style=flat-square&labelColor=0b0b10" /></a>
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Android%208%2B-a5a6eb?style=flat-square&labelColor=0b0b10" />
-  <img alt="Built with Flutter" src="https://img.shields.io/badge/built%20with-Flutter-fc9375?style=flat-square&labelColor=0b0b10" />
-  <img alt="Data stays on your phone" src="https://img.shields.io/badge/data-stays%20on%20your%20phone-a5a6eb?style=flat-square&labelColor=0b0b10" />
-  <a href="https://github.com/dakshhpanchal/tapIn/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/dakshhpanchal/tapIn?style=flat-square&color=fc9375&labelColor=0b0b10" /></a>
-  <a href="https://github.com/dakshhpanchal/tapIn/issues"><img alt="Issues" src="https://img.shields.io/github/issues/dakshhpanchal/tapIn?style=flat-square&color=a5a6eb&labelColor=0b0b10" /></a>
-  <a href="https://github.com/dakshhpanchal/tapIn/pulls"><img alt="Pull requests" src="https://img.shields.io/github/issues-pr/dakshhpanchal/tapIn?style=flat-square&color=fc9375&labelColor=0b0b10" /></a>
+  Free. No account, no ads, and your log stays on your phone.
 </p>
 
 <p align="center">
+  <a href="https://github.com/dakshhpanchal/tapIn/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/github/v/release/dakshhpanchal/tapIn?style=for-the-badge&label=Download&color=e4713d&labelColor=0b0b0d" /></a>
+  <img alt="Android 8 and newer" src="https://img.shields.io/badge/Android-8%2B-ffffff?style=for-the-badge&labelColor=0b0b0d" />
+  <a href="LICENSE"><img alt="GPL-3.0 licence" src="https://img.shields.io/badge/licence-GPL--3.0-ffffff?style=for-the-badge&labelColor=0b0b0d" /></a>
+</p>
+
+<p align="center">
+  <a href="#what-it-does">What it does</a>
+  &nbsp;&nbsp;
   <a href="#install">Install</a>
-  &nbsp;·&nbsp;
-  <a href="#a-look-around">A look around</a>
-  &nbsp;·&nbsp;
-  <a href="#features">Features</a>
-  &nbsp;·&nbsp;
-  <a href="#open-food-facts">Open Food Facts</a>
-  &nbsp;·&nbsp;
+  &nbsp;&nbsp;
+  <a href="#privacy">Privacy</a>
+  &nbsp;&nbsp;
   <a href="#build-from-source">Build</a>
-  &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contributing</a>
+  &nbsp;&nbsp;
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dakshhpanchal/tapIn/releases/download/v1.0.0/tapIn-promo.mp4"><img alt="Logging a workout: last time's weight is already filled in, each set is ticked off, and the finished workout ends in a summary" src="docs/media/hero.gif" width="640" /></a>
+  <img alt="Five phones showing tapIn's Habits, Diary, Home, exercise chart and Trends screens" src="docs/media/film.webp" width="100%" />
 </p>
 
-<p align="center">
-  <a href="https://github.com/dakshhpanchal/tapIn/releases/download/v1.0.0/tapIn-promo.mp4"><b>▶ Watch the 66-second tour</b></a> <sub>(1080p, with sound)</sub>
-</p>
+## What it does
 
-tapIn logs what you eat against a calorie and macro target worked out from your body and goal, and runs your lifting plan from the same app. Both show up on the same Home screen, and everything stays on your phone, encrypted. It is for anyone who wants to see the whole picture, food and training, without handing it to a company.
-
-It is a fork of [OpenNutriTracker](https://github.com/simonoppowa/OpenNutriTracker) with a gym tracker, a redesigned look, and a set of changes to the food side. See [Credits](#credits).
-
-## Install
-
-Download the APK from the [latest release](https://github.com/dakshhpanchal/tapIn/releases/latest) and open it on your phone. Most phones need **arm64-v8a**; older 32-bit phones need **armeabi-v7a**. tapIn is not on an app store. Prefer to build it yourself? See [Build from source](#build-from-source).
-
-It installs next to OpenNutriTracker under its own app id, `com.tapin.app`, and never touches that app's data. The release notes list the signing certificate's SHA-256 so you can check the file.
-
-## A look around
-
-<table align="center">
+<table>
   <tr>
-    <td align="center" width="25%"><img alt="Home: the calorie ring, macros and today's workout" src="docs/media/shot_home.png" /></td>
-    <td align="center" width="25%"><img alt="Adding food from recent items, or searching, scanning and creating your own" src="docs/media/shot_add.png" /></td>
-    <td align="center" width="25%"><img alt="Gym tab with this week's sets per muscle and your workouts" src="docs/media/shot_gym.png" /></td>
-    <td align="center" width="25%"><img alt="Logging a workout with last time's weight and reps beside each set" src="docs/media/shot_log.png" /></td>
+    <td width="50%"><img alt="Close-up of the Home screen: calories left for the day" src="docs/media/food.webp" /></td>
+    <td width="50%">
+      <h3>Log what's on your plate</h3>
+      <p>Over 1,500 Indian foods and dishes, offline, counted the way you eat them: 2 rotis, 1 bowl of dal, 1 dosa. Packets go in by barcode.</p>
+      <p>Carbs, fat and protein sit against your own targets, along with fibre, iron, calcium and more.</p>
+    </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b><br />your day in one ring</sub></td>
-    <td align="center"><sub><b>Add food</b><br />search, scan or create</sub></td>
-    <td align="center"><sub><b>Gym</b><br />plans and weekly sets</sub></td>
-    <td align="center"><sub><b>Log</b><br />last time, right there</sub></td>
+    <td>
+      <h3>Know what to beat</h3>
+      <p>Every set shows last time's weight, reps and RIR right under today's boxes. Tick it, or do more.</p>
+      <p>The running workout stays on your lock screen, and every exercise keeps its own chart from the first session to the latest.</p>
+    </td>
+    <td><img alt="Two phones: an exercise chart, and every lift from first to latest" src="docs/media/gym.webp" /></td>
   </tr>
   <tr>
-    <td align="center"><img alt="Progress: workouts per week and each exercise's heaviest set from first workout to latest" src="docs/media/shot_progress.png" /></td>
-    <td align="center"><img alt="Trends: averages and calories against your goal, counting finished days only" src="docs/media/shot_trends.png" /></td>
-    <td align="center"><img alt="Home in dark mode" src="docs/media/shot_dark.png" /></td>
-    <td align="center"><img alt="Settings with separate switches for dark mode and Material You colours" src="docs/media/shot_settings.png" /></td>
+    <td><img alt="Close-up of the weight chart going down over two months" src="docs/media/trends.webp" /></td>
+    <td>
+      <h3>See the week, not the day</h3>
+      <p>Weekly averages for weight, calories, protein and steps, compared with the week before.</p>
+      <p>After about two weeks of logs, tapIn works out what you really burn from what you ate and what your weight did.</p>
+    </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Progress</b><br />what you actually lifted</sub></td>
-    <td align="center"><sub><b>Trends</b><br />finished days only</sub></td>
-    <td align="center"><sub><b>Dark</b><br />easy on the eyes</sub></td>
-    <td align="center"><sub><b>Yours</b><br />dark mode and colours</sub></td>
+    <td>
+      <h3>Keep the small things going</h3>
+      <p>Habits with any rhythm, reminders and home-screen widgets. Miss a day and the score dips. It doesn't reset.</p>
+      <p>Coming from Loop Habit Tracker? Import your backup.</p>
+    </td>
+    <td><img alt="Three phones showing the Habits list and one habit's calendar and score" src="docs/media/habits.webp" /></td>
   </tr>
 </table>
 
-<p align="center"><sub>Screens show generated sample data, not a real person's log.</sub></p>
+<p align="center"><sub>Every screen is the real app, filled with sample data.</sub></p>
 
-## Why tapIn
-
-|  | |
-| :-- | :-- |
-| **One app** | Food, water, fasting and workouts in one place, so a heavy training day and a calorie target are on the same screen. |
-| **Private** | No account to create. Your diary and workouts live in AES-256 encrypted storage with the key in the Android Keystore. No ads and no analytics SDKs. |
-| **Quick** | Each set shows what you lifted last time, a barcode scan finds a food in a second, and re-logging something you ate is one tap. |
-| **Portable** | Export everything as JSON and import it again. Your OpenNutriTracker data moves over in one step. |
-| **Open** | GPL-3.0 and built on open data from Open Food Facts, which you can add to and correct from inside the app. |
-
-## Features
+<details>
+<summary><b>The full feature list</b></summary>
 
 ### Food
 
 | | | |
 | :--: | :-- | :-- |
 | 🍎 | **Food logging** | Search Open Food Facts and the food databases built into the app, scan a barcode, or quick-add calories. Search puts the word you typed and the foods you eat most first, forgives small typos, and prefers your country's databases and Open Food Facts. A quick add reads as "1 serving", and any food can be taken off Recents from its menu without touching your diary. |
-| 🌍 | **Foods by region** | Fruit, vegetables and dishes differ from place to place, so the app carries food databases for several countries and searches yours first: the Indian Food Composition Tables and INDB for India, CoFID for the UK, the Canadian Nutrient File, AFCD for Australia, and USDA everywhere. They work offline. See [Food databases by region](#food-databases-by-region). |
+| 🌍 | **Foods by region** | Fruit, vegetables and dishes differ from place to place, so the app carries food databases for several countries and searches yours first: the Indian Food Composition Tables and INDB for India, CoFID for the UK, the Canadian Nutrient File, AFCD for Australia, and USDA everywhere. They work offline. They are listed under [More](#more). |
 | 🍽️ | **My foods** | Custom foods and recipes live together under one list. A recipe is a food made of ingredients, and a "New food" toggle covers both. Every food can have a photo, and a scanned product you edit is kept as your own version. Deleting a food or recipe never touches your diary. For a logged recipe you can change the ingredients of that one entry. |
 | 📓 | **Diary** | Breakfast, lunch, dinner and snacks on a calendar. Entries show the amount the way you logged it, such as "1.5 servings", not only grams. |
 | 🎯 | **Targets** | Type your calorie goal directly. Macros are three linked fields, in percent and grams, that rebalance together. |
@@ -131,50 +109,19 @@ It installs next to OpenNutriTracker under its own app id, `com.tapin.app`, and 
 
 ### Everywhere
 
-- A coral, lavender and indigo Material 3 look, taken from the app icon. **Dark mode** and **Material You colours** are two separate switches in Settings, so you can have either, both or neither.
-- Imports your data from OpenNutriTracker. See [Moving over from OpenNutriTracker](#moving-over-from-opennutritracker).
-- Add products to Open Food Facts and correct wrong ones. See [Open Food Facts](#open-food-facts).
+- **Dark mode** and **Material You colours** are two separate switches in Settings, so you can have either, both or neither.
+- Water, steps, an optional fasting timer, and separate profiles on one phone.
+- Imports your data from OpenNutriTracker, and adds or corrects products on Open Food Facts.
 
-## Food databases by region
+</details>
 
-Searching "banana" in Mumbai, Manchester and Montreal should not return the same food. tapIn carries several food databases inside the app, so they work offline and need no account or server, and it searches the ones for your region first. The region comes from your phone, and you can pick another in **Settings → Food databases**, where each database can also be switched off and its credit read.
+## Install
 
-| Database | For | Foods | Licence |
-| :-- | :-- | --: | :-- |
-| [USDA FoodData Central](https://fdc.nal.usda.gov) (SR Legacy and Foundation Foods) | everywhere | 8,004 | CC0, public domain |
-| [Indian Food Composition Tables 2017](https://www.nin.res.in/ebooks/IFCT2017.pdf), ICMR-NIN | India | 542 | Book values © ICMR-NIN; digital copy by Subhajit Sahu, AGPL-3.0 |
-| [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-) (Indian dishes) | India | 1,014 | None stated; published as "publicly and freely available" |
-| [CoFID](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) | UK, Ireland | 2,853 | Open Government Licence v3.0 |
-| [Canadian Nutrient File](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/nutrient-data.html) | Canada | 5,690 | Health Canada: free use with credit |
-| [Australian Food Composition Database](https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd) | Australia, New Zealand | 1,588 | CC BY 4.0 |
+1. Open the [latest release](https://github.com/dakshhpanchal/tapIn/releases/latest) on your phone.
+2. Download the file marked **arm64-v8a**. Older 32-bit phones need **armeabi-v7a**.
+3. Open it, and allow installs from your browser when Android asks.
 
-Open Food Facts stays on for products and barcodes. The Indian tables also keep local names, so searching "palak" finds spinach and "kela" finds banana.
-
-The databases are plain JSON files built by scripts in [`tool/food_packs`](tool/food_packs/README.md), which also explains how to add another country. Food data is reference data and can be wrong, so treat the numbers as estimates.
-
-## Open Food Facts
-
-Food search and barcode scans use [Open Food Facts](https://world.openfoodfacts.org/), a free database run by volunteers. tapIn can also give back to it:
-
-- **Add a missing product.** Scan a barcode that isn't found, tap **Add this product**, and enter what's on the package. If you're logged in you can then share it to Open Food Facts so the next person who scans it finds it.
-- **Correct a wrong one.** Open a product that came from Open Food Facts and tap the flag in the top bar.
-
-To do this, create a free account at [openfoodfacts.org](https://world.openfoodfacts.org/cgi/user.pl) and log in under **Settings → Data → Open Food Facts account**. Use your *username*, not your email.
-
-Things worth knowing:
-
-- Nothing is sent until you press Send on a form that shows you exactly what will be published. Implausible numbers (macros over 100 g per 100 g, sugars above carbs) are blocked first.
-- Uploads are public, under your username, and become open data.
-- Your password is stored encrypted on the phone and sent only to Open Food Facts, only when you log in or upload.
-- An account does not raise the read limits. If scans say Open Food Facts is busy, that is rate limiting, and trying again in a minute usually works.
-
-## Moving over from OpenNutriTracker
-
-1. In OpenNutriTracker, open **Settings → Export / Import App Data → Export**.
-2. Copy the zip to your phone, or open it from there.
-3. In tapIn, open **Settings → Export / Import App Data → Import** and pick the file.
-
-The two apps are separate installs, so your original data stays where it was. The export format is described in [`docs/export-format.md`](docs/export-format.md).
+To update, install the newer file over the old one. Your data stays. The release notes list the signing certificate's SHA-256 so you can check the file. tapIn is coming to Google Play.
 
 ## Privacy
 
@@ -202,6 +149,58 @@ This is the one row you can falsify yourself: your own server's access log settl
 
 **Permissions:** camera (barcode scanning, meal photos), photo library (meal photos, exports), notifications (daily reminder, fasting timer, and the running-workout card; Android 16 also lists a non-prompting Live Updates permission for it), and internet (Open Food Facts lookups). The regional food databases are inside the app, so searching them sends nothing anywhere.
 
+## More
+
+<details>
+<summary><b>Food databases by region</b></summary>
+
+Searching "banana" in Mumbai, Manchester and Montreal should not return the same food. tapIn carries several food databases inside the app, so they work offline and need no account or server, and it searches the ones for your region first. The region comes from your phone, and you can pick another in **Settings → Food databases**, where each database can also be switched off and its credit read.
+
+| Database | For | Foods | Licence |
+| :-- | :-- | --: | :-- |
+| [USDA FoodData Central](https://fdc.nal.usda.gov) (SR Legacy and Foundation Foods) | everywhere | 8,004 | CC0, public domain |
+| [Indian Food Composition Tables 2017](https://www.nin.res.in/ebooks/IFCT2017.pdf), ICMR-NIN | India | 542 | Book values © ICMR-NIN; digital copy by Subhajit Sahu, AGPL-3.0 |
+| [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-) (Indian dishes) | India | 1,000 | None stated; published as "publicly and freely available" |
+| [CoFID](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) | UK, Ireland | 2,853 | Open Government Licence v3.0 |
+| [Canadian Nutrient File](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/nutrient-data.html) | Canada | 5,690 | Health Canada: free use with credit |
+| [Australian Food Composition Database](https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd) | Australia, New Zealand | 1,588 | CC BY 4.0 |
+
+Open Food Facts stays on for products and barcodes. The Indian tables also keep local names, so searching "palak" finds spinach and "kela" finds banana.
+
+The databases are plain JSON files built by scripts in [`tool/food_packs`](tool/food_packs/README.md), which also explains how to add another country. Food data is reference data and can be wrong, so treat the numbers as estimates.
+
+</details>
+
+<details>
+<summary><b>Adding to Open Food Facts</b></summary>
+
+Food search and barcode scans use [Open Food Facts](https://world.openfoodfacts.org/), a free database run by volunteers. tapIn can also give back to it:
+
+- **Add a missing product.** Scan a barcode that isn't found, tap **Add this product**, and enter what's on the package. If you're logged in you can then share it to Open Food Facts so the next person who scans it finds it.
+- **Correct a wrong one.** Open a product that came from Open Food Facts and tap the flag in the top bar.
+
+To do this, create a free account at [openfoodfacts.org](https://world.openfoodfacts.org/cgi/user.pl) and log in under **Settings → Data → Open Food Facts account**. Use your *username*, not your email.
+
+Things worth knowing:
+
+- Nothing is sent until you press Send on a form that shows you exactly what will be published. Implausible numbers (macros over 100 g per 100 g, sugars above carbs) are blocked first.
+- Uploads are public, under your username, and become open data.
+- Your password is stored encrypted on the phone and sent only to Open Food Facts, only when you log in or upload.
+- An account does not raise the read limits. If scans say Open Food Facts is busy, that is rate limiting, and trying again in a minute usually works.
+
+</details>
+
+<details>
+<summary><b>Moving over from OpenNutriTracker</b></summary>
+
+1. In OpenNutriTracker, open **Settings → Export / Import App Data → Export**.
+2. Copy the zip to your phone, or open it from there.
+3. In tapIn, open **Settings → Export / Import App Data → Import** and pick the file.
+
+The two apps are separate installs, so your original data stays where it was. The export format is described in [`docs/export-format.md`](docs/export-format.md).
+
+</details>
+
 ## Build from source
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) (the version pinned in `pubspec.yaml`) and the Android SDK.
@@ -224,7 +223,7 @@ adb install -r build/app/outputs/flutter-apk/app-full-release.apk
 
 Release signing reads `android/key.properties`, which is gitignored. Keep your keystore backed up, because Android will refuse updates signed with a different key.
 
-**Try it with sample data.** The `develop` flavor is a separate app (`com.tapin.app.develop`) that wipes itself on every launch and fills in a year of demo food, a push/pull/legs plan and eight weeks of workouts. It never touches the real app's data. The screenshots above come from it:
+**Try it with sample data.** The `develop` flavor is a separate app (`com.tapin.app.develop`) that wipes itself on every launch and fills in a year of demo food, a push/pull/legs plan and eight weeks of workouts. It never touches the real app's data. It is where sample screenshots come from:
 
 ```sh
 flutter run --flavor develop -t lib/dev/main_dev.dart
@@ -232,7 +231,8 @@ flutter run --flavor develop -t lib/dev/main_dev.dart
 
 Run the checks with `flutter analyze` and `flutter test`.
 
-## Project layout
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 lib/
@@ -252,11 +252,13 @@ test/          unit, bloc and widget tests
 
 It follows OpenNutriTracker's clean-architecture split (data, domain, presentation) with `flutter_bloc` for state, `get_it` for dependency injection and encrypted `hive_ce` for storage. [AGENTS.md](AGENTS.md) has the conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) has how to send changes.
 
+</details>
+
 ## Credits
 
 tapIn is built on [**OpenNutriTracker**](https://github.com/simonoppowa/OpenNutriTracker) by Simon Oppowa and its contributors, and keeps its GPL-3.0 license. Most of what makes the food side work comes from them.
 
-Food data comes from [Open Food Facts](https://world.openfoodfacts.org/), available under the [ODbL](https://opendatacommons.org/licenses/odbl/), and from the regional databases listed in [Food databases by region](#food-databases-by-region): USDA FoodData Central; the Indian Food Composition Tables 2017 (Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K, ICMR-National Institute of Nutrition) as digitised by Subhajit Sahu; the Indian Nutrient Databank (Lindsay Jaacks et al.); McCance and Widdowson's Composition of Foods (UK government, Open Government Licence v3.0); the Canadian Nutrient File (Health Canada, 2015); and the Australian Food Composition Database (© Food Standards Australia New Zealand, CC BY 4.0). FSANZ and Health Canada do not endorse this app. Charts use [fl_chart](https://pub.dev/packages/fl_chart).
+Food data comes from [Open Food Facts](https://world.openfoodfacts.org/), available under the [ODbL](https://opendatacommons.org/licenses/odbl/), and from the regional databases listed in [More](#more): USDA FoodData Central; the Indian Food Composition Tables 2017 (Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K, ICMR-National Institute of Nutrition) as digitised by Subhajit Sahu; the Indian Nutrient Databank (Lindsay Jaacks et al.); McCance and Widdowson's Composition of Foods (UK government, Open Government Licence v3.0); the Canadian Nutrient File (Health Canada, 2015); and the Australian Food Composition Database (© Food Standards Australia New Zealand, CC BY 4.0). FSANZ and Health Canada do not endorse this app. Charts use [fl_chart](https://pub.dev/packages/fl_chart).
 
 Habits are a port of [**Loop Habit Tracker**](https://github.com/iSoron/uhabits) by Álinson Santos Xavier and its contributors, GPL-3.0: the way scores, streaks and frequencies are worked out, the look, the charts and the widgets follow it. Their icons are a few glyphs of [Font Awesome Free 5](https://fontawesome.com) (SIL OFL 1.1).
 
@@ -264,9 +266,6 @@ Habits are a port of [**Loop Habit Tracker**](https://github.com/iSoron/uhabits)
 
 > [!WARNING]
 > tapIn is not a medical application. The numbers are estimates and food data is not validated, so use it with care. If you have a health condition, are ill, pregnant or breastfeeding, talk to a professional before changing how you eat or train.
-
-> [!NOTE]
-> tapIn is a personal project under active development. Expect rough edges.
 
 ## License
 
