@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
@@ -34,6 +35,17 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
   static const int _maxGoalMl = 10000;
   static const int _stepMl = 100;
 
+  // The same in fluid ounces.
+  static const int _minGoalFlOz = 4;
+  static const int _maxGoalFlOz = 336;
+  static const int _stepFlOz = 4;
+
+  /// Whether the field and the slider are in fluid ounces. The goal itself
+  /// stays in ml.
+  bool _flOz = false;
+
+  int _shown(int ml) => WaterDisplay.fromMl(ml, fluidOunces: _flOz);
+
   bool _loaded = false;
   int _goalMl = ConfigEntity.defaultDailyWaterGoalMl;
   int _seedGoalMl = ConfigEntity.defaultDailyWaterGoalMl;
@@ -52,6 +64,15 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final flOz = WaterDisplay.usesFluidOunces(context);
+    if (flOz == _flOz) return;
+    _flOz = flOz;
+    if (_loaded) _controller.text = _shown(_goalMl).toString();
+  }
+
   Future<void> _load() async {
     final stored = await widget.settingsBloc.getDailyWaterGoalMl();
     final user = await locator<GetUserUsecase>().getUserData();
@@ -64,7 +85,7 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
     setState(() {
       _goalMl = initial;
       _seedGoalMl = seed;
-      _controller.text = initial.toString();
+      _controller.text = _shown(initial).toString();
       _loaded = true;
     });
   }
@@ -72,12 +93,17 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
   void _applyTextInput() {
     final parsed = int.tryParse(_controller.text);
     if (parsed == null) {
-      _controller.text = _goalMl.toString();
+      _controller.text = _shown(_goalMl).toString();
       return;
     }
-    final clamped = parsed.clamp(_minGoalMl, _maxGoalMl);
-    setState(() => _goalMl = clamped);
-    _controller.text = clamped.toString();
+    // Left as it was: a goal set in ml is not rounded to whole ounces.
+    if (parsed == _shown(_goalMl) && _goalMl >= _minGoalMl) return;
+    final goalMl = WaterDisplay.toMl(
+      parsed,
+      fluidOunces: _flOz,
+    ).clamp(_minGoalMl, _maxGoalMl);
+    setState(() => _goalMl = goalMl);
+    _controller.text = _shown(goalMl).toString();
   }
 
   Future<void> _save() async {
@@ -96,6 +122,8 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final min = _flOz ? _minGoalFlOz : _minGoalMl;
+    final max = _flOz ? _maxGoalFlOz : _maxGoalMl;
     return AlertDialog(
       scrollable: true,
       title: TitleWithReset(
@@ -107,7 +135,7 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
             onPressed: _loaded
                 ? () {
                     setState(() => _goalMl = _seedGoalMl);
-                    _controller.text = _goalMl.toString();
+                    _controller.text = _shown(_goalMl).toString();
                   }
                 : null,
             child: Text(s.buttonResetLabel),
@@ -139,7 +167,7 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     textAlign: TextAlign.right,
                     decoration: InputDecoration(
-                      suffixText: s.mlLabel,
+                      suffixText: WaterDisplay.unitLabel(context),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _applyTextInput(),
@@ -149,17 +177,21 @@ class _WaterGoalDialogState extends State<WaterGoalDialog> {
                 Semantics(
                   identifier: 'water-goal-slider',
                   child: Slider(
-                    min: _minGoalMl.toDouble(),
-                    max: _maxGoalMl.toDouble(),
-                    divisions: (_maxGoalMl - _minGoalMl) ~/ _stepMl,
-                    value: _goalMl.toDouble().clamp(
-                      _minGoalMl.toDouble(),
-                      _maxGoalMl.toDouble(),
-                    ),
-                    label: '$_goalMl ${s.mlLabel}',
+                    min: min.toDouble(),
+                    max: max.toDouble(),
+                    divisions: (max - min) ~/ (_flOz ? _stepFlOz : _stepMl),
+                    value: _shown(
+                      _goalMl,
+                    ).toDouble().clamp(min.toDouble(), max.toDouble()),
+                    label: WaterDisplay.formatWithUnit(context, _goalMl),
                     onChanged: (value) {
-                      setState(() => _goalMl = value.round());
-                      _controller.text = _goalMl.toString();
+                      setState(
+                        () => _goalMl = WaterDisplay.toMl(
+                          value.round(),
+                          fluidOunces: _flOz,
+                        ),
+                      );
+                      _controller.text = _shown(_goalMl).toString();
                     },
                   ),
                 ),

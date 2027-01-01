@@ -327,7 +327,10 @@ class _MaintenanceCardState extends State<MaintenanceCard> {
                             ),
                           )
                         : short.moreLoggedDays > 0
-                        ? s.maintenanceNeedsDays(short.moreLoggedDays)
+                        ? EnergyDisplay.inText(
+                            context,
+                            s.maintenanceNeedsDays(short.moreLoggedDays),
+                          )
                         : s.maintenanceNeedsWeights,
                     style: text.bodyMedium,
                   ),

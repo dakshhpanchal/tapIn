@@ -252,6 +252,7 @@ void runAppWithChangeNotifiers(
         ),
       ),
       ChangeNotifierProvider(
+        // The fluid unit follows from Home, which loads the food units.
         create: (_) => EnergyUnitProvider(usesKilojoules: savedUsesKilojoules),
       ),
     ],

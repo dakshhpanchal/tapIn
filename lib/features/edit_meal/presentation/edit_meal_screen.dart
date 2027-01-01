@@ -893,7 +893,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
         if (enteredKcal != null && enteredKcal > baseQty * 9) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
-                  'Kcal value seems too high for ${baseQty.toStringAsFixed(0)} g/ml')));
+                  'Energy value seems too high for ${baseQty.toStringAsFixed(0)} g/ml')));
           return;
         }
 

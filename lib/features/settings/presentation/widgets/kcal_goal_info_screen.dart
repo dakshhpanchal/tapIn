@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_breakdown_usecase.dart';
@@ -36,7 +39,18 @@ class KcalGoalInfoScreen extends StatefulWidget {
   /// can't drift apart.
   final KcalGoalBreakdownEntity? breakdown;
 
-  const KcalGoalInfoScreen({super.key, this.usecase, this.breakdown});
+  /// The units to show weights and heights in; the saved ones when null.
+  /// Onboarding passes the ones just picked.
+  final BodyWeightUnit? bodyWeightUnit;
+  final bool? usesImperialHeight;
+
+  const KcalGoalInfoScreen({
+    super.key,
+    this.usecase,
+    this.breakdown,
+    this.bodyWeightUnit,
+    this.usesImperialHeight,
+  });
 
   @override
   State<KcalGoalInfoScreen> createState() => _KcalGoalInfoScreenState();
@@ -44,6 +58,8 @@ class KcalGoalInfoScreen extends StatefulWidget {
 
 class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
   late final Future<KcalGoalBreakdownEntity> _breakdown;
+  late BodyWeightUnit _weightUnit = widget.bodyWeightUnit ?? BodyWeightUnit.kg;
+  late bool _imperialHeight = widget.usesImperialHeight ?? false;
 
   @override
   void initState() {
@@ -51,8 +67,19 @@ class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
     final provided = widget.breakdown;
     _breakdown = provided != null
         ? Future.value(provided)
-        : (widget.usecase ?? locator<GetKcalGoalBreakdownUsecase>())
-              .getBreakdown();
+        : _load();
+  }
+
+  Future<KcalGoalBreakdownEntity> _load() async {
+    // The units first, so the page never shows one unit and then another.
+    if (widget.bodyWeightUnit == null &&
+        locator.isRegistered<GetConfigUsecase>()) {
+      final config = await locator<GetConfigUsecase>().getConfig();
+      _weightUnit = config.bodyWeightUnit;
+      _imperialHeight = config.usesImperialHeightUnits;
+    }
+    return (widget.usecase ?? locator<GetKcalGoalBreakdownUsecase>())
+        .getBreakdown();
   }
 
   @override
@@ -78,11 +105,15 @@ class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: Dimens.spacing16),
-              _InputsCard(breakdown: breakdown),
+              _InputsCard(
+                breakdown: breakdown,
+                weightUnit: _weightUnit,
+                imperialHeight: _imperialHeight,
+              ),
               const SizedBox(height: Dimens.spacing12),
               _TdeeCard(breakdown: breakdown),
               const SizedBox(height: Dimens.spacing12),
-              _AdjustmentCard(breakdown: breakdown),
+              _AdjustmentCard(breakdown: breakdown, weightUnit: _weightUnit),
               const SizedBox(height: Dimens.spacing12),
               _ManualAdjustmentCard(breakdown: breakdown),
               const SizedBox(height: Dimens.spacing12),
@@ -145,7 +176,23 @@ class _KcalGoalInfoScreenState extends State<KcalGoalInfoScreen> {
 class _InputsCard extends StatelessWidget {
   final KcalGoalBreakdownEntity breakdown;
 
-  const _InputsCard({required this.breakdown});
+  final BodyWeightUnit weightUnit;
+  final bool imperialHeight;
+
+  const _InputsCard({
+    required this.breakdown,
+    required this.weightUnit,
+    required this.imperialHeight,
+  });
+
+  String _rate(S l10n, double kgPerWeek) {
+    final kg = l10n.weeklyWeightGoalKgPerWeek(kgPerWeek.toStringAsFixed(2));
+    return weightUnit == BodyWeightUnit.kg
+        ? kg
+        : l10n.weeklyWeightGoalLbsPerWeek(
+            (kgPerWeek * 2.20462).toStringAsFixed(2),
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,11 +206,11 @@ class _InputsCard extends StatelessWidget {
         ),
         _ValueRow(
           label: l10n.heightLabel,
-          value: '${breakdown.heightCM.toStringAsFixed(0)} ${l10n.cmLabel}',
+          value: explainedHeight(l10n, breakdown.heightCM, imperialHeight),
         ),
         _ValueRow(
           label: l10n.weightLabel,
-          value: '${breakdown.weightKG.toStringAsFixed(1)} ${l10n.kgLabel}',
+          value: explainedWeight(l10n, breakdown.weightKG, weightUnit),
         ),
         _ValueRow(
           label: l10n.activityLabel,
@@ -184,15 +231,16 @@ class _InputsCard extends StatelessWidget {
         if (breakdown.weeklyWeightGoalKg != null)
           _ValueRow(
             label: l10n.weeklyWeightGoalLabel,
-            value: l10n.weeklyWeightGoalKgPerWeek(
-              breakdown.weeklyWeightGoalKg!.toStringAsFixed(2),
-            ),
+            value: _rate(l10n, breakdown.weeklyWeightGoalKg!),
           ),
         if (breakdown.targetWeightKg != null)
           _ValueRow(
             label: l10n.profileTargetWeightLabel,
-            value:
-                '${breakdown.targetWeightKg!.toStringAsFixed(1)} ${l10n.kgLabel}',
+            value: explainedWeight(
+              l10n,
+              breakdown.targetWeightKg!,
+              weightUnit,
+            ),
           ),
       ],
     );
@@ -289,19 +337,34 @@ class _TdeeCard extends StatelessWidget {
 class _AdjustmentCard extends StatelessWidget {
   final KcalGoalBreakdownEntity breakdown;
 
-  const _AdjustmentCard({required this.breakdown});
+  final BodyWeightUnit weightUnit;
+
+  const _AdjustmentCard({required this.breakdown, required this.weightUnit});
 
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
     final usesWeeklyRate = breakdown.weeklyWeightGoalKg != null;
+    // The pounds versions are only written in English so far.
+    final pounds =
+        weightUnit != BodyWeightUnit.kg &&
+        Localizations.localeOf(context).languageCode == 'en';
     return _SectionCard(
       title: l10n.kcalGoalInfoAdjustmentSection,
       children: [
         Text(
           usesWeeklyRate
-              ? l10n.kcalGoalInfoAdjustmentExplanationWeekly
-              : l10n.kcalGoalInfoAdjustmentExplanationFlat,
+              ? EnergyDisplay.inText(
+                  context,
+                  pounds
+                      ? l10n.kcalGoalInfoAdjustmentExplanationWeeklyLb
+                      : l10n.kcalGoalInfoAdjustmentExplanationWeekly,
+                  rounded: true,
+                )
+              : EnergyDisplay.inText(
+                  context,
+                  l10n.kcalGoalInfoAdjustmentExplanationFlat,
+                ),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: Dimens.spacing12),
@@ -312,7 +375,9 @@ class _AdjustmentCard extends StatelessWidget {
         if (breakdown.taperChangedAdjustment) ...[
           const SizedBox(height: Dimens.spacing8),
           Text(
-            l10n.kcalGoalInfoTaperNote,
+            pounds
+                ? l10n.kcalGoalInfoTaperNoteLb
+                : l10n.kcalGoalInfoTaperNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -451,24 +516,33 @@ class _MacroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
-    final goalKcal = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    ).format(breakdown.totalKcalGoal.round());
+    final goal = EnergyDisplay.formatValue(context, breakdown.totalKcalGoal);
+    // Energy per gram in the unit shown, so the line adds up as written:
+    // 4 and 9 kcal, or 16.74 and 37.66 kJ.
+    String density(double kcalPerGram) {
+      final shown = EnergyDisplay.convert(context, kcalPerGram);
+      return shown == kcalPerGram
+          ? shown.toStringAsFixed(0)
+          : NumberFormat.decimalPatternDigits(
+              locale: Localizations.localeOf(context).toString(),
+              decimalDigits: 2,
+            ).format(shown);
+    }
     return _SectionCard(
       title: l10n.kcalGoalInfoMacroSection,
       children: [
         Text(
-          l10n.kcalGoalInfoMacroExplanation,
+          EnergyDisplay.inText(context, l10n.kcalGoalInfoMacroExplanation),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: Dimens.spacing12),
         _FormulaText.raw(
           text: '${l10n.carbsLabel}: '
-              '${_macroLine(goalKcal, breakdown.carbsFractionGoal, MacroCalc.carbsKcalPerGram, breakdown.carbsGoalGrams)}\n'
+              '${_macroLine(goal, breakdown.carbsFractionGoal, density(MacroCalc.carbsKcalPerGram), breakdown.carbsGoalGrams)}\n'
               '${l10n.fatLabel}: '
-              '${_macroLine(goalKcal, breakdown.fatsFractionGoal, MacroCalc.fatKcalPerGram, breakdown.fatsGoalGrams)}\n'
+              '${_macroLine(goal, breakdown.fatsFractionGoal, density(MacroCalc.fatKcalPerGram), breakdown.fatsGoalGrams)}\n'
               '${l10n.proteinLabel}: '
-              '${_macroLine(goalKcal, breakdown.proteinsFractionGoal, MacroCalc.proteinKcalPerGram, breakdown.proteinsGoalGrams)}',
+              '${_macroLine(goal, breakdown.proteinsFractionGoal, density(MacroCalc.proteinKcalPerGram), breakdown.proteinsGoalGrams)}',
         ),
         const Divider(height: Dimens.spacing20),
         _ValueRow(
@@ -495,15 +569,14 @@ class _MacroCard extends StatelessWidget {
   /// macro-split dialog edits them; the gram result comes from the entity,
   /// not from re-deriving it here.
   String _macroLine(
-    String goalKcal,
+    String goal,
     double fraction,
-    double kcalPerGram,
+    String density,
     double grams,
   ) {
     final pct = (fraction * 100).round();
-    final density = kcalPerGram.toStringAsFixed(0);
     // Grams round, like the dashboard's macro tiles.
-    return '$goalKcal × $pct % ÷ $density = ${grams.round()} g';
+    return '$goal × $pct % ÷ $density = ${grams.round()} g';
   }
 }
 
@@ -554,7 +627,12 @@ class _ValueRow extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
           const SizedBox(width: Dimens.spacing8),
-          Text(value, style: valueStyle),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.55,
+            ),
+            child: Text(value, textAlign: TextAlign.end, style: valueStyle),
+          ),
         ],
       ),
     );
@@ -619,8 +697,7 @@ String _adjustmentLabel(BuildContext context) => EnergyDisplay.withUnit(
     context, S.of(context).settingsKcalAdjustmentLabel);
 
 String _energy(BuildContext context, double kcal) =>
-    '${NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(EnergyDisplay.convert(context, kcal).round())} '
-    '${EnergyDisplay.unitLabel(context)}';
+    EnergyDisplay.formatWithUnit(context, kcal);
 
 /// Formats a stored kcal component with an explicit sign in the current
 /// display unit, so additions and subtractions in the breakdown read as

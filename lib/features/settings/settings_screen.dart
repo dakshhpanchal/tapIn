@@ -50,6 +50,7 @@ import 'package:opennutritracker/features/settings/presentation/widgets/ai_assis
 import 'package:opennutritracker/features/steps/data/steps_health_sync.dart';
 import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
 import 'package:opennutritracker/features/steps/presentation/steps_settings_actions.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -339,7 +340,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   identifier: 'settings-per-meal-share',
                   palette: palette,
                   icon: Icons.restaurant_menu_rounded,
-                  title: S.of(context).settingsPerMealKcalShareLabel,
+                  title: EnergyDisplay.inText(
+                    context,
+                    S.of(context).settingsPerMealKcalShareLabel,
+                  ),
                   onTap: () => _showPerMealKcalShareDialog(context),
                 ),
                 _SettingsTile(
@@ -852,6 +856,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (shouldUpdate == true) {
       _settingsBloc.setUsesImperialFoodUnits(selectedUsesImperial);
+      if (context.mounted) {
+        Provider.of<EnergyUnitProvider>(
+          context,
+          listen: false,
+        ).updateUsesFluidOunces(selectedUsesImperial);
+      }
       _settingsBloc.add(LoadSettingsEvent());
       _homeBloc.add(LoadItemsEvent());
       _diaryBloc.add(const LoadDiaryYearEvent());

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/low_kcal_warning_card.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/kcal_goal_info_screen.dart';
@@ -35,17 +35,23 @@ class OnboardingOverviewPageBody extends StatelessWidget {
     this.showLowKcalWarning = false,
     this.lowKcalWarningThreshold = 0,
     this.breakdown,
+    this.bodyWeightUnit = BodyWeightUnit.kg,
+    this.usesImperialHeight = false,
   });
+
+  /// As picked on the measurements page.
+  final BodyWeightUnit bodyWeightUnit;
+  final bool usesImperialHeight;
 
   @override
   Widget build(BuildContext context) {
     // #177: Stored calorie goal is always in kcal; only the displayed
     // number and unit-suffix change when the user prefers kJ.
     final usesKilojoules = context.watch<EnergyUnitProvider>().usesKilojoules;
-    final parsedKcalGoal = double.tryParse(calorieGoalDayString) ?? 0;
-    final displayGoalString = usesKilojoules
-        ? UnitCalc.kcalToKj(parsedKcalGoal).round().toString()
-        : calorieGoalDayString;
+    final parsedKcalGoal = double.tryParse(calorieGoalDayString);
+    final displayGoalString = parsedKcalGoal == null
+        ? calorieGoalDayString
+        : EnergyDisplay.formatValue(context, parsedKcalGoal);
     final perDayLabel = usesKilojoules
         ? S.of(context).onboardingKjPerDayLabel
         : S.of(context).onboardingKcalPerDayLabel;
@@ -219,7 +225,11 @@ class OnboardingOverviewPageBody extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => KcalGoalInfoScreen(breakdown: breakdown),
+                    builder: (_) => KcalGoalInfoScreen(
+                      breakdown: breakdown,
+                      bodyWeightUnit: bodyWeightUnit,
+                      usesImperialHeight: usesImperialHeight,
+                    ),
                   ),
                 ),
                 icon: const Icon(Icons.calculate_outlined, size: 18),

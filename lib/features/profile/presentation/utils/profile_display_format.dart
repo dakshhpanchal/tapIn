@@ -1,5 +1,6 @@
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Up to two decimals, as weights are entered, without trailing zeros:
 /// 72.45, 72.5, 72.
@@ -54,4 +55,34 @@ String formatBodyWeight(
       );
       return '$stones $stLabel ${formatProfileWeight(pounds, decimals: decimals)} $lbLabel';
   }
+}
+
+/// A weight on a page that explains a calculation: the user's unit, then the
+/// kilograms the formula uses. "172.8 lbs (78.4 kg)", or "78.4 kg".
+String explainedWeight(S s, double kg, BodyWeightUnit unit) {
+  final metric = '${kg.toStringAsFixed(1)} ${s.kgLabel}';
+  if (unit == BodyWeightUnit.kg) return metric;
+  final shown = formatBodyWeight(
+    kg,
+    unit,
+    kgLabel: s.kgLabel,
+    lbLabel: s.lbsLabel,
+    stLabel: s.stLabel,
+    decimals: 1,
+  );
+  return '$shown ($metric)';
+}
+
+/// A height the same way: "5 ft 9 in (175 cm)", or "175 cm".
+String explainedHeight(S s, double cm, bool imperial) {
+  final metric = '${cm.toStringAsFixed(0)} ${s.cmLabel}';
+  if (!imperial) return metric;
+  final shown = formatHeight(
+    cm,
+    true,
+    cmLabel: s.cmLabel,
+    ftLabel: s.ftLabel,
+    inLabel: s.inLabel,
+  );
+  return '$shown ($metric)';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class CaloriesProfileInfoDialog extends StatefulWidget {
@@ -35,7 +36,10 @@ class _CaloriesProfileInfoDialogState extends State<CaloriesProfileInfoDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              S.of(context).caloriesProfileInfoBody,
+              EnergyDisplay.inText(
+                context,
+                S.of(context).caloriesProfileInfoBody,
+              ),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),

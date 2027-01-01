@@ -22,6 +22,7 @@ import 'package:opennutritracker/features/meal_detail/util/quick_serving_option.
 import 'package:opennutritracker/features/weighing/pending_weighing.dart';
 import 'package:opennutritracker/features/weighing/weighing_flow.dart';
 import 'package:opennutritracker/features/weighing/weighing_store.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealDetailBottomSheet extends StatefulWidget {
@@ -287,7 +288,10 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                         ),
                       productMissingRequiredInfo
                           ? Text(
-                              S.of(context).missingProductInfo,
+                              EnergyDisplay.inText(
+                                context,
+                                S.of(context).missingProductInfo,
+                              ),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: Theme.of(context).colorScheme.error,

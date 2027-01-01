@@ -235,7 +235,7 @@ class WeightTrendChart extends StatelessWidget {
                     // Today's label always shows; the step before it steps
                     // aside when it would sit on top of it.
                     final lastX = (windowDays - 1).toDouble();
-                    if (value != lastX && lastX - value < labelInterval * 0.6) {
+                    if (value != lastX && lastX - value < labelInterval * 0.8) {
                       return const SizedBox.shrink();
                     }
                     final day = dayAt(value.toInt());

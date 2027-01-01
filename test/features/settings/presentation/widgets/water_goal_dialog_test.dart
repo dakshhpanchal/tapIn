@@ -8,6 +8,8 @@ import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/water_goal_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../fixture/user_entity_fixtures.dart';
 import '../../../../helpers/fake_reload_blocs.dart';
@@ -15,6 +17,7 @@ import '../../../../helpers/test_l10n.dart';
 
 class _FakeSettingsBloc extends Fake implements SettingsBloc {
   final List<String> calls;
+  int? savedMl;
 
   _FakeSettingsBloc(this.calls);
 
@@ -24,6 +27,7 @@ class _FakeSettingsBloc extends Fake implements SettingsBloc {
   @override
   Future<void> setDailyWaterGoalMl(int goalMl) async {
     await Future<void>.delayed(Duration.zero);
+    savedMl = goalMl;
     calls.add('setDailyWaterGoalMl');
   }
 }
@@ -88,4 +92,51 @@ void main() {
       expect(recorder.log.first, 'setDailyWaterGoalMl');
     },
   );
+
+  Future<_FakeSettingsBloc> openInFlOz(WidgetTester tester) async {
+    final bloc = _FakeSettingsBloc(recorder.log);
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => EnergyUnitProvider(usesFluidOunces: true),
+        child: MaterialApp(
+          localizationsDelegates: const [S.delegate],
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => WaterGoalDialog(
+                    settingsBloc: bloc,
+                    homeBloc: _FakeHomeBloc(),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    return bloc;
+  }
+
+  testWidgets('fl oz: saving untouched keeps the stored ml', (tester) async {
+    final bloc = await openInFlOz(tester);
+    expect(find.text('51'), findsOneWidget); // 1500 ml
+    expect(find.text('fl.oz'), findsOneWidget);
+    await tester.tap(find.text(l10nEn.dialogOKLabel));
+    await tester.pumpAndSettle();
+    expect(bloc.savedMl, 1500);
+  });
+
+  testWidgets('fl oz: a typed goal is stored in ml', (tester) async {
+    final bloc = await openInFlOz(tester);
+    await tester.enterText(find.byType(TextField), '64');
+    await tester.tap(find.text(l10nEn.dialogOKLabel));
+    await tester.pumpAndSettle();
+    expect(bloc.savedMl, 1893);
+  });
 }

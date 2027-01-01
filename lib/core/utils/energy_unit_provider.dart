@@ -11,7 +11,20 @@ import 'package:flutter/foundation.dart';
 class EnergyUnitProvider extends ChangeNotifier {
   bool usesKilojoules;
 
-  EnergyUnitProvider({this.usesKilojoules = false});
+  /// Water in fluid ounces instead of millilitres, following the food units
+  /// setting. Storage is always in ml.
+  bool usesFluidOunces;
+
+  EnergyUnitProvider({
+    this.usesKilojoules = false,
+    this.usesFluidOunces = false,
+  });
+
+  void updateUsesFluidOunces(bool usesFluidOunces) {
+    if (this.usesFluidOunces == usesFluidOunces) return;
+    this.usesFluidOunces = usesFluidOunces;
+    notifyListeners();
+  }
 
   void updateUsesKilojoules(bool usesKilojoules) {
     if (this.usesKilojoules == usesKilojoules) return;

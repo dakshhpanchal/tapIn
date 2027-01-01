@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
@@ -96,7 +97,11 @@ void main() {
     // Whatever the equations produce, the row must show that number. That is
     // why this reuses KcalGoalBreakdownEntity instead of recomputing.
     expect(
-      find.textContaining(breakdown.totalKcalGoal.toInt().toString()),
+      find.textContaining(
+        NumberFormat.decimalPattern(
+          'en',
+        ).format(breakdown.totalKcalGoal.round()),
+      ),
       findsWidgets,
     );
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -57,7 +58,11 @@ UserEntity _buildUser({
   );
 }
 
-Widget _wrap(KcalGoalBreakdownEntity breakdown, {bool usesKilojoules = false}) {
+Widget _wrap(
+  KcalGoalBreakdownEntity breakdown, {
+  bool usesKilojoules = false,
+  BodyWeightUnit? weightUnit,
+}) {
   return ChangeNotifierProvider(
     create: (_) => EnergyUnitProvider(usesKilojoules: usesKilojoules),
     child: MaterialApp(
@@ -68,7 +73,11 @@ Widget _wrap(KcalGoalBreakdownEntity breakdown, {bool usesKilojoules = false}) {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.supportedLocales,
-      home: KcalGoalInfoScreen(usecase: _FakeBreakdownUsecase(breakdown)),
+      home: KcalGoalInfoScreen(
+        usecase: _FakeBreakdownUsecase(breakdown),
+        bodyWeightUnit: weightUnit,
+        usesImperialHeight: weightUnit == null ? null : true,
+      ),
     ),
   );
 }
@@ -77,13 +86,16 @@ Future<void> _pump(
   WidgetTester tester,
   KcalGoalBreakdownEntity breakdown, {
   bool usesKilojoules = false,
+  BodyWeightUnit? weightUnit,
 }) async {
   // Tall viewport so the lazy ListView inflates every card — the tests
   // assert content across the whole screen, including the last cards.
   tester.view.physicalSize = const Size(1200, 4500);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_wrap(breakdown, usesKilojoules: usesKilojoules));
+  await tester.pumpWidget(
+    _wrap(breakdown, usesKilojoules: usesKilojoules, weightUnit: weightUnit),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -173,6 +185,38 @@ void main() {
       expect(find.text('470 g'), findsOneWidget);
       expect(find.text('87 g'), findsOneWidget);
       expect(find.text('118 g'), findsOneWidget);
+    });
+
+    testWidgets('pounds and feet, with the metric values the formula uses', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        KcalGoalBreakdownEntity.compute(
+          user: _buildUser(
+            weeklyWeightGoalKg: -0.5,
+            targetWeightKg: 76,
+            taperEnabled: true,
+          ),
+          totalKcalActivities: 0,
+        ),
+        weightUnit: BodyWeightUnit.lb,
+      );
+
+      expect(find.text('5 ft 11 in (180 cm)'), findsOneWidget);
+      expect(find.text('176.4 lbs (80.0 kg)'), findsOneWidget);
+      expect(find.text('167.6 lbs (76.0 kg)'), findsOneWidget);
+      expect(find.text('-1.10 lbs/Week'), findsOneWidget);
+      expect(find.textContaining('1 lb of body fat'), findsOneWidget);
+      expect(find.text(l10nEn.kcalGoalInfoTaperNoteLb), findsOneWidget);
+      // The equation stays metric.
+      expect(find.textContaining('14.2 × 80.0'), findsOneWidget);
+    });
+
+    testWidgets('the macro lines add up in kJ', (tester) async {
+      await _pump(tester, maleBreakdown(), usesKilojoules: true);
+      expect(find.textContaining('13,117 × 60 % ÷ 16.74 = 470 g'), findsOneWidget);
+      expect(find.textContaining('÷ 37.66 ='), findsOneWidget);
     });
 
     testWidgets('kJ mode converts summary rows but keeps the formula in kcal', (

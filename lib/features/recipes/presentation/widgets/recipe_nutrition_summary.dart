@@ -1,11 +1,13 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 
@@ -38,9 +40,6 @@ class RecipeNutritionSummary extends StatelessWidget {
     final energyTotalDisplay =
         usesKilojoules ? UnitCalc.kcalToKj(energyTotalKcal) : energyTotalKcal;
     final energyPer100Kcal = nutrimentsPer100.energyKcal100 ?? 0;
-    final energyPer100Display = usesKilojoules
-        ? UnitCalc.kcalToKj(energyPer100Kcal)
-        : energyPer100Kcal;
     final values = AutoSizeGroup();
     final labels = AutoSizeGroup();
     return AppCard(
@@ -101,7 +100,7 @@ class RecipeNutritionSummary extends StatelessWidget {
           Divider(height: Dimens.spacing24 + Dimens.spacing8, color: palette.border),
           Text(
             '${s.recipeNutritionPer100Label} · '
-            '${energyPer100Display.toStringAsFixed(0)} $energyLabel · '
+            '${EnergyDisplay.formatWithUnit(context, energyPer100Kcal)} · '
             '${s.carbsLabelShort.toUpperCase()} ${(nutrimentsPer100.carbohydrates100 ?? 0).toStringAsFixed(1)} g · '
             '${s.fatLabelShort.toUpperCase()} ${(nutrimentsPer100.fat100 ?? 0).toStringAsFixed(1)} g · '
             '${s.proteinLabelShort.toUpperCase()} ${(nutrimentsPer100.proteins100 ?? 0).toStringAsFixed(1)} g',
@@ -137,7 +136,9 @@ class _NutrientCell extends StatelessWidget {
     return Column(
       children: [
         AutoSizeText(
-          value.toStringAsFixed(0),
+          NumberFormat.decimalPattern(
+            Localizations.localeOf(context).toString(),
+          ).format(value.round()),
           group: values,
           maxLines: 1,
           minFontSize: 8,

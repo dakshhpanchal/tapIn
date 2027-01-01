@@ -16,17 +16,15 @@ import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/delete_dialog.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/custom_icons.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/widgets/daily_nutrient_panel.dart';
 import 'package:opennutritracker/features/diary/presentation/widgets/diary_sort_type.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/intake_vertical_list.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 class DayInfoWidget extends StatefulWidget {
   final DateTime selectedDay;
@@ -457,17 +455,9 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
   String _getCaloriesTrackedDisplayString(
       BuildContext context, TrackedDayEntity trackedDay) {
     final actualKcal = _allIntakes.fold(0.0, (sum, i) => sum + i.totalKcal);
-    final usesKilojoules =
-        context.watch<EnergyUnitProvider>().usesKilojoules;
     final clampedKcal = actualKcal < 0 ? 0.0 : actualKcal;
-    final displayActual = usesKilojoules
-        ? UnitCalc.kcalToKj(clampedKcal).round()
-        : clampedKcal.round();
-    final displayGoal = usesKilojoules
-        ? UnitCalc.kcalToKj(trackedDay.calorieGoal).round()
-        : trackedDay.calorieGoal.round();
-    final unit = usesKilojoules ? S.of(context).kjLabel : S.of(context).kcalLabel;
-    return '$displayActual/$displayGoal $unit';
+    return '${EnergyDisplay.formatValue(context, clampedKcal)}/'
+        '${EnergyDisplay.formatWithUnit(context, trackedDay.calorieGoal)}';
   }
 
   bool get _showsCurrentDay =>

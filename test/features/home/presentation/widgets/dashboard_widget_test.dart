@@ -154,7 +154,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('2651'), findsWidgets); // logged, whole number
+      expect(find.text('2,651'), findsWidgets); // logged, whole number
       expect(find.textContaining('Too Much'), findsNothing);
       expect(find.text('kcal Left'), findsOneWidget);
       expect(find.text('455/430 g'), findsNothing);

@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/domain/entity/meal_pattern_entity.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// #150: Split the daily kcal goal across breakfast / lunch / dinner /
@@ -168,7 +169,7 @@ class _PerMealKcalShareDialogState extends State<PerMealKcalShareDialog> {
         _snackPct.round();
     return AlertDialog(
       title: TitleWithReset(
-        title: s.settingsPerMealKcalShareLabel,
+        title: EnergyDisplay.inText(context, s.settingsPerMealKcalShareLabel),
         action: TextButton(
           onPressed: _loaded ? _reset : null,
           child: Text(s.buttonResetLabel),
@@ -185,7 +186,10 @@ class _PerMealKcalShareDialogState extends State<PerMealKcalShareDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    s.settingsPerMealKcalShareDescription,
+                    EnergyDisplay.inText(
+                      context,
+                      s.settingsPerMealKcalShareDescription,
+                    ),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),

@@ -31,6 +31,7 @@ import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.d
 import 'package:opennutritracker/features/trends/presentation/trends_calc.dart';
 import 'package:opennutritracker/features/steps/presentation/steps_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 
 class TrendsPage extends StatefulWidget {
   const TrendsPage({super.key});
@@ -90,6 +91,9 @@ class _TrendsView extends StatelessWidget {
         if (state is! TrendsLoaded) {
           return const Center(child: CircularProgressIndicator());
         }
+        // Read here: the charts also use them from a touch.
+        final flOz = WaterDisplay.usesFluidOunces(context);
+        final waterUnit = WaterDisplay.unitLabel(context);
         return ListView(
           padding: const EdgeInsets.fromLTRB(
               Dimens.spacing16, Dimens.spacing8, Dimens.spacing16, 96),
@@ -151,6 +155,7 @@ class _TrendsView extends StatelessWidget {
               rangeDays: state.windowDays,
               palette: palette,
               weightKg: trendWeights(state.weight).lastOrNull?.kg,
+              perPound: state.bodyWeightUnit == BodyWeightUnit.lb,
             ),
             const SizedBox(height: Dimens.spacing16),
             if (state.trackWater) ...[
@@ -163,8 +168,11 @@ class _TrendsView extends StatelessWidget {
                 palette: palette,
                 color: palette.proteinColor,
                 header: (avg, goal) =>
-                    '${formatSteps(context, avg)} / ${formatSteps(context, goal)} ml',
-                value: (n) => '${formatSteps(context, n)} ml',
+                    '${WaterDisplay.formatValue(context, avg)} / '
+                    '${WaterDisplay.formatWithUnit(context, goal)}',
+                value: (n) =>
+                    '${formatSteps(context, WaterDisplay.fromMl(n, fluidOunces: flOz))} '
+                    '$waterUnit',
               ),
               const SizedBox(height: Dimens.spacing16),
             ],
@@ -524,6 +532,7 @@ class _CaloriesTrendCard extends StatelessWidget {
             ),
           ),
           ),
+          _DateAxis(rangeDays: rangeDays, palette: palette),
         ],
       ),
     );
@@ -657,6 +666,7 @@ class _DailyAmountCard extends StatelessWidget {
               ),
             ),
           ),
+          _DateAxis(rangeDays: rangeDays, palette: palette),
         ],
       ),
       ),
@@ -671,11 +681,13 @@ class _MacrosTrendCard extends StatelessWidget {
 
   /// For protein per kg: the latest 7-day average weight, if any.
   final double? weightKg;
+  final bool perPound;
   const _MacrosTrendCard({
     required this.days,
     required this.palette,
     required this.rangeDays,
     this.weightKg,
+    this.perPound = false,
   });
 
   /// Over logged days only, as calories are, against the goals of the same
@@ -730,9 +742,13 @@ class _MacrosTrendCard extends StatelessWidget {
               Semantics(
                 identifier: 'trends-protein-per-kg',
                 child: Text(
-                  S.of(context).trendsProteinPerKgShort(
-                    (intake / weightKg!).toStringAsFixed(1),
-                  ),
+                  perPound
+                      ? S.of(context).trendsProteinPerLbShort(
+                          (intake / (weightKg! * 2.20462)).toStringAsFixed(2),
+                        )
+                      : S.of(context).trendsProteinPerKgShort(
+                          (intake / weightKg!).toStringAsFixed(1),
+                        ),
                   style: _rowNote(context, palette),
                 ),
               ),
@@ -941,6 +957,74 @@ String _energy(BuildContext context, double shown) =>
     // Without listening: this also runs from a touch on a chart.
     '${EnergyDisplay.unitLabelStatic(context)}';
 
+/// A date as short as the range allows: "Dec 3", or "Dec 2026" over a year
+/// or so.
+DateFormat _axisFormat(BuildContext context, int days) {
+  final locale = Localizations.localeOf(context).toString();
+  return days > 300 ? DateFormat.yMMM(locale) : DateFormat.MMMd(locale);
+}
+
+/// How many bars apart dates can stand under a bar chart [width] wide without
+/// touching: counted back from the last bar, and the outermost ones pushed in
+/// from the edges.
+int _labelStep(List<double> widths, double width) {
+  const gap = 8.0;
+  final slot = width / widths.length;
+  for (var step = 1; step < widths.length; step++) {
+    var edge = double.infinity;
+    var fits = true;
+    for (var i = widths.length - 1; i >= 0 && fits; i -= step) {
+      final w = widths[i];
+      final left = (slot * (i + 0.5) - w / 2).clamp(
+        0.0,
+        w < width ? width - w : 0.0,
+      );
+      fits = left + w + gap <= edge;
+      edge = left;
+    }
+    if (fits) return step;
+  }
+  return widths.length;
+}
+
+/// The dates under a daily chart: its first, middle and last day, below where
+/// they are drawn.
+class _DateAxis extends StatelessWidget {
+  final int rangeDays;
+  final AppPalette palette;
+  const _DateAxis({required this.rangeDays, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    final end = trendsEndDay();
+    final format = _axisFormat(context, rangeDays);
+    Widget label(int daysBack, AlignmentGeometry at) => Expanded(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: at,
+        child: Text(
+          format.format(DateTime(end.year, end.month, end.day - daysBack)),
+          maxLines: 1,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: palette.textMuted),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimens.spacing8),
+      child: Row(
+        children: [
+          if (rangeDays > 1)
+            label(rangeDays - 1, AlignmentDirectional.centerStart),
+          if (rangeDays > 2) label((rangeDays - 1) ~/ 2, Alignment.center),
+          label(0, AlignmentDirectional.centerEnd),
+        ],
+      ),
+    );
+  }
+}
+
 /// The day at [x] on a chart whose last point is [end].
 String _dayOf(BuildContext context, DateTime end, int days, double x) =>
     DateFormat.MMMEd(Localizations.localeOf(context).toString()).format(
@@ -1134,6 +1218,7 @@ class _SummaryCardState extends State<_SummaryCard> {
     String kcal(double v) => NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     ).format(EnergyDisplay.convert(context, v).round());
+    final perPound = widget.bodyWeightUnit == BodyWeightUnit.lb;
     final tiles = <(String, String)>[];
     if (stats != null) {
       tiles
@@ -1147,8 +1232,10 @@ class _SummaryCardState extends State<_SummaryCard> {
       }
       if (userWeightKg > 0) {
         tiles.add((
-          s.trendsProteinPerKgLabel,
-          '${(stats.avgProtein / userWeightKg).toStringAsFixed(1)} g',
+          perPound ? s.trendsProteinPerLbLabel : s.trendsProteinPerKgLabel,
+          perPound
+              ? '${(stats.avgProtein / (userWeightKg * 2.20462)).toStringAsFixed(2)} g'
+              : '${(stats.avgProtein / userWeightKg).toStringAsFixed(1)} g',
         ));
       }
       if (weight != null) {
@@ -1386,14 +1473,69 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
           if (periods.isEmpty)
             Text('—', style: text.bodyMedium?.copyWith(color: palette.textMuted))
           else ...[
-            SizedBox(
-              height: 140,
+            LayoutBuilder(
+              builder: (context, box) {
+              // Each bar is a week, named by its first day. Counted back from
+              // the newest, as many as fit next to each other.
+              // Weeks, so their days, until there are so many that the year says
+              // more.
+              final format = _axisFormat(context, periods.length * 7);
+              final labelHeight = MediaQuery.textScalerOf(context).scale(16);
+              final labelStyle = text.labelSmall?.copyWith(
+                color: palette.textMuted,
+              );
+              final labels = [
+                for (final p in periods)
+                  format.format(
+                    periodSpan(p.start, _monthly, windowStart, windowEnd).start,
+                  ),
+              ];
+              final every = _labelStep(
+                [
+                  for (final l in labels)
+                    (TextPainter(
+                      text: TextSpan(text: l, style: labelStyle),
+                      textDirection: Directionality.of(context),
+                      textScaler: MediaQuery.textScalerOf(context),
+                      maxLines: 1,
+                    )..layout()).width,
+                ],
+                box.maxWidth,
+              );
+              return SizedBox(
+              height: 148 + labelHeight,
               child: BarChart(
                 BarChartData(
                   maxY: EnergyDisplay.convert(context, maxKcal) * 1.15 + 1,
+                  // Even slots, as [_labelStep] counts on.
+                  alignment: BarChartAlignment.spaceAround,
                   gridData: const FlGridData(show: false),
                   borderData: FlBorderData(show: false),
-                  titlesData: const FlTitlesData(show: false),
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(),
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 8 + labelHeight,
+                        getTitlesWidget: (x, meta) {
+                          final i = x.toInt();
+                          if ((periods.length - 1 - i) % every != 0) {
+                            return const SizedBox.shrink();
+                          }
+                          return SideTitleWidget(
+                            meta: meta,
+                            fitInside: SideTitleFitInsideData.fromTitleMeta(
+                              meta,
+                              distanceFromEdge: 0,
+                            ),
+                            child: Text(labels[i], style: labelStyle),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                   barTouchData: BarTouchData(
                     touchTooltipData: ChartTooltip.barData(
                       context,
@@ -1419,6 +1561,8 @@ class _PeriodAveragesCardState extends State<_PeriodAveragesCard> {
                   ],
                 ),
               ),
+              );
+              },
             ),
           ],
         ],
@@ -1664,7 +1808,7 @@ class _CheckinCardState extends State<_CheckinCard> {
             sub: r.proteinPerKg == null
                 ? s.proteinLabel
                 : '${s.proteinLabel}${isNarrow(context) ? '\n' : ', '}'
-                      '${r.proteinPerKg!.toStringAsFixed(1)} g/kg',
+                      '${widget.bodyWeightUnit == BodyWeightUnit.lb ? '${(r.proteinPerKg! / 2.20462).toStringAsFixed(2)} g/lb' : '${r.proteinPerKg!.toStringAsFixed(1)} g/kg'}',
           ),
         if (widget.trackSteps)
           r.avgSteps == null

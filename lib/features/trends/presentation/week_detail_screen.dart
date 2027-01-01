@@ -24,6 +24,7 @@ import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_calc.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// One week, day by day: what was eaten against each day's goal, the macros,
@@ -294,7 +295,10 @@ class _WeekDetailScreenState extends State<WeekDetailScreen> {
       if (trackWater && water.isNotEmpty)
         (
           'Avg Water',
-          '${NumberFormat.decimalPattern(locale).format((water.reduce((a, b) => a + b) / water.length).round())} ml',
+          WaterDisplay.formatWithUnit(
+            context,
+            water.reduce((a, b) => a + b) / water.length,
+          ),
         ),
       if (trackSteps && steps.isNotEmpty)
         (
@@ -543,7 +547,7 @@ class _DayCard extends StatelessWidget {
             if (waterMl != null && waterMl! > 0)
               line(
                 S.of(context).trendsWaterLabel,
-                '${NumberFormat.decimalPattern(locale).format(waterMl)} ml',
+                WaterDisplay.formatWithUnit(context, waterMl!),
               ),
             if (onEditSteps != null)
               Padding(

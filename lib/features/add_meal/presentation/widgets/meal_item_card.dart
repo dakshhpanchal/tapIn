@@ -1,8 +1,5 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
-import 'package:provider/provider.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
@@ -18,6 +15,7 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/favourite_toggle_button.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
+import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealItemCard extends StatelessWidget {
@@ -202,13 +200,8 @@ class MealItemCard extends StatelessWidget {
   String? _energy(BuildContext context) {
     final kcal = mealEntity.nutriments.energyKcal100;
     if (kcal == null || mealEntity.isQuickAdd) return null;
-    final useKj =
-        context.watch<EnergyUnitProvider?>()?.usesKilojoules ?? false;
     final s = S.of(context);
-    final value = useKj
-        ? '${UnitCalc.kcalToKj(kcal).round()} ${s.kjLabel}'
-        : '${kcal.round()} ${s.kcalLabel}';
-    return '$value / 100 ${mealEntity.isLiquid ? s.milliliterUnit : s.gramUnit}';
+    return '${EnergyDisplay.formatWithUnit(context, kcal)} / 100 ${mealEntity.isLiquid ? s.milliliterUnit : s.gramUnit}';
   }
 
   Widget _buildThumbnail() {

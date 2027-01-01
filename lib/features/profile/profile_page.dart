@@ -33,6 +33,7 @@ import 'package:opennutritracker/features/profile/presentation/widgets/set_weigh
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/water_goal_dialog.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -113,6 +114,8 @@ class _ProfilePageState extends State<ProfilePage> {
         BMIOverview(
           bmiValue: userBMIEntity.bmiValue,
           nutritionalStatus: userBMIEntity.nutritionalStatus,
+          bodyWeightUnit: bodyWeightUnit,
+          usesImperialHeight: usesImperialHeightUnits,
         ),
         const SizedBox(height: Dimens.spacing32),
         SectionHeader(label: S.of(context).goalLabel, palette: palette),
@@ -259,7 +262,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 palette: palette,
                 icon: Icons.water_drop_rounded,
                 title: S.of(context).settingsWaterGoalLabel,
-                subtitle: '$effectiveWaterGoalMl ${S.of(context).mlLabel}',
+                subtitle: WaterDisplay.formatWithUnit(
+                  context,
+                  effectiveWaterGoalMl,
+                ),
                 onTap: () => _showWaterGoalDialog(context),
               ),
             ],

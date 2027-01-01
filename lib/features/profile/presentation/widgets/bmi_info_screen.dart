@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
+import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/presentation/sources_screen.dart';
@@ -24,7 +26,16 @@ class BmiInfoScreen extends StatefulWidget {
   /// get the locator-registered usecase.
   final GetUserUsecase? userUsecase;
 
-  const BmiInfoScreen({super.key, this.userUsecase});
+  /// The units on the Profile tab. The formula itself stays metric.
+  final BodyWeightUnit bodyWeightUnit;
+  final bool usesImperialHeight;
+
+  const BmiInfoScreen({
+    super.key,
+    this.userUsecase,
+    this.bodyWeightUnit = BodyWeightUnit.kg,
+    this.usesImperialHeight = false,
+  });
 
   @override
   State<BmiInfoScreen> createState() => _BmiInfoScreenState();
@@ -69,13 +80,19 @@ class _BmiInfoScreenState extends State<BmiInfoScreen> {
                 children: [
                   _ValueRow(
                     label: l10n.heightLabel,
-                    value:
-                        '${user.heightCM.toStringAsFixed(0)} ${l10n.cmLabel}',
+                    value: explainedHeight(
+                      l10n,
+                      user.heightCM,
+                      widget.usesImperialHeight,
+                    ),
                   ),
                   _ValueRow(
                     label: l10n.weightLabel,
-                    value:
-                        '${user.weightKG.toStringAsFixed(1)} ${l10n.kgLabel}',
+                    value: explainedWeight(
+                      l10n,
+                      user.weightKG,
+                      widget.bodyWeightUnit,
+                    ),
                   ),
                 ],
               ),

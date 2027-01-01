@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/log_water_dialog.dart';
-import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 
 /// #32: hydration chip that sits next to the weight chip on the home
 /// screen. Reads `waterMlToday` and `waterGoalMl` from `HomeLoadedState`
@@ -20,7 +20,9 @@ class QuickWaterWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = S.of(context).waterChipLabel(waterMlToday, waterGoalMl);
+    final label =
+        '${WaterDisplay.formatValue(context, waterMlToday)} / '
+        '${WaterDisplay.formatWithUnit(context, waterGoalMl)}';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final accent = Theme.of(context).colorScheme.primary;

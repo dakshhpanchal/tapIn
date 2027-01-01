@@ -36,6 +36,7 @@ import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
 import 'package:opennutritracker/features/weighing/pending_weighings_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -71,8 +72,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeBloc, HomeState>(
+    return BlocConsumer<HomeBloc, HomeState>(
       bloc: _homeBloc,
+      // Home reloads whenever the settings, the profile or a backup change,
+      // so the water unit follows the food units from here.
+      listener: (context, state) {
+        if (state is HomeLoadedState) {
+          context.read<EnergyUnitProvider?>()?.updateUsesFluidOunces(
+            state.usesImperialUnits,
+          );
+        }
+      },
       builder: (context, state) {
         if (state is HomeInitial) {
           _homeBloc.add(const LoadItemsEvent());

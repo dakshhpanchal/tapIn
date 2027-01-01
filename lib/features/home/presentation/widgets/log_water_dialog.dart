@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/core/utils/water_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// #32: simple "how much did you just drink?" dialog. A slider feels
@@ -18,6 +20,11 @@ class LogWaterDialog extends StatefulWidget {
   static const int sliderDivisions = sliderMaxMl ~/ sliderStepMl;
   static const int sliderDefaultMl = 250;
 
+  // The same in fluid ounces: up to about a litre, an ounce at a time, from
+  // a cup.
+  static const int sliderMaxFlOz = 34;
+  static const int sliderDefaultFlOz = 8;
+
   const LogWaterDialog({super.key});
 
   @override
@@ -25,11 +32,25 @@ class LogWaterDialog extends StatefulWidget {
 }
 
 class _LogWaterDialogState extends State<LogWaterDialog> {
-  double _selectedMl = LogWaterDialog.sliderDefaultMl.toDouble();
+  /// The amount on the slider, in the unit shown; null until it is moved.
+  double? _selected;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final flOz = WaterDisplay.usesFluidOunces(context);
+    final selected =
+        _selected ??
+        (flOz
+                ? LogWaterDialog.sliderDefaultFlOz
+                : LogWaterDialog.sliderDefaultMl)
+            .toDouble();
+    final max = flOz
+        ? LogWaterDialog.sliderMaxFlOz
+        : LogWaterDialog.sliderMaxMl;
+    final amount = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    ).format(selected.round());
     return AlertDialog(
       scrollable: true,
       shape: Dimens.shapeL,
@@ -42,9 +63,9 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
             identifier: 'log-water-reset',
             container: true,
             child: TextButton(
-              onPressed: _selectedMl == 0
+              onPressed: selected == 0
                   ? null
-                  : () => setState(() => _selectedMl = 0),
+                  : () => setState(() => _selected = 0),
               child: Text(s.buttonResetLabel),
             ),
           ),
@@ -55,7 +76,12 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            s.logWaterAmountLabel(_selectedMl.round()),
+            WaterDisplay.withUnit(
+              context,
+              s
+                  .logWaterAmountLabel(selected.round())
+                  .replaceFirst('${selected.round()}', amount),
+            ),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: Theme.of(context).colorScheme.primaryText,
@@ -66,13 +92,13 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
           Semantics(
             identifier: 'log-water-slider',
             child: Slider(
-              value: _selectedMl,
+              value: selected,
               min: 0,
-              max: LogWaterDialog.sliderMaxMl.toDouble(),
-              divisions: LogWaterDialog.sliderDivisions,
-              label: '${_selectedMl.round()} ml',
+              max: max.toDouble(),
+              divisions: flOz ? max : LogWaterDialog.sliderDivisions,
+              label: '$amount ${WaterDisplay.unitLabel(context)}',
               onChanged: (value) {
-                setState(() => _selectedMl = value);
+                setState(() => _selected = value);
               },
             ),
           ),
@@ -100,7 +126,9 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
         Semantics(
           identifier: 'log-water-save',
           child: FilledButton(
-            onPressed: _onSavePressed,
+            onPressed: () => _onSavePressed(
+              WaterDisplay.toMl(selected.round(), fluidOunces: flOz),
+            ),
             child: Text(s.dialogOKLabel),
           ),
         ),
@@ -108,8 +136,7 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
     );
   }
 
-  Future<void> _onSavePressed() async {
-    final amount = _selectedMl.round();
+  Future<void> _onSavePressed(int amount) async {
     final navigator = Navigator.of(context);
     if (amount > 0) {
       await locator<HomeBloc>().addWaterIntake(amount);

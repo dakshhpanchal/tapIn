@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // What was supplied shows; Burned is gone, as activities are not tracked.
-    expect(find.text('1500'), findsOneWidget);
+    expect(find.text('1,500'), findsOneWidget);
     expect(find.text('500'), findsNothing);
 
     // Verify that the kcal left label is displayed as AnimatedFlipCounter

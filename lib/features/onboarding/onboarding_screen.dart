@@ -331,6 +331,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     "?",
             setButtonActive: _setOverviewPageContent,
             breakdown: _onboardingBloc.getOverviewBreakdown(),
+            bodyWeightUnit: _onboardingBloc.userSelection.bodyWeightUnit,
+            usesImperialHeight:
+                _onboardingBloc.userSelection.heightUsesImperial,
             showLowKcalWarning:
                 _onboardingBloc.isOverviewBelowRecommendedKcalFloor(),
             lowKcalWarningThreshold:

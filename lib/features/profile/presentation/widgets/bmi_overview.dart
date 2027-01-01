@@ -1,5 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -12,10 +13,16 @@ class BMIOverview extends StatelessWidget {
   final double bmiValue;
   final UserNutritionalStatus nutritionalStatus;
 
+  /// The units on the Profile tab, for the page behind the help icon.
+  final BodyWeightUnit bodyWeightUnit;
+  final bool usesImperialHeight;
+
   const BMIOverview({
     super.key,
     required this.bmiValue,
     required this.nutritionalStatus,
+    this.bodyWeightUnit = BodyWeightUnit.kg,
+    this.usesImperialHeight = false,
   });
 
   @override
@@ -80,7 +87,12 @@ class BMIOverview extends StatelessWidget {
               // the user's own numbers and the full WHO classification —
               // richer than the static dialog this icon used to show.
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const BmiInfoScreen()),
+                MaterialPageRoute<void>(
+                  builder: (_) => BmiInfoScreen(
+                    bodyWeightUnit: bodyWeightUnit,
+                    usesImperialHeight: usesImperialHeight,
+                  ),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(Dimens.spacing4),

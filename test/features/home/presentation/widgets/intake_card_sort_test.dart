@@ -109,12 +109,12 @@ void main() {
     await tester.pumpWidget(wrap(DiarySortType.protein, kj: true));
     await tester.pump();
     expect(find.text('7.5 g Protein'), findsOneWidget);
-    expect(find.text('1255 kJ'), findsOneWidget);
+    expect(find.text('1,255 kJ'), findsOneWidget);
     await tester.pumpWidget(wrap(DiarySortType.fat, kj: true));
     await tester.pump();
     expect(find.text('7.5 g Protein'), findsNothing);
     expect(find.text('15.0 g Fat'), findsOneWidget);
-    expect(find.text('1255 kJ'), findsOneWidget);
+    expect(find.text('1,255 kJ'), findsOneWidget);
   });
   testWidgets('missing macros match the zero used for sorting', (tester) async {
     await tester.pumpWidget(wrap(DiarySortType.protein, missing: true));

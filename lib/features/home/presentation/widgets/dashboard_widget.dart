@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -119,6 +120,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
       kcalValue = kcalLeft;
       gaugeValue = goalWhole > 0 ? (goalWhole - kcalLeft) / goalWhole : 0;
     }
+    final number = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    );
     final displayValue = usesKilojoules ? UnitCalc.kcalToKj(kcalValue) : kcalValue;
     final displaySupplied = usesKilojoules
         ? UnitCalc.kcalToKj(widget.totalKcalSupplied)
@@ -154,7 +158,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                         Expanded(
                           child: _MiniStat(
                             icon: Icons.arrow_downward_rounded,
-                            value: '${displaySupplied.round()}',
+                            value: number.format(displaySupplied.round()),
                             label: S.of(context).suppliedLabel,
                             color: palette.proteinColor,
                           ),
@@ -173,7 +177,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                       child: Center(
                         child: Semantics(
                           identifier: 'home-kcal-gauge',
-                          label: '${displayValue.round()} $kcalLabelText',
+                          label: '${number.format(displayValue.round())} $kcalLabelText',
                           hint: S.of(context).settingsKcalGoalInfoLabel,
                           button: true,
                           excludeSemantics: true,
@@ -216,6 +220,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                                       duration: const Duration(milliseconds: 800),
                                       curve: AppMotion.emphasized,
                                       value: displayValue.round(),
+                                      thousandSeparator:
+                                          number.symbols.GROUP_SEP,
                                       textStyle: textTheme.displaySmall?.copyWith(height: 1),
                                     ),
                                     const SizedBox(height: 2),
