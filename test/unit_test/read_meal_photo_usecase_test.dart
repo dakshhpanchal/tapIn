@@ -125,7 +125,7 @@ subject({
   if (ownServer) {
     storage.store['AiProviderTag'] = 'ownServer';
     storage.store['AiEndpointTag.ownServer'] =
-        'http://192.168.1.5:11434/v1/chat/completions';
+        'https://192.168.1.5:11434/v1/chat/completions';
     storage.store['AiModelTag.ownServer'] = 'gemma3:4b';
     storage.store['AiAssistEnabledTag'] = enabled ? 'true' : 'false';
   }
@@ -278,7 +278,7 @@ void main() {
         final s = subject(
           apiKey: 'k',
           throws: const MealInterpreterException(
-            'plaintext to a public address',
+            'address without https',
             failure: MealInterpreterFailure.insecureDestination,
           ),
         );
@@ -364,7 +364,7 @@ void main() {
         final reading = s.useCase.read(_photo);
         await s.interpreter.entered.future;
         await s.credentials.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.9:11434',
+          endpoint: 'https://192.168.1.9:11434',
           model: 'gemma3:4b',
           provider: AiProvider.ownServer,
         );

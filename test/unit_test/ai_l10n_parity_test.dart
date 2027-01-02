@@ -34,20 +34,18 @@ void main() {
     // #774.
     'bulkAddModelTimedOutLabel',
     // #758.
-    'bulkAddModelInsecureServerLabel',
+    'bulkAddModelHttpsLabel',
     // #756
     'aiAssistProviderOwnServerLabel',
     'aiAssistEndpointFieldLabel',
     'aiAssistModelFieldLabel',
     'aiAssistDisclosureOwnServerSecure',
-    'aiAssistDisclosureOwnServerPlaintext',
     // What the dialog says instead of storing an address that can never be
     // requested, or a server with no model to ask for.
-    'aiAssistEndpointInvalidLabel',
+    'aiAssistEndpointHttpsLabel',
     'aiAssistModelRequiredLabel',
     // #780. The setup check, reported per capability — and the save-time
     // refusal folded in from #758.
-    'aiAssistEndpointPublicPlaintextLabel',
     'aiAssistProbeSectionLabel',
     'aiAssistProbeRunningLabel',
     'aiAssistProbeCheckLabel',
@@ -72,7 +70,7 @@ void main() {
     'aiAssistModelsUnreachableLabel',
     'aiAssistModelsEmptyLabel',
     'aiAssistModelsRejectedLabel',
-    'aiAssistModelsInsecureLabel',
+    'aiAssistModelsHttpsLabel',
   ];
   final arb = {
     for (final locale in locales)
@@ -304,45 +302,6 @@ void main() {
             'a destination cell reading "$destination" claims the data '
             'does not leave, and it does',
       );
-    }
-  });
-
-  test('the plaintext clause promises no boundary nobody enforces', () {
-    // It used to end *"it is only permitted because it stays on your own
-    // network"*, which asserts two things the app does not do: it permits
-    // plain HTTP to any host, and it cannot know where that host is. On a
-    // LAN address the sentence was accidentally reassuring; on
-    // `http://example.com` it was simply false, in nine languages, at the
-    // moment the user is agreeing to send their meals there.
-    //
-    // #758 may yet restrict plain HTTP to private addresses. Until something
-    // checks, nothing here may say it has been checked — and if #758 lands,
-    // the sentence it earns is a new one rather than this one returning.
-    //
-    // Narrow in the same way the on-device guard above is narrow, and for the
-    // same reason: these are the two languages this repo can vouch for
-    // phrase by phrase. The untranslated-English check above catches a slot
-    // that still holds the source; a reviewer keeps the other languages
-    // honest.
-    const forbidden = [
-      'your own network',
-      'stays on your network',
-      'only permitted because',
-      'deinem eigenen netzwerk',
-      'nur erlaubt, weil',
-    ];
-    for (final locale in localesWith([
-      'aiAssistDisclosureOwnServerPlaintext',
-    ])) {
-      final value =
-          arb[locale]!['aiAssistDisclosureOwnServerPlaintext'] as String;
-      for (final phrase in forbidden) {
-        expect(
-          value.toLowerCase(),
-          isNot(contains(phrase)),
-          reason: '$locale claims a network boundary the app never checks',
-        );
-      }
     }
   });
 

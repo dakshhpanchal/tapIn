@@ -355,7 +355,7 @@ void main() {
       backing.store['AiAssistEnabledTag'] = 'true';
       for (final provider in AiProvider.values) {
         backing.store['AiApiKeyTag.${provider.name}'] = 'sk-${provider.name}';
-        backing.store['AiEndpointTag.${provider.name}'] = 'http://host/v1';
+        backing.store['AiEndpointTag.${provider.name}'] = 'https://host/v1';
         backing.store['AiModelTag.${provider.name}'] = 'some-model';
         backing.store['AiProbeTag.${provider.name}'] = 'pp';
       }
@@ -379,7 +379,7 @@ void main() {
       backing.store['AiProviderTag'] = 'anthropic';
       backing.store['AiApiKeyTag.anthropic'] = 'sk-ant';
       backing.store['AiApiKeyTag.openrouter'] = 'sk-or';
-      backing.store['AiEndpointTag.ownServer'] = 'http://192.168.1.4:11434/v1';
+      backing.store['AiEndpointTag.ownServer'] = 'https://192.168.1.4:11434/v1';
 
       await storage.clearAll();
 
@@ -660,7 +660,7 @@ void main() {
         // #813.
         await storage.setActiveProvider(AiProvider.ownServer);
         await storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'model-a',
           provider: AiProvider.ownServer,
         );
@@ -679,7 +679,7 @@ void main() {
         // save waits — and awaiting it here would wait on ourselves.
         backing.readGates.remove(modelKey);
         final saved = storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.9:11434',
+          endpoint: 'https://192.168.1.9:11434',
           model: 'model-b',
           provider: AiProvider.ownServer,
         );
@@ -690,8 +690,8 @@ void main() {
         expect(
           [selection?.endpoint, selection?.modelId],
           anyOf(
-            equals(['http://192.168.1.5:11434/v1/chat/completions', 'model-a']),
-            equals(['http://192.168.1.9:11434/v1/chat/completions', 'model-b']),
+            equals(['https://192.168.1.5:11434/v1/chat/completions', 'model-a']),
+            equals(['https://192.168.1.9:11434/v1/chat/completions', 'model-b']),
           ),
           reason:
               'a torn read is not only a crossed pair: writing an address '
@@ -726,7 +726,7 @@ void main() {
         backing.readGates[modelKey] = held;
 
         final first = storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'model-a',
           provider: AiProvider.ownServer,
         );
@@ -742,7 +742,7 @@ void main() {
         // Lifted so only the first save is held; the second must be free to run.
         backing.readGates.remove(modelKey);
         final second = storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.9:11434',
+          endpoint: 'https://192.168.1.9:11434',
           model: 'model-b',
           provider: AiProvider.ownServer,
         );
@@ -762,8 +762,8 @@ void main() {
         expect(
           [endpoint, model],
           anyOf(
-            equals(['http://192.168.1.5:11434/v1/chat/completions', 'model-a']),
-            equals(['http://192.168.1.9:11434/v1/chat/completions', 'model-b']),
+            equals(['https://192.168.1.5:11434/v1/chat/completions', 'model-a']),
+            equals(['https://192.168.1.9:11434/v1/chat/completions', 'model-b']),
           ),
           reason:
               'an address must never be stored beside another save\'s model',
@@ -777,12 +777,12 @@ void main() {
     setUp(() => storage.setActiveProvider(AiProvider.ownServer));
 
     test('an endpoint and a model round-trip and make it usable', () async {
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
       await storage.writeModel('gemma3:4b');
 
       expect(
         await storage.readEndpoint(),
-        'http://192.168.1.5:11434/v1/chat/completions',
+        'https://192.168.1.5:11434/v1/chat/completions',
         reason: 'stored as it will be requested, not as it was typed',
       );
 
@@ -804,7 +804,7 @@ void main() {
       // request builder had no model to name and threw — into a catch-all
       // that reports "the parser answered". The row said On and every meal
       // silently took the offline path.
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
 
       final summary = await storage.readSummary();
       expect(summary.configured, isFalse);
@@ -831,14 +831,14 @@ void main() {
     group('written as one configuration', () {
       test('stores both and reports the change', () async {
         final changed = await storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'gemma3:4b',
         );
 
         expect(changed, isTrue);
         expect(
           await storage.readEndpoint(),
-          'http://192.168.1.5:11434/v1/chat/completions',
+          'https://192.168.1.5:11434/v1/chat/completions',
         );
         expect(await storage.readModel(), 'gemma3:4b');
         expect((await storage.readSummary()).configured, isTrue);
@@ -850,19 +850,19 @@ void main() {
         // — model last — and getting it backwards silently drops the model
         // the user just typed. It used to be a comment beside a button.
         await storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'gemma3:4b',
         );
 
         final changed = await storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.9:11434',
+          endpoint: 'https://192.168.1.9:11434',
           model: 'qwen3:8b',
         );
 
         expect(changed, isTrue);
         expect(
           await storage.readEndpoint(),
-          'http://192.168.1.9:11434/v1/chat/completions',
+          'https://192.168.1.9:11434/v1/chat/completions',
         );
         expect(await storage.readModel(), 'qwen3:8b');
       });
@@ -870,7 +870,7 @@ void main() {
       test('refuses a pair rather than storing half of it', () async {
         expect(
           await storage.writeOwnServerConfiguration(
-            endpoint: 'http://192.168.1.5:11434',
+            endpoint: 'https://192.168.1.5:11434',
             model: '  ',
           ),
           isFalse,
@@ -897,7 +897,7 @@ void main() {
         // supplying an address is how a user asks for the feature — so
         // confirming a dialog they only paused in would undo the pause.
         await storage.writeOwnServerConfiguration(
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'gemma3:4b',
         );
         await storage.setEnabled(false);
@@ -905,7 +905,7 @@ void main() {
         final changed = await storage.writeOwnServerConfiguration(
           // The base form, as it would be typed; the store holds the resolved
           // one, so a raw-text comparison would call this a change.
-          endpoint: 'http://192.168.1.5:11434',
+          endpoint: 'https://192.168.1.5:11434',
           model: 'gemma3:4b',
         );
 
@@ -938,20 +938,20 @@ void main() {
       // than a guess about the server.
       for (final (typed, expected) in [
         (
-          'http://192.168.1.5:11434',
-          'http://192.168.1.5:11434/v1/chat/completions',
+          'https://192.168.1.5:11434',
+          'https://192.168.1.5:11434/v1/chat/completions',
         ),
         (
-          'http://192.168.1.5:11434/',
-          'http://192.168.1.5:11434/v1/chat/completions',
+          'https://192.168.1.5:11434/',
+          'https://192.168.1.5:11434/v1/chat/completions',
         ),
         (
-          'http://192.168.1.5:11434/v1',
-          'http://192.168.1.5:11434/v1/chat/completions',
+          'https://192.168.1.5:11434/v1',
+          'https://192.168.1.5:11434/v1/chat/completions',
         ),
         (
-          'http://192.168.1.5:11434/v1/',
-          'http://192.168.1.5:11434/v1/chat/completions',
+          'https://192.168.1.5:11434/v1/',
+          'https://192.168.1.5:11434/v1/chat/completions',
         ),
         // Already a route: left exactly as typed.
         (
@@ -977,7 +977,7 @@ void main() {
       // auth put the password into the disclosure paragraph and onto the
       // settings row — in an app that masks the API key so that a stored
       // credential is not readable off a screen someone else can see.
-      const withPassword = 'http://ollama:hunter2@192.168.1.5:11434';
+      const withPassword = 'https://ollama:hunter2@192.168.1.5:11434';
 
       expect(
         AiCredentialStorage.displayHost(withPassword),
@@ -996,8 +996,8 @@ void main() {
 
     test('the destination is host and port, without the route', () async {
       for (final (endpoint, expected) in [
-        ('http://192.168.1.5:11434', '192.168.1.5:11434'),
-        ('http://192.168.1.5:11434/v1/chat/completions', '192.168.1.5:11434'),
+        ('https://192.168.1.5:11434', '192.168.1.5:11434'),
+        ('https://192.168.1.5:11434/v1/chat/completions', '192.168.1.5:11434'),
         // No port typed is no port shown, rather than the scheme's default.
         (
           'https://ollama.example.com/v1/chat/completions',
@@ -1029,21 +1029,21 @@ void main() {
       // beside a private v4, and the plaintext guard accepts whichever
       // private answer it finds.
       for (final (endpoint, expected) in [
-        ('http://[2001:db8::1]:11434', '[2001:db8::1]:11434'),
+        ('https://[2001:db8::1]:11434', '[2001:db8::1]:11434'),
         (
-          'http://[fd00:1234:5678::22]:11434/v1/chat/completions',
+          'https://[fd00:1234:5678::22]:11434/v1/chat/completions',
           '[fd00:1234:5678::22]:11434',
         ),
-        ('http://[::1]:11434', '[::1]:11434'),
+        ('https://[::1]:11434', '[::1]:11434'),
         // No port, nothing to separate: the brackets are there to keep the
         // address away from the port colon, and a bare literal reads better
         // in a sentence.
-        ('http://[2001:db8::1]', '2001:db8::1'),
+        ('https://[2001:db8::1]', '2001:db8::1'),
         // An explicitly typed default is canonicalized away, for v6 too.
         ('https://[2001:db8::1]:443', '2001:db8::1'),
         // v4 and a hostname are untouched by the bracketing rule.
-        ('http://192.168.1.5:11434', '192.168.1.5:11434'),
-        ('http://192.168.1.5', '192.168.1.5'),
+        ('https://192.168.1.5:11434', '192.168.1.5:11434'),
+        ('https://192.168.1.5', '192.168.1.5'),
         ('https://ollama.example.com:8443/v1', 'ollama.example.com:8443'),
         (
           'https://ollama.example.com/v1/chat/completions',
@@ -1063,7 +1063,7 @@ void main() {
       // above. It also carries `userInfo`, which is the whole reason this
       // function does not use it — so the two rules are checked together
       // rather than each on an address the other never sees.
-      const withPassword = 'http://ollama:hunter2@[fd00:1234:5678::22]:11434';
+      const withPassword = 'https://ollama:hunter2@[fd00:1234:5678::22]:11434';
 
       expect(
         AiCredentialStorage.displayHost(withPassword),
@@ -1084,14 +1084,14 @@ void main() {
     });
 
     test('an address without a usable scheme and host is rejected', () async {
-      // The scheme is never guessed: the disclosure derives its encryption
-      // clause from it, so choosing plaintext on the user's behalf would put
-      // a sentence on screen they never agreed to. #736.
+      // The scheme is never added for the user, and only https is accepted.
       for (final typed in [
         '192.168.1.5:11434',
+        'http://192.168.1.5:11434',
+        'http://ollama.example.com',
         'ollama.local:11434',
         'my server',
-        'http://',
+        'https://',
         'ftp://192.168.1.5',
         '',
       ]) {
@@ -1104,7 +1104,7 @@ void main() {
     });
 
     test('no key is needed, and none is invented', () async {
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
       await storage.writeModel('gemma3:4b');
 
       final selection = await storage.readSelection();
@@ -1112,7 +1112,7 @@ void main() {
       expect(selection!.apiKey, isNull);
       expect(
         selection.endpoint,
-        'http://192.168.1.5:11434/v1/chat/completions',
+        'https://192.168.1.5:11434/v1/chat/completions',
       );
       expect(selection.modelId, 'gemma3:4b');
     });
@@ -1121,7 +1121,7 @@ void main() {
       // `setEnabled` guarded on `hasApiKey`, which #755 replaced everywhere
       // else and missed here — so the switch turned this provider off and
       // then refused to turn it back on, for want of a key it never needs.
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
       await storage.writeModel('gemma3:4b');
 
       await storage.setEnabled(false);
@@ -1142,7 +1142,7 @@ void main() {
 
     test('an optional key is carried when the user supplied one', () async {
       // vLLM and llama.cpp both take an optional `--api-key`.
-      await storage.writeEndpoint('http://192.168.1.5:8000');
+      await storage.writeEndpoint('https://192.168.1.5:8000');
       await storage.writeModel('gemma3:4b');
       await storage.writeApiKey('sk-local');
 
@@ -1172,10 +1172,10 @@ void main() {
       // A model id is a statement about a server. `gemma3:4b` means something
       // only relative to the machine answering, and there is no curated list
       // to fall back to when it names nothing there. #738.
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
       await storage.writeModel('gemma3:4b');
 
-      await storage.writeEndpoint('http://192.168.1.9:11434');
+      await storage.writeEndpoint('https://192.168.1.9:11434');
 
       expect(await storage.readModel(), isNull);
     });
@@ -1184,10 +1184,10 @@ void main() {
       // Only a *change* invalidates the claim. Re-saving the same address is
       // not a change, and dropping the model there would be a papercut every
       // time the user re-opened settings.
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
       await storage.writeModel('gemma3:4b');
 
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
 
       expect(await storage.readModel(), 'gemma3:4b');
     });
@@ -1195,7 +1195,7 @@ void main() {
     test(
       'clearing forgets the address, the model and the key together',
       () async {
-        await storage.writeEndpoint('http://192.168.1.5:11434');
+        await storage.writeEndpoint('https://192.168.1.5:11434');
         await storage.writeModel('gemma3:4b');
         await storage.writeApiKey('sk-local');
 
@@ -1216,11 +1216,11 @@ void main() {
       // #736: this destination has no brand, so the only honest name is the
       // address itself — reported as it will be requested, which is what the
       // row and the disclosure are for.
-      await storage.writeEndpoint('http://192.168.1.5:11434');
+      await storage.writeEndpoint('https://192.168.1.5:11434');
 
       expect(
         (await storage.readSummary()).endpoint,
-        'http://192.168.1.5:11434/v1/chat/completions',
+        'https://192.168.1.5:11434/v1/chat/completions',
       );
     });
 
@@ -1234,7 +1234,7 @@ void main() {
       ]) {
         final fresh = AiCredentialStorage(_MemoryStorage());
         await fresh.setActiveProvider(provider);
-        await fresh.writeEndpoint('http://192.168.1.5:11434');
+        await fresh.writeEndpoint('https://192.168.1.5:11434');
 
         expect(
           (await fresh.readSummary()).configured,
@@ -1329,7 +1329,7 @@ void main() {
       // asking about the *active* provider let a switch in the meantime
       // cancel it silently. #780.
       await storage.writeOwnServerConfiguration(
-        endpoint: 'http://192.168.1.5:11434',
+        endpoint: 'https://192.168.1.5:11434',
         model: 'gemma3:4b',
         provider: AiProvider.ownServer,
       );
@@ -1340,7 +1340,7 @@ void main() {
       expect(selection!.provider, AiProvider.ownServer);
       expect(
         selection.endpoint,
-        'http://192.168.1.5:11434/v1/chat/completions',
+        'https://192.168.1.5:11434/v1/chat/completions',
       );
       expect(selection.modelId, 'gemma3:4b');
       // The active one is genuinely unusable, so this is the discriminating
@@ -1353,7 +1353,7 @@ void main() {
       // it: pause means nothing is sent, and a check is a request like any
       // other.
       await storage.writeOwnServerConfiguration(
-        endpoint: 'http://192.168.1.5:11434',
+        endpoint: 'https://192.168.1.5:11434',
         model: 'gemma3:4b',
         provider: AiProvider.ownServer,
       );
@@ -1375,7 +1375,7 @@ void main() {
     );
 
     Future<void> configure({
-      String endpoint = 'http://192.168.1.5:11434',
+      String endpoint = 'https://192.168.1.5:11434',
       String model = 'gemma3:4b',
     }) async {
       await storage.setActiveProvider(own);
@@ -1459,14 +1459,14 @@ void main() {
             photo: AiCapability.failed,
           ),
           provider: own,
-          endpoint: 'http://192.168.1.5:11434/v1/chat/completions',
+          endpoint: 'https://192.168.1.5:11434/v1/chat/completions',
           modelId: 'gemma3:4b',
         );
         await pumpEventQueue();
         expect(backing.reads.last, 'AiProbeTag.ownServer');
 
         final move = storage.writeEndpoint(
-          'http://192.168.1.9:11434',
+          'https://192.168.1.9:11434',
           provider: own,
         );
         backing.readGates.remove('AiProbeTag.ownServer')!.complete();
@@ -1604,7 +1604,7 @@ void main() {
         await configure();
         await storage.writeProbe(AiEndpointProbe.nothingLearned, provider: own);
 
-        await storage.writeEndpoint('http://192.168.1.9:11434', provider: own);
+        await storage.writeEndpoint('https://192.168.1.9:11434', provider: own);
 
         expect((await storage.readProbe(provider: own)).checked, isFalse);
       },
@@ -1616,7 +1616,7 @@ void main() {
       await configure();
       await storage.writeProbe(passed, provider: own);
 
-      await storage.writeEndpoint('http://192.168.1.9:11434', provider: own);
+      await storage.writeEndpoint('https://192.168.1.9:11434', provider: own);
 
       expect(
         (await storage.readProbe(provider: own)).photo,
@@ -1630,7 +1630,7 @@ void main() {
       await configure();
       await storage.writeProbe(passed, provider: own);
 
-      await storage.writeEndpoint('http://192.168.1.5:11434', provider: own);
+      await storage.writeEndpoint('https://192.168.1.5:11434', provider: own);
 
       expect(
         (await storage.readProbe(provider: own)).photo,
@@ -1765,7 +1765,7 @@ void main() {
       // once the agreement joined that block — would have withdrawn it too,
       // while a fully configured server was still there to use.
       await storage.writeOwnServerConfiguration(
-        endpoint: 'http://192.168.1.5:11434',
+        endpoint: 'https://192.168.1.5:11434',
         model: 'qwen3:8b',
         provider: AiProvider.ownServer,
       );
@@ -1788,7 +1788,7 @@ void main() {
 
     test('removing the last one withdraws it even without a key', () async {
       await storage.writeOwnServerConfiguration(
-        endpoint: 'http://192.168.1.5:11434',
+        endpoint: 'https://192.168.1.5:11434',
         model: 'qwen3:8b',
         provider: AiProvider.ownServer,
       );

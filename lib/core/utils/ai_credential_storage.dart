@@ -447,15 +447,14 @@ class AiCredentialStorage {
   /// Public so the dialog validates against exactly what the store accepts,
   /// rather than keeping a second opinion about what a usable address is.
   ///
-  /// **Rejects** anything without an `http`/`https` scheme and a host. A bare
+  /// **Rejects** anything without an `https` scheme and a host. A bare
   /// `192.168.1.5:11434` is the form Ollama's own documentation shows and is
   /// not a URL: `Uri.parse` throws on it, and that landed as a
   /// `FormatException` inside the request builder, where the use case's
   /// catch-all swallowed it — so the row said the feature was on while every
   /// meal quietly went to the parser instead. The scheme is deliberately
-  /// **not** guessed on the user's behalf: the disclosure derives its
-  /// encryption clause from it (#736), and picking plaintext for someone is
-  /// the one thing that sentence must never say without them having said it.
+  /// **not** added on the user's behalf: an address typed with `http://` may
+  /// have no encrypted port at all, and the dialog says what is needed.
   ///
   /// **Completes** a base address to the chat route. Ollama, llama.cpp, vLLM
   /// and LM Studio all answer at [_chatCompletionsPath] and 404 at the root,
@@ -476,7 +475,7 @@ class AiCredentialStorage {
   static Uri? resolveEndpoint(String endpoint) {
     final uri = Uri.tryParse(endpoint.trim());
     if (uri == null) return null;
-    if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+    if (uri.scheme != 'https') return null;
     if (uri.host.isEmpty) return null;
 
     final typed = uri.path.endsWith('/')
@@ -489,7 +488,7 @@ class AiCredentialStorage {
         ? typed.substring(0, typed.length - _modelsSuffix.length)
         : typed;
     if (path.isEmpty) return uri.replace(path: _chatCompletionsPath);
-    // `http://host:11434/v1` is what LM Studio prints and what the OpenAI
+    // `host:11434/v1` is what LM Studio prints and what the OpenAI
     // SDKs call the base URL, so it is a base rather than a route.
     if (path.endsWith('/v1')) {
       return uri.replace(path: '$path/chat/completions');
@@ -558,9 +557,7 @@ class AiCredentialStorage {
   /// produced `2001:db8::1:11434` — an address a reader cannot separate into
   /// host and port and cannot type back in. This is not a hypothetical shape
   /// in a dual-stack home network: #758 measured `example-server.home.arpa`
-  /// resolving to a ULA `fd00:1234:5678:…` alongside a private v4, and the
-  /// plaintext guard deliberately accepts whichever private answer it finds,
-  /// v6 included. A string whose whole job is to name the destination at the
+  /// resolving to a ULA `fd00:1234:5678:…` alongside a private v4. A string whose whole job is to name the destination at the
   /// moment the user decides whether to send a photograph fails at it if the
   /// address cannot be read back.
   ///

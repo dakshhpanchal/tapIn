@@ -270,7 +270,7 @@ void main() {
     // could not be left behind on its own.
     await credentials.setActiveProvider(AiProvider.ownServer);
     await credentials.writeOwnServerConfiguration(
-      endpoint: 'http://192.168.1.4:11434',
+      endpoint: 'https://192.168.1.4:11434',
       model: 'llama3.2',
       provider: AiProvider.ownServer,
     );

@@ -22,11 +22,11 @@ void main() {
     // The stored form carries `/v1/chat/completions`, which is on every one
     // of these addresses and tells them apart not at all.
     expect(
-      subtitleFor('http://192.168.1.5:11434/v1/chat/completions'),
+      subtitleFor('https://192.168.1.5:11434/v1/chat/completions'),
       contains('192.168.1.5:11434'),
     );
     expect(
-      subtitleFor('http://192.168.1.5:11434/v1/chat/completions'),
+      subtitleFor('https://192.168.1.5:11434/v1/chat/completions'),
       isNot(contains('chat/completions')),
     );
   });
@@ -37,7 +37,7 @@ void main() {
     // onboarding, in an app that masks the API key so a stored credential is
     // not readable off a screen someone else can see.
     final subtitle = subtitleFor(
-      'http://ollama:hunter2@192.168.1.5:11434/v1/chat/completions',
+      'https://ollama:hunter2@192.168.1.5:11434/v1/chat/completions',
     );
 
     expect(subtitle, contains('192.168.1.5:11434'));
@@ -67,7 +67,7 @@ void main() {
           configured: true,
           enabled: true,
           provider: provider,
-          endpoint: 'http://ollama:hunter2@192.168.1.5:11434',
+          endpoint: 'https://ollama:hunter2@192.168.1.5:11434',
         ),
         contains(brand),
         reason: '$provider prints a brand and ignores any endpoint',

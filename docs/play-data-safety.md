@@ -1,5 +1,9 @@
 # Play Data safety: what is declared, and what the app does
 
+> **This file is OpenNutriTracker's record, kept for its reasoning.** tapIn has no crash
+> reporting address and no food server in its builds, and since 1.1.0 it sends nothing without
+> `https://`, so for tapIn "encrypted in transit" is **Yes**.
+
 The Data safety form is answered in the Play Console and uploaded by nobody —
 both Play lanes set `skip_upload_metadata`, so nothing in this repo can change
 it. This file is the record of what the answers *should* be, so the next person

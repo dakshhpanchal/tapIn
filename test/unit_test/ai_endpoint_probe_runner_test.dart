@@ -132,7 +132,7 @@ void main() {
   Future<void> configure() async {
     await storage.setActiveProvider(own);
     await storage.writeOwnServerConfiguration(
-      endpoint: 'http://192.168.1.5:11434',
+      endpoint: 'https://192.168.1.5:11434',
       model: 'gemma3:4b',
       provider: own,
     );
@@ -355,7 +355,7 @@ void main() {
     // wait on a save that is waiting on us.
     backing.readGates.remove('AiApiKeyTag.ownServer');
     final saved = storage.writeOwnServerConfiguration(
-      endpoint: 'http://192.168.1.9:11434',
+      endpoint: 'https://192.168.1.9:11434',
       model: 'gemma3:4b',
       provider: own,
     );

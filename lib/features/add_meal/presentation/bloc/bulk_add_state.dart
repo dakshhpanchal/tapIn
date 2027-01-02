@@ -84,8 +84,8 @@ enum BulkAddPhotoError {
   /// than offered a retry: nothing about trying again changes the answer.
   unsupported,
 
-  /// The app declined to send a photograph in plaintext to a public address.
-  /// The fix is the destination or its scheme, not the model or the network.
+  /// The app declined to send a photograph without `https://`.
+  /// The fix is the address, not the model or the network.
   insecureDestination,
 }
 

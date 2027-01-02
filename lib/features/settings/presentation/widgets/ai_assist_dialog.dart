@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -7,7 +6,6 @@ import 'package:opennutritracker/core/presentation/ai_assist_summary.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/ai_model_catalogue.dart';
 import 'package:opennutritracker/core/utils/ai_model_list_api.dart';
-import 'package:opennutritracker/core/utils/plaintext_destination_guard.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/probe_ai_endpoint_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_consent_screen.dart';
@@ -477,8 +475,8 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
   /// silent, and the guard that keeps it silent is [_lastEndpoint]: unchanged
   /// text asks nothing, however many times focus crosses this field.
   ///
-  /// Not on every keystroke, which would send a request to `http://h`,
-  /// `http://ht`, and every other prefix of what someone is typing.
+  /// Not on every keystroke, which would send a request to `https://h`,
+  /// `https://ho`, and every other prefix of what someone is typing.
   void _endpointCommitted() {
     if (!mounted || _provider != AiProvider.ownServer) return;
     // **Leaving is not an explicit ask.** Tearing this route down takes focus
@@ -518,7 +516,7 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
     final url = AiCredentialStorage.resolveModelsEndpoint(typed);
     if (url == null) {
       // The same refusal OK gives, on the same field, for the same text.
-      setState(() => _endpointError = s.aiAssistEndpointInvalidLabel);
+      setState(() => _endpointError = s.aiAssistEndpointHttpsLabel);
       return;
     }
     final asking = AiCredentialStorage.resolveEndpoint(typed);
@@ -714,9 +712,7 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
       // a text field, is worse than one that says what it does.
       if (endpoint.isNotEmpty || model.isNotEmpty || _configured) {
         final endpointError = resolved == null
-            ? s.aiAssistEndpointInvalidLabel
-            : _refusedBeforeItLeaves(resolved)
-            ? s.aiAssistEndpointPublicPlaintextLabel
+            ? s.aiAssistEndpointHttpsLabel
             : null;
         final modelError = model.isEmpty ? s.aiAssistModelRequiredLabel : null;
         if (endpointError != null || modelError != null) {
@@ -857,27 +853,6 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
     });
   }
 
-  /// Whether every request to [resolved] will be refused before it leaves the
-  /// phone, and the user can be told that now rather than after saving.
-  ///
-  /// **Ergonomics only.** The guarantee is [PlaintextDestinationGuard], which
-  /// refuses per request, resolves names, and pins the connection to the
-  /// address it approved — #758 shipped that and nothing here weakens or
-  /// duplicates it. What this adds is that a literal address needs no lookup
-  /// to judge, so the one refusal that *can* be shown at save time is, instead
-  /// of storing a configuration the user only discovers is dead when their
-  /// meals come back from the offline parser forever.
-  ///
-  /// Literals only, deliberately. A name is what DNS says today, which is a
-  /// question with a network round trip in it, and #735's whole rule is that
-  /// saving never waits on the network. `http://ollama.lan` is saved, and the
-  /// guard refuses it per request if it turns out to point somewhere public.
-  bool _refusedBeforeItLeaves(Uri resolved) {
-    if (resolved.scheme != 'http') return false;
-    final literal = InternetAddress.tryParse(resolved.host);
-    return literal != null && !isPrivateDestination(literal);
-  }
-
   String _providerName(BuildContext context, AiProvider provider) =>
       switch (provider) {
     // Brand names, deliberately not localized.
@@ -994,7 +969,7 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
                             labelText: s.aiAssistEndpointFieldLabel,
                             // A base address, which the store completes to
                             // the chat route the runtimes actually answer on.
-                            hintText: 'http://192.168.1.5:11434',
+                            hintText: 'https://192.168.1.5:11434',
                             errorText: _endpointError,
                             border: const OutlineInputBorder(),
                           ),
@@ -1239,7 +1214,7 @@ class _AiAssistDialogState extends State<AiAssistDialog> {
     final host = _modelListHost ?? '';
     return switch (_modelListFailure) {
       AiModelListFailure.unreachable => s.aiAssistModelsUnreachableLabel(host),
-      AiModelListFailure.insecureDestination => s.aiAssistModelsInsecureLabel,
+      AiModelListFailure.insecureDestination => s.aiAssistModelsHttpsLabel,
       AiModelListFailure.rejected => s.aiAssistModelsRejectedLabel(host),
       // A list did come back. Only its being empty is worth a sentence — a
       // list with entries in it speaks for itself, in the picker below.

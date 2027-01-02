@@ -39,7 +39,7 @@ enum MealTextModelFailure {
   /// user waits, the model is never mentioned again, and rows appear that
   /// look no different from rows the model produced.
   timeout,
-  /// The app refused to send: plaintext, to an address that is not private.
+  /// The app refused to send: the address is not `https://`.
   ///
   /// The most important one in this list to say out loud, because it is the
   /// only failure here the *app* caused. Silence would mean a user whose

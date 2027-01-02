@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
-import 'package:opennutritracker/core/utils/plaintext_destination_guard.dart';
+import 'package:opennutritracker/core/utils/https_only_client.dart';
 
 /// How long the app waits for a server to say what it has.
 ///
@@ -26,8 +26,7 @@ enum AiModelListFailure {
   /// a name that does not resolve, or a port nobody is listening on.
   unreachable,
 
-  /// The app declined to send. Plaintext to an address that is not private,
-  /// per #758 — the server may be perfectly healthy and was never contacted.
+  /// The app declined to send. The address is not `https://` — the server may be perfectly healthy and was never contacted.
   insecureDestination,
 
   /// Something answered, and it was not a model list. A 404 from a web server
@@ -69,10 +68,8 @@ class AiModelListResult {
 /// as a capability signal; that question is #735's probe, which asks by
 /// sending a real request.
 ///
-/// Every request goes through [GuardedPlaintextClient], so #758's rule —
-/// plaintext to private and loopback addresses only, checked against the
-/// resolved address per request — covers this call the same way it covers a
-/// meal. The refusal comes back as [AiModelListFailure.insecureDestination]
+/// Every request goes through [HttpsOnlyClient], so this call is refused
+/// without `https://` the same way a meal is. The refusal comes back as [AiModelListFailure.insecureDestination]
 /// rather than as an exception the settings dialog would have to catch.
 class AiModelListApi {
   static final _log = Logger('AiModelListApi');
@@ -81,7 +78,7 @@ class AiModelListApi {
   final Duration timeout;
 
   AiModelListApi({http.Client? client, this.timeout = aiModelListTimeout})
-    : _client = GuardedPlaintextClient(client ?? http.Client());
+    : _client = HttpsOnlyClient(client ?? http.Client());
 
   /// Asks [endpoint] — the `/v1/models` route, per
   /// `AiCredentialStorage.resolveModelsEndpoint` — for its model ids.
@@ -108,7 +105,7 @@ class AiModelListApi {
       // Ahead of the catch-all, which would report this as unreachable and
       // send the user to wake a machine the app never spoke to. The host is
       // not logged — it is an address on somebody's home network.
-      _log.warning('Refused a plaintext model list to a public address');
+      _log.warning('Refused a model list without https');
       return const AiModelListResult.failed(
         AiModelListFailure.insecureDestination,
       );

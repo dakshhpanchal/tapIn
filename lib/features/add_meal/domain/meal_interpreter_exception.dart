@@ -57,14 +57,13 @@ enum MealInterpreterFailure {
   /// something durable about that machine (#774).
   timeout,
 
-  /// The request was **not sent**: it was plaintext, and the address it
-  /// resolved to is not private.
+  /// The request was **not sent**: the address is not `https://`.
   ///
   /// The only member that describes something the app did rather than
   /// something a provider answered, and it has to be told apart from
   /// [transient] for the usual reason: nothing is wrong with the network,
-  /// and checking it will not help. The fix is in settings — `https://`, or
-  /// an address on the user's own network.
+  /// and checking it will not help. The fix is in settings: an address with
+  /// `https://`.
   ///
   /// It exists because #746 and #748 measured that **neither platform blocks
   /// cleartext for this app's stack**: `dart:io` is BSD sockets rather than

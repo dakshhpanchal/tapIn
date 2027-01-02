@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:opennutritracker/core/utils/plaintext_destination_guard.dart';
+import 'package:opennutritracker/core/utils/https_only_client.dart';
 import 'package:opennutritracker/features/add_meal/data/openai_compatible_meal_items_api.dart';
 import 'package:opennutritracker/features/add_meal/domain/meal_items_api.dart';
 
@@ -15,7 +15,7 @@ import 'openrouter_meal_items_api_test.dart' show FakeClient;
 /// broker in the path, and the forcing mode, which is the one thing the
 /// runtimes genuinely disagree about (#733).
 void main() {
-  final endpoint = Uri.parse('http://192.168.1.5:11434/v1/chat/completions');
+  final endpoint = Uri.parse('https://192.168.1.5:11434/v1/chat/completions');
 
   String replyWith(String query) => jsonEncode({
     'choices': [

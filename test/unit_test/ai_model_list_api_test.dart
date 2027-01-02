@@ -22,19 +22,19 @@ void main() {
       // what the user typed — a picker that read a different host from the one
       // meals go to would be worse than no picker.
       expect(
-        AiCredentialStorage.resolveModelsEndpoint('http://192.168.1.5:11434'),
-        Uri.parse('http://192.168.1.5:11434/v1/models'),
+        AiCredentialStorage.resolveModelsEndpoint('https://192.168.1.5:11434'),
+        Uri.parse('https://192.168.1.5:11434/v1/models'),
       );
       expect(
-        AiCredentialStorage.resolveEndpoint('http://192.168.1.5:11434'),
-        Uri.parse('http://192.168.1.5:11434/v1/chat/completions'),
+        AiCredentialStorage.resolveEndpoint('https://192.168.1.5:11434'),
+        Uri.parse('https://192.168.1.5:11434/v1/chat/completions'),
       );
     });
 
     test('the base URL LM Studio prints resolves too', () {
       expect(
-        AiCredentialStorage.resolveModelsEndpoint('http://127.0.0.1:1234/v1'),
-        Uri.parse('http://127.0.0.1:1234/v1/models'),
+        AiCredentialStorage.resolveModelsEndpoint('https://127.0.0.1:1234/v1'),
+        Uri.parse('https://127.0.0.1:1234/v1/models'),
       );
     });
 
@@ -59,15 +59,15 @@ void main() {
       // POSTed to `/v1/models` for as long as it stayed configured.
       expect(
         AiCredentialStorage.resolveModelsEndpoint(
-          'http://192.168.1.5:11434/v1/models',
+          'https://192.168.1.5:11434/v1/models',
         ),
-        Uri.parse('http://192.168.1.5:11434/v1/models'),
+        Uri.parse('https://192.168.1.5:11434/v1/models'),
       );
       expect(
         AiCredentialStorage.resolveEndpoint(
-          'http://192.168.1.5:11434/v1/models',
+          'https://192.168.1.5:11434/v1/models',
         ),
-        Uri.parse('http://192.168.1.5:11434/v1/chat/completions'),
+        Uri.parse('https://192.168.1.5:11434/v1/chat/completions'),
         reason: 'the half that would have been wrong in silence',
       );
     });
@@ -75,9 +75,9 @@ void main() {
     test('a trailing slash on the models URL changes nothing', () {
       expect(
         AiCredentialStorage.resolveModelsEndpoint(
-          'http://127.0.0.1:1234/v1/models/',
+          'https://127.0.0.1:1234/v1/models/',
         ),
-        Uri.parse('http://127.0.0.1:1234/v1/models'),
+        Uri.parse('https://127.0.0.1:1234/v1/models'),
       );
     });
 
@@ -141,7 +141,7 @@ void main() {
       );
 
       final result = await api.list(
-        Uri.parse('http://127.0.0.1:11434/v1/models'),
+        Uri.parse('https://127.0.0.1:11434/v1/models'),
       );
 
       expect(result.ids, ['qwen3:8b', 'gemma3:4b']);
@@ -159,7 +159,7 @@ void main() {
         ),
       );
 
-      final result = await api.list(Uri.parse('http://127.0.0.1:8080/v1/models'));
+      final result = await api.list(Uri.parse('https://127.0.0.1:8080/v1/models'));
 
       expect(result.failure, isNull);
       expect(result.ids, ['Meta-Llama-3.1-8B-Q4_K_M']);
@@ -170,12 +170,12 @@ void main() {
       // empty picker, and they want opposite fixes.
       final empty = await AiModelListApi(
         client: MockClient((_) async => http.Response(_reply([]), 200)),
-      ).list(Uri.parse('http://127.0.0.1:11434/v1/models'));
+      ).list(Uri.parse('https://127.0.0.1:11434/v1/models'));
       final unreachable = await AiModelListApi(
         client: MockClient(
           (_) async => throw const SocketException('connection refused'),
         ),
-      ).list(Uri.parse('http://127.0.0.1:11434/v1/models'));
+      ).list(Uri.parse('https://127.0.0.1:11434/v1/models'));
 
       expect(empty.failure, isNull, reason: 'the server answered');
       expect(empty.ids, isEmpty);
@@ -191,7 +191,7 @@ void main() {
         timeout: const Duration(milliseconds: 5),
       );
 
-      final result = await api.list(Uri.parse('http://127.0.0.1:11434/v1/models'));
+      final result = await api.list(Uri.parse('https://127.0.0.1:11434/v1/models'));
 
       expect(result.failure, AiModelListFailure.unreachable);
     });
@@ -202,7 +202,7 @@ void main() {
       // different sentence from "could not reach it".
       final notFound = await AiModelListApi(
         client: MockClient((_) async => http.Response('nope', 404)),
-      ).list(Uri.parse('http://127.0.0.1:80/v1/models'));
+      ).list(Uri.parse('https://127.0.0.1:80/v1/models'));
 
       expect(notFound.failure, AiModelListFailure.rejected);
     });
@@ -217,7 +217,7 @@ void main() {
         ),
       );
 
-      final result = await api.list(Uri.parse('http://192.168.1.1/v1/models'));
+      final result = await api.list(Uri.parse('https://192.168.1.1/v1/models'));
 
       expect(result.failure, AiModelListFailure.rejected);
     });
@@ -239,7 +239,7 @@ void main() {
         ),
       );
 
-      final result = await api.list(Uri.parse('http://127.0.0.1:11434/v1/models'));
+      final result = await api.list(Uri.parse('https://127.0.0.1:11434/v1/models'));
 
       expect(result.ids, ['gemma3:4b']);
     });
@@ -256,25 +256,23 @@ void main() {
         }),
       );
 
-      await api.list(Uri.parse('http://127.0.0.1:11434/v1/models'), apiKey: 'k');
-      await api.list(Uri.parse('http://127.0.0.1:11434/v1/models'));
+      await api.list(Uri.parse('https://127.0.0.1:11434/v1/models'), apiKey: 'k');
+      await api.list(Uri.parse('https://127.0.0.1:11434/v1/models'));
 
       expect(seen[0]['authorization'], 'Bearer k');
       expect(seen[1].containsKey('authorization'), isFalse);
     });
 
-    test('plaintext to a public address is refused, and says which it is',
-        () async {
-      // #758's rule covers this call the same way it covers a meal, because
-      // the request goes through the same guard. Reporting it as unreachable
-      // would send the user to wake a machine the app never spoke to.
+    test('an address without https is refused, and says which it is', () async {
+      // Reporting it as unreachable would send the user to wake a machine the
+      // app never spoke to.
       final api = AiModelListApi(
         client: MockClient(
           (_) async => fail('the guard must refuse before anything is sent'),
         ),
       );
 
-      final result = await api.list(Uri.parse('http://93.184.216.34/v1/models'));
+      final result = await api.list(Uri.parse('http://192.168.1.5:11434/v1/models'));
 
       expect(result.failure, AiModelListFailure.insecureDestination);
     });

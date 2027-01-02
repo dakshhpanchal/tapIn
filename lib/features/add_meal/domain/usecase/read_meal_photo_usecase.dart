@@ -52,8 +52,7 @@ enum MealPhotoFailure {
   /// hopeless and the fix is in settings, not in the network.
   unsupported,
 
-  /// The app refused to send a photograph over plaintext to a public
-  /// destination. The model may support photos perfectly; the address is what
+  /// The app refused to send a photograph without `https://`. The model may support photos perfectly; the address is what
   /// needs changing, so this must not be reported as [unsupported].
   insecureDestination,
 

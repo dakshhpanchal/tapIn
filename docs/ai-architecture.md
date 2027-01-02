@@ -291,11 +291,8 @@ reply is still a valid answer to the question asked, and losing someone's meal e
 routing discrepancy would be the worse outcome.
 
 Three of the four destinations are compiled-in `https://` URLs and cannot be redirected. The
-fourth is an address you supply, and there plaintext is the ordinary case rather than an edge one:
-the field's own example is `http://192.168.1.5:11434`, and the dialog carries a separate
-disclosure sentence for an unencrypted address precisely because that is what people save. So the
-guard is not deciding *whether* plaintext happens but *where it may go* — see
-[the guardrails](#the-guardrails).
+fourth is an address you supply, and it has to be `https://` too: the dialog refuses anything else,
+and so does the client that sends the request. See [the guardrails](#the-guardrails).
 
 **Two requests reach a server you run before any meal does.** One is the setup check described
 [below](#a-server-you-run-the-probe), which OK starts. The other is a `GET` to `/v1/models` on
@@ -310,8 +307,8 @@ consent screen is reached from OK, on the path that writes a credential, and the
 off the address field instead — so on a first-time setup your server has already been asked
 what it serves by the time that screen appears. The request carries an `Authorization` header
 when a key is available, and a key typed into the dialog counts before OK commits it, because a
-reverse proxy in front of a local runtime will want one. The plaintext guard covers it like any
-other request, so a public `http://` address is refused rather than asked.
+reverse proxy in front of a local runtime will want one. The https check covers it like any
+other request, so an `http://` address is refused rather than asked.
 
 The consent screen names both requests before you agree, and it is shown once for the whole
 feature — so someone who agreed while setting up a hosted provider does not see that paragraph
@@ -433,7 +430,7 @@ stateDiagram-v2
     [*] --> unknown: never probed
     unknown --> passed: a parseable tool call with at least one item
     unknown --> failed: answered, but unusable
-    unknown --> unknown: timeout, auth, billing, transient, refused plaintext
+    unknown --> unknown: timeout, auth, billing, transient, refused without https
     passed --> failed: a photo came back unsupported
     passed --> unknown: endpoint or model changed
 
@@ -446,7 +443,7 @@ as `failed` would hide a working camera; recording an unproven guess as `passed`
 dead end. So every ambiguous outcome lands on `unknown`, and only two failure kinds are conclusive
 enough to close a capability: `unsupported` (nothing on the other end can serve this kind of
 request) and `rejected` (the provider refused the request itself — on the photo leg that means the
-picture, which will be refused again tomorrow). A refusal by the app's own plaintext guard is not
+picture, which will be refused again tomorrow). A refusal by the app's own https check is not
 one of these: nothing was sent, so nothing was learned, and it lands on `unknown` like a timeout.
 
 A stored `passed` is a fact about one `(endpoint, model)` pair, and it can stop being true without
@@ -486,28 +483,16 @@ Independent checks, not a sequence. Each one is pinned by a test that fails if i
 | Payload never logged by a client | the meal you typed, or a photo, reaching a log or an error string from a failed send | all three clients | contract test — *a failing send puts the payload in neither the error nor the log*; *a photo never reaches the error or the log either* |
 | Response body withheld on rejection | a provider's error text carrying your content back into a log | all three clients | contract test — *a rejected request does not carry the response body* |
 | Consent before storage | a credential stored, or used, before you agreed to what leaving the device means | [`ai_assist_dialog.dart`](../lib/features/settings/presentation/widgets/ai_assist_dialog.dart), [`ai_consent_screen.dart`](../lib/features/settings/presentation/widgets/ai_consent_screen.dart), [`ai_credential_storage.dart`](../lib/core/utils/ai_credential_storage.dart) | [`ai_assist_dialog_test.dart`](../test/features/settings/presentation/ai_assist_dialog_test.dart), [`ai_credential_storage_test.dart`](../test/unit_test/ai_credential_storage_test.dart) — *a credential without an agreement is not usable* |
-| Plaintext destination guard | `http://` to anywhere that is not private | [`plaintext_destination_guard.dart`](../lib/core/utils/plaintext_destination_guard.dart) | [`plaintext_destination_guard_test.dart`](../test/unit_test/plaintext_destination_guard_test.dart) |
-| Address pinning after lookup | DNS answering differently the second time | same file | same test |
+| https only | `http://` to anywhere, home network included | [`https_only_client.dart`](../lib/core/utils/https_only_client.dart) | [`https_only_client_test.dart`](../test/unit_test/https_only_client_test.dart) |
 | Vendor pin, fallbacks off | OpenRouter serving from a vendor the screen never named | [`meal_items_api_factory.dart`](../lib/features/add_meal/data/meal_items_api_factory.dart) | [`meal_items_api_factory_test.dart`](../test/unit_test/meal_items_api_factory_test.dart) |
 | Data collection denied on the broker path | OpenRouter routing to a vendor that may keep your meal and train on it | [`openai_compatible_meal_items_api.dart`](../lib/features/add_meal/data/openai_compatible_meal_items_api.dart) | [`openrouter_meal_items_api_test.dart`](../test/unit_test/openrouter_meal_items_api_test.dart) — *refuses providers that may keep and train on the input* |
 | Per-provider credential slots | a key reaching a provider it was not issued for | [`ai_credential_storage.dart`](../lib/core/utils/ai_credential_storage.dart) | [`ai_credential_storage_test.dart`](../test/unit_test/ai_credential_storage_test.dart) |
 | Unrecognised provider tag refuses to send | a downgraded build redirecting requests to a vendor you did not pick | same file | same test |
 | Connection budget | a request hanging indefinitely | all clients | contract test — *a stalled connection gives up instead of hanging* |
 
-**The plaintext guard deserves a note**, because it is the only one enforcing something the
-platform does not. `http://ollama.lan` is what people actually configure, and a name resolves
-wherever DNS says — possibly somewhere public, and possibly somewhere different today than when it
-was saved. Neither platform's transport-security policy reaches Dart's socket layer, so this check
-is the whole of the enforcement, and it stays whole because **a redirect is not followed**. A
-`Location` header is acted on inside `dart:io`, below where this check sits, so a second hop
-would be made on the strength of an approval granted to a different destination; instead a 30x
-comes back to the caller as the response it is. That holds for `https://` too, which the guard
-otherwise waves through: an encrypted first hop says nothing about where its `Location` points.
-The check permits loopback, link-local, RFC 1918 and IPv6 unique-local,
-and it deliberately excludes carrier-grade NAT (`100.64.0.0/10`) — which is what Tailscale hands
-out, so a tailnet user must use `https://`. The app cannot tell a tailnet from an ISP's shared
-address space, and treating every `100.x` as private would quietly permit plaintext onto a
-carrier's network.
+**The https check deserves a note**, because it is the only one enforcing something the platform
+does not: neither platform's transport-security policy reaches Dart's socket layer. **A redirect is
+not followed** either, because `dart:io` would follow it below where this check sits.
 
 That the platform does not enforce this was measured rather than assumed. `dart:io` opens BSD
 sockets, so a request never passes through NSURLSession or Android's HTTP stacks, and neither iOS
@@ -554,7 +539,7 @@ address**. An IPv4-only check would never have seen where the connection actuall
 | [`ai_credential_storage.dart`](../lib/core/utils/ai_credential_storage.dart) | Per-provider keys, addresses, model choice, probe records, and the recorded agreement |
 | [`ai_model_catalogue.dart`](../lib/core/utils/ai_model_catalogue.dart) | The curated lists and their vendor pins |
 | [`ai_model_list_api.dart`](../lib/core/utils/ai_model_list_api.dart) | Asking your own server which models it has |
-| [`plaintext_destination_guard.dart`](../lib/core/utils/plaintext_destination_guard.dart) | Whether an unencrypted request may leave, and to which address |
+| [`https_only_client.dart`](../lib/core/utils/https_only_client.dart) | Refuses any request that is not `https://` |
 | [`ai_assist_dialog.dart`](../lib/features/settings/presentation/widgets/ai_assist_dialog.dart) | The Settings surface: provider, credential, model, probe |
 | [`ai_consent_screen.dart`](../lib/features/settings/presentation/widgets/ai_consent_screen.dart) | The disclosure shown before a credential is stored |
 | [`ai_assist_summary.dart`](../lib/core/presentation/ai_assist_summary.dart) | The one-line state shown on the Settings tile |

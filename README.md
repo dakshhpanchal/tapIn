@@ -143,7 +143,7 @@ No account, no sign-in, no ads, no analytics. Your profile, diary, weight, water
 | :-- | :-- | :-- |
 | **The address you entered, and nothing else** | **From the moment you type a server address in Settings, not from when you save it**: when you change the address and leave the field, when you press *Load models*, when you save (the setup check), and each time a meal line or photo is read | A models-list request when you change the address or press *Load models*; a fixed example line and a bundled photograph on save; otherwise the meal line or the photo, your app language, and the model name you typed |
 
-This is the one row you can falsify yourself: your own server's access log settles it. **No third party receives anything on this path**, which is not the same as the data staying put. It does leave the device, to the address you named.
+This is the one row you can falsify yourself: your own server's access log settles it. **No third party receives anything on this path**, which is not the same as the data staying put. It does leave the device, to the address you named, and only over `https://`: an `http://` address is refused.
 
 **AI meal assistance** is off until you supply your own API key, or the address of a server you run, in Settings. It is marked Experimental, which is a claim about stability rather than accuracy. The model reads *language*, not nutrition: it returns a food name and, when you stated one, an amount, and every calorie and macro still comes from the food database. [How it is built](docs/ai-architecture.md) walks a typed meal and a photo end to end.
 

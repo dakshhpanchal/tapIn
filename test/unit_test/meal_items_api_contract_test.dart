@@ -288,7 +288,7 @@ final _contracts = <_ClientContract>[
       client,
       null,
       model: 'gemma3:4b',
-      endpoint: Uri.parse('http://192.168.1.5:11434/v1/chat/completions'),
+      endpoint: Uri.parse('https://192.168.1.5:11434/v1/chat/completions'),
       toolChoice: ToolChoiceMode.unforced,
       timeout: timeout,
     ),

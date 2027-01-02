@@ -196,12 +196,12 @@ void main() {
     test('reports a destination the app refused to send to', () async {
       // #758. The one failure in this list the *app* caused, which makes it
       // the most important to say out loud: silence would leave someone
-      // whose server is at plain `http://` on the open internet with parser
+      // whose server is at plain `https://` on the open internet with parser
       // rows forever and no hint that the configuration will never be
       // honoured.
       final interpreter = _FakeInterpreter(
         throws: const MealInterpreterException(
-          'plaintext to a public address',
+          'address without https',
           failure: MealInterpreterFailure.insecureDestination,
         ),
       );

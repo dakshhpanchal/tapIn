@@ -340,7 +340,7 @@ Future<_GatedInterpreter> _registerWithGatedReader(
 /// A server the user runs, configured and enabled.
 const _ownServerStored = {
   'AiProviderTag': 'ownServer',
-  'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
+  'AiEndpointTag.ownServer': 'https://192.168.1.5:11434',
   'AiModelTag.ownServer': 'gemma3:4b',
 };
 
@@ -1203,7 +1203,7 @@ void main() {
         'toast': [_meal('Toast')],
       },
       const MealInterpreterException(
-        'plaintext to a public address',
+        'address without https',
         failure: MealInterpreterFailure.insecureDestination,
       ),
     );
@@ -1212,7 +1212,7 @@ void main() {
     await tester.pumpAndSettle();
     await _parse(tester, '100g toast');
 
-    expect(find.text(l10nEn.bulkAddModelInsecureServerLabel), findsOneWidget);
+    expect(find.text(l10nEn.bulkAddModelHttpsLabel), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
     expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
     // The rows survive: refusing to send must not cost the entry.
@@ -1236,7 +1236,7 @@ void main() {
         'toast': [_meal('Toast')],
       },
       const MealInterpreterException(
-        'plaintext to a public address',
+        'address without https',
         failure: MealInterpreterFailure.insecureDestination,
       ),
     );
@@ -1247,7 +1247,7 @@ void main() {
 
     final de = lookupS(const Locale('de'));
     final notice = tester.renderObject<RenderParagraph>(
-      find.text(de.bulkAddModelInsecureServerLabel),
+      find.text(de.bulkAddModelHttpsLabel),
     );
 
     expect(
@@ -1356,7 +1356,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final l10n = await S.delegate.load(const Locale('en'));
-      expect(find.text(l10n.bulkAddModelInsecureServerLabel), findsOneWidget);
+      expect(find.text(l10n.bulkAddModelHttpsLabel), findsOneWidget);
       expect(find.text(l10n.bulkAddPhotoUnsupportedLabel), findsNothing);
     },
   );
@@ -2066,7 +2066,7 @@ void main() {
     final storage = AiCredentialStorage(
       _MapStorage({
         'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
+        'AiEndpointTag.ownServer': 'https://192.168.1.5:11434',
         'AiModelTag.ownServer': 'gemma3:4b',
       }),
     );
@@ -2105,7 +2105,7 @@ void main() {
     final storage = AiCredentialStorage(
       _MapStorage({
         'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
+        'AiEndpointTag.ownServer': 'https://192.168.1.5:11434',
         'AiModelTag.ownServer': 'gemma3:4b',
         // `text` first, `photo` second — see `AiEndpointProbe.encode`.
         'AiProbeTag.ownServer': 'pf',
@@ -2138,7 +2138,7 @@ void main() {
     final storage = AiCredentialStorage(
       _MapStorage({
         'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
+        'AiEndpointTag.ownServer': 'https://192.168.1.5:11434',
         'AiModelTag.ownServer': 'gemma3:4b',
         // Photo passed, text never established. The photo half is what this
         // screen reads, and it does not need the other one.
@@ -2173,7 +2173,7 @@ void main() {
           // chat route on the end — so this also pins that the sheet shows
           // the host and drops a path that distinguishes nothing.
           'AiEndpointTag.ownServer':
-              'http://192.168.1.5:11434/v1/chat/completions',
+              'https://192.168.1.5:11434/v1/chat/completions',
           'AiModelTag.ownServer': 'gemma3:4b',
           'AiProbeTag.ownServer': '-p',
         }),
@@ -2476,7 +2476,7 @@ void main() {
       AiEndpointProbeRunner runner,
     ) {
       stored.values['AiProviderTag'] = 'ownServer';
-      stored.values['AiEndpointTag.ownServer'] = 'http://192.168.1.5:11434';
+      stored.values['AiEndpointTag.ownServer'] = 'https://192.168.1.5:11434';
       stored.values['AiModelTag.ownServer'] = 'gemma3:4b';
       unawaited(runner.start(AiProvider.ownServer));
     }

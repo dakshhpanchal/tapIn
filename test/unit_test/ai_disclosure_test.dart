@@ -77,7 +77,7 @@ void main() {
         provider: AiProvider.ownServer,
         typedEndpoint: 'https://box.local:11434',
       );
-      final plaintext = aiDisclosureFor(
+      final insecure = aiDisclosureFor(
         s,
         provider: AiProvider.ownServer,
         typedEndpoint: 'http://box.local:11434',
@@ -86,10 +86,8 @@ void main() {
       // #736: an address the user can check on sight, rather than "the server
       // you configured", which they cannot.
       expect(secure, contains('box.local:11434'));
-      expect(plaintext, contains('box.local:11434'));
-      // Whether the connection is encrypted is read off the scheme, and the
-      // two cases must not read alike.
-      expect(secure, isNot(equals(plaintext)));
+      // Nothing is ever sent without https, so there is nothing to describe.
+      expect(insecure, isEmpty);
     });
 
     test('it says nothing while there is no address to name', () {
@@ -113,7 +111,7 @@ void main() {
       final rendered = aiDisclosureFor(
         s,
         provider: AiProvider.ownServer,
-        typedEndpoint: 'http://someone:hunter2@box.local:11434',
+        typedEndpoint: 'https://someone:hunter2@box.local:11434',
       );
 
       expect(

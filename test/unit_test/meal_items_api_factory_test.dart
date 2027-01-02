@@ -280,7 +280,7 @@ void main() {
     // five idle minutes, so that is the ordinary first request of a meal.
     const ownServer = AiSelection(
       provider: AiProvider.ownServer,
-      endpoint: 'http://192.168.1.5:11434/v1/chat/completions',
+      endpoint: 'https://192.168.1.5:11434/v1/chat/completions',
       modelId: 'gemma3:4b',
     );
 
