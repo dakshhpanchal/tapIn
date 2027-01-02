@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -53,24 +54,19 @@ class IngredientListItem extends StatelessWidget {
               ),
               const SizedBox(width: Dimens.spacing12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      meal.name ?? '?',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                child: FoodRowText(
+                  name: meal.name ?? '?',
+                  nameStyle: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  detailStyle: textTheme.bodySmall,
+                  detail: FoodDetailText(
+                    '$amountStr ${ingredient.unit} · '
+                    '${EnergyDisplay.formatWithUnit(context, contributionKcal)}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.textMuted,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$amountStr ${ingredient.unit} · '
-                      '${EnergyDisplay.formatWithUnit(context, contributionKcal)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(color: palette.textMuted),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               if (onRemove != null)

@@ -1,11 +1,10 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
-import 'package:opennutritracker/core/presentation/widgets/meal_value_unit_text.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/off_const.dart';
@@ -15,7 +14,6 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/favourite_toggle_button.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
-import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealItemCard extends StatelessWidget {
@@ -44,7 +42,10 @@ class MealItemCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final accent = Theme.of(context).colorScheme.primary;
-    final isRecipe = mealEntity.source == MealSourceEntity.recipe;
+    final nameStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: palette.textStrong,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),
       child: AppCard(
@@ -59,38 +60,28 @@ class MealItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      text: mealEntity.name ?? "?",
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: palette.textStrong,
+                  SizedBox(
+                    height: linesHeight(context, nameStyle, 2),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FoodNameText(
+                        name: mealEntity.name ?? '?',
+                        brand: mealEntity.brands,
+                        style: nameStyle,
                       ),
-                      children: [
-                        TextSpan(
-                          text: ' ${mealEntity.brands ?? ""}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: palette.textMuted,
-                              ),
-                        ),
-                      ],
                     ),
                   ),
                   // The buttons sit under the name, so that it has the whole
                   // width of the card.
                   LayoutBuilder(
                     builder: (context, box) {
-                      final details = _details(
-                        context,
-                        palette,
-                        accent,
-                        isRecipe,
-                      );
+                      final details = _details(context, palette);
                       final buttons = _buttons(context, palette, accent);
-                      final room =
-                          box.maxWidth - buttons.length * kMinInteractiveDimension;
+                      // Room for three buttons on every row, also where there
+                      // are two, so that all rows are laid out alike.
+                      final room = box.maxWidth - 3 * kMinInteractiveDimension;
                       // Large text on a small phone: the buttons go below.
-                      if (room < MediaQuery.textScalerOf(context).scale(95)) {
+                      if (room < MediaQuery.textScalerOf(context).scale(80)) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -107,8 +98,8 @@ class MealItemCard extends StatelessWidget {
                       }
                       return Row(
                         children: [
-                          Expanded(child: details),
-                          const SizedBox(width: Dimens.spacing4),
+                          SizedBox(width: room, child: details),
+                          const Spacer(),
                           ...buttons,
                         ],
                       );
@@ -123,24 +114,15 @@ class MealItemCard extends StatelessWidget {
     );
   }
 
-  Widget _details(
-    BuildContext context,
-    AppPalette palette,
-    Color accent,
-    bool isRecipe,
-  ) => Column(
+  Widget _details(BuildContext context, AppPalette palette) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (_energy(context) case final energy?)
-        AutoSizeText(
-          energy,
-          maxLines: 1,
-          minFontSize: 9,
-          stepGranularity: 0.5,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+      FoodDetailText(
+        foodEnergyText(context, mealEntity),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
       const SizedBox(height: Dimens.spacing4),
-      _buildSubtitle(context, palette, accent, isRecipe),
+      _sourceChip(context, palette),
     ],
   );
 
@@ -152,7 +134,7 @@ class MealItemCard extends StatelessWidget {
     // A builder row leaves the identifier out and its list carries
     // one (AGENTS.md, "Dynamic lists"); the add-item sheet's fixed
     // recent rows pass their own.
-    if (_isOwnFood)
+    if (_isOwnFood && onRemoveFromRecents == null)
       Semantics(
         identifier: 'meal-item-edit',
         child: IconButton(
@@ -171,8 +153,18 @@ class MealItemCard extends StatelessWidget {
         child: PopupMenuButton<String>(
           tooltip: MaterialLocalizations.of(context).showMenuTooltip,
           icon: Icon(Icons.more_vert_rounded, color: palette.textMuted),
-          onSelected: (_) => onRemoveFromRecents!(),
+          onSelected: (value) => value == 'edit'
+              ? _onEditPressed(context)
+              : onRemoveFromRecents!(),
           itemBuilder: (_) => [
+            if (_isOwnFood)
+              PopupMenuItem(
+                value: 'edit',
+                child: Semantics(
+                  identifier: 'meal-item-edit',
+                  child: Text(S.of(context).editItemDialogTitle),
+                ),
+              ),
             PopupMenuItem(
               value: 'remove',
               child: Text(S.of(context).recentRemoveLabel),
@@ -194,16 +186,6 @@ class MealItemCard extends StatelessWidget {
     ),
   ];
 
-  /// "130 kcal / 100 g", so raw and cooked rice can be told apart before one
-  /// is opened. Null when it is not known, or for a Quick add, which has no
-  /// weight.
-  String? _energy(BuildContext context) {
-    final kcal = mealEntity.nutriments.energyKcal100;
-    if (kcal == null || mealEntity.isQuickAdd) return null;
-    final s = S.of(context);
-    return '${EnergyDisplay.formatWithUnit(context, kcal)} / 100 ${mealEntity.isLiquid ? s.milliliterUnit : s.gramUnit}';
-  }
-
   Widget _buildThumbnail() {
     final radius = BorderRadius.circular(Dimens.radiusM);
     return ClipRRect(
@@ -218,92 +200,40 @@ class MealItemCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSubtitle(BuildContext context, AppPalette palette, Color accent, bool isRecipe) {
-    if (isRecipe) {
-      return _labelChip(
-        context,
-        S.of(context).additionalInfoLabelRecipe,
-        background: accent.withValues(alpha: 0.16),
-        foreground: accent,
-      );
-    }
-
-    // Remote foods carry their database of origin; show it as a muted chip
-    // (Open Food Facts, BLS, FDC SR Legacy...) so users can tell sources
-    // apart. OFF products may additionally have a package quantity — keep
-    // it visible next to the chip.
-    final sourceLabel = _sourceLabel();
-    final chip = sourceLabel != null
-        ? _labelChip(
-            context,
-            sourceLabel,
-            background: palette.textMuted.withValues(alpha: 0.12),
-            foreground: palette.textMuted,
-          )
-        : null;
-    // Foods edited in ounces were once saved with a pack size of 0.
-    final packQuantity = double.tryParse(mealEntity.mealQuantity ?? '') ?? 0;
-    // A Quick add has no weight: "100 g/ml" would be made up, so it reads as
-    // one serving.
-    final quantity = mealEntity.isQuickAdd
-        ? Text(
-            '1 ${S.of(context).measureUnitServing(1)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          )
-        : packQuantity > 0
-        ? MealValueUnitText(
-            value: packQuantity,
-            meal: mealEntity,
-            usesImperialUnits: usesImperialUnits,
-          )
-        : null;
-
-    if (chip != null && quantity != null) {
-      return Wrap(
-        spacing: Dimens.spacing8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [chip, quantity],
-      );
-    }
-    return chip ?? quantity ?? const SizedBox();
+  /// Where the food comes from, the same way on every row. The pack size is on
+  /// the food's own page: most foods have none.
+  String _sourceLabel(BuildContext context) {
+    final s = S.of(context);
+    if (mealEntity.isQuickAdd) return s.quickAddDefaultName;
+    return SPConst.foodSourceShortNames[mealEntity.backendSource] ??
+        switch (mealEntity.source) {
+          MealSourceEntity.off => OFFConst.offSourceName,
+          MealSourceEntity.recipe => s.additionalInfoLabelRecipe,
+          MealSourceEntity.custom => s.additionalInfoLabelCustom,
+          MealSourceEntity.fdc => 'FDC',
+          MealSourceEntity.unknown => s.additionalInfoLabelUnknown,
+        };
   }
 
-  /// Database-of-origin label: the Supabase backend source (BLS, FDC SR
-  /// Legacy...) when known, Open Food Facts for OFF products, null for the
-  /// user's own custom meals.
-  String? _sourceLabel() {
-    final backendLabel = SPConst.foodSourceShortNames[mealEntity.backendSource];
-    if (backendLabel != null) return backendLabel;
-    if (mealEntity.source == MealSourceEntity.off) {
-      return OFFConst.offSourceName;
-    }
-    return null;
-  }
-
-  Widget _labelChip(
-    BuildContext context,
-    String label, {
-    required Color background,
-    required Color foreground,
-  }) {
+  Widget _sourceChip(BuildContext context, AppPalette palette) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: palette.textMuted,
+      fontWeight: FontWeight.w700,
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing8, vertical: Dimens.spacing4),
+      height: linesHeight(context, style) + 2 * Dimens.spacing4,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimens.spacing8,
+        vertical: Dimens.spacing4,
+      ),
       decoration: BoxDecoration(
-        color: background,
+        color: palette.textMuted.withValues(alpha: 0.12),
         borderRadius: Dimens.borderRadiusS,
       ),
       // Shrinks beside the buttons rather than reading "Open Fo…".
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: foreground,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        child: Text(_sourceLabel(context), maxLines: 1, style: style),
       ),
     );
   }

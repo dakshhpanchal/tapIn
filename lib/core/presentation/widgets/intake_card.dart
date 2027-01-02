@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
@@ -106,34 +107,28 @@ class IntakeCard extends StatelessWidget {
                 _Thumbnail(intake: intake),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        intake.meal.name ?? "?",
-                        style: textTheme.titleSmall?.copyWith(color: palette.textStrong),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      if (servingCount != null)
-                        Text(
-                          '${formatServingCount(servingCount)} '
-                          '${s.measureUnitServing(servingCount)}',
-                          style: textTheme.bodySmall
-                              ?.copyWith(color: palette.textMuted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      else
-                        MealValueUnitText(
-                          value: intake.amount,
-                          meal: intake.meal,
-                          usesImperialUnits: usesImperialUnits,
-                          textStyle: textTheme.bodySmall?.copyWith(color: palette.textMuted),
-                        ),
-                    ],
+                  child: FoodRowText(
+                    name: intake.meal.name ?? '?',
+                    nameStyle: textTheme.titleSmall?.copyWith(
+                      color: palette.textStrong,
+                    ),
+                    detailStyle: textTheme.bodySmall,
+                    detail: servingCount != null
+                        ? FoodDetailText(
+                            '${formatServingCount(servingCount)} '
+                            '${s.measureUnitServing(servingCount)}',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          )
+                        : MealValueUnitText(
+                            value: intake.amount,
+                            meal: intake.meal,
+                            usesImperialUnits: usesImperialUnits,
+                            textStyle: textTheme.bodySmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: Dimens.spacing8),

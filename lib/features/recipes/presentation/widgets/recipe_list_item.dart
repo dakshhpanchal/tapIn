@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
@@ -68,24 +69,19 @@ class RecipeListItem extends StatelessWidget {
               _buildLeading(context, palette, accent, thumbnailUrl),
               const SizedBox(width: Dimens.spacing12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      recipe.name,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                child: FoodRowText(
+                  name: recipe.name,
+                  nameStyle: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  detailStyle: textTheme.bodyMedium,
+                  detail: FoodDetailText(
+                    '${S.of(context).recipeIngredientCountLabel(ingredientCount)} · '
+                    '${EnergyDisplay.formatWithUnit(context, totalKcal)}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.textMuted,
                     ),
-                    const SizedBox(height: Dimens.spacing4),
-                    Text(
-                      '${S.of(context).recipeIngredientCountLabel(ingredientCount)} · '
-                      '${EnergyDisplay.formatWithUnit(context, totalKcal)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(width: Dimens.spacing8),

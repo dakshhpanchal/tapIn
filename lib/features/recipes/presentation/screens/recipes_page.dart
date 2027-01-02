@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
@@ -360,31 +361,22 @@ class _RecipesPageState extends State<RecipesPage> with WidgetsBindingObserver {
                 MealLeadingThumbnail(meal: meal),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meal.name ?? '',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                  child: FoodRowText(
+                    name: meal.name ?? '?',
+                    brand: meal.brands,
+                    nameStyle: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    detailStyle: textTheme.bodyMedium,
+                    detail: FoodDetailText(
+                      foodEnergyText(context, meal),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: palette.textMuted,
                       ),
-                      if (meal.brands != null) ...[
-                        const SizedBox(height: Dimens.spacing4),
-                        Text(
-                          meal.brands!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: palette.textMuted,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
+                const SizedBox(width: Dimens.spacing8),
                 if (isSelected)
                   Icon(Icons.check_circle_rounded, color: accent, size: 24)
                 else

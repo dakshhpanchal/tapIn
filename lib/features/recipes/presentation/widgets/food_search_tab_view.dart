@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
@@ -350,20 +351,19 @@ class _PickableMealCard extends StatelessWidget {
                 ),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: meal.name ?? '?',
-                      style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                      children: [
-                        TextSpan(
-                          text: ' ${meal.brands ?? ''}',
-                          style: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-                        ),
-                      ],
+                  child: FoodRowText(
+                    name: meal.name ?? '?',
+                    brand: meal.brands,
+                    nameStyle: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    style: textTheme.titleSmall,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
+                    detailStyle: textTheme.bodySmall,
+                    detail: FoodDetailText(
+                      foodEnergyText(context, meal),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.textMuted,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Dimens.spacing8),
