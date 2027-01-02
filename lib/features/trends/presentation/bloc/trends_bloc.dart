@@ -26,9 +26,21 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
   final GetWaterIntakeUsecase _getWaterIntakeUsecase;
   final DailyStepsUsecase? _dailySteps;
   StreamSubscription<StepsChange>? _stepsChanges;
+  Timer? _stepsSettled;
+
+  bool _shown = true;
+  bool _stale = false;
+
+  /// Whether Trends is the tab on screen. While it is not, a refresh waits:
+  /// redrawing every chart for each food logged on Home costs frames there.
+  void setShown(bool shown) {
+    _shown = shown;
+    if (shown && _stale && !isClosed) add(const RefreshTrendsEvent());
+  }
 
   @override
   Future<void> close() async {
+    _stepsSettled?.cancel();
     await _stepsChanges?.cancel();
     return super.close();
   }
@@ -50,13 +62,27 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
                ? locator<DailyStepsUsecase>()
                : null),
        super(const TrendsInitial()) {
-    // Steps set on Home or in the linked habit show here too.
+    // Steps set on Home or in the linked habit show here too. A sync sets up
+    // to 30 days in a row: one refresh after the last.
     _stepsChanges = _dailySteps?.changes.listen((_) {
-      if (state is TrendsLoaded) add(const RefreshTrendsEvent());
+      if (state is! TrendsLoaded) return;
+      if (!_shown) {
+        _stale = true;
+        return;
+      }
+      _stepsSettled?.cancel();
+      _stepsSettled = Timer(const Duration(milliseconds: 200), () {
+        if (!isClosed) add(const RefreshTrendsEvent());
+      });
     });
 
     on<RefreshTrendsEvent>((event, emit) {
       final rangeDays = _rangeDays;
+      if (!_shown) {
+        _stale = true;
+        return;
+      }
+      _stale = false;
       if (rangeDays != null) add(LoadTrendsEvent(rangeDays: rangeDays));
     });
 

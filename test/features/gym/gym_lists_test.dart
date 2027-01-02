@@ -15,6 +15,7 @@ import 'package:opennutritracker/features/gym/presentation/exercise_picker_scree
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_progress_screen.dart';
 import 'package:opennutritracker/features/gym/presentation/history_screen.dart';
+import 'package:opennutritracker/features/gym/presentation/history_tiles.dart';
 
 class _FakeConfig extends Fake implements GetConfigUsecase {
   @override
@@ -235,6 +236,33 @@ void main() {
       );
       await repo.saveRestDays({'2026-10-03'});
       await boot();
+    });
+
+    testWidgets('workouts are equally tall, however many exercises', (
+      tester,
+    ) async {
+      WorkoutSession s(String name, int day, int n) => _session(
+        name,
+        name,
+        DateTime(2026, 12, day),
+        [
+          for (var i = 0; i < n; i++)
+            _ex('$name$i', 'Exercise Number $i', MuscleGroup.back, 50, 8),
+        ],
+      );
+      await repo.saveSession(s('Upper', 1, 9));
+      await repo.saveSession(s('Lower', 2, 4));
+      await repo.saveSession(s('Arms', 3, 1));
+      await boot();
+      await open(tester, const HistoryScreen());
+
+      final heights = {
+        for (final e in find.byType(SessionTile).evaluate()) e.size!.height,
+      };
+      expect(find.byType(SessionTile), findsNWidgets(6));
+      expect(heights, hasLength(1));
+      // What is left out is counted, not cut.
+      expect(find.textContaining(RegExp(r', \+\d More$')), findsWidgets);
     });
 
     testWidgets('shows workouts and rest days newest first', (tester) async {

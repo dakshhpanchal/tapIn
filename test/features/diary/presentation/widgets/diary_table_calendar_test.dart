@@ -65,4 +65,26 @@ void main() {
       );
     }
   });
+
+  testWidgets('a swipe up on the calendar scrolls the Diary', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          DiaryTableCalendar(
+            onDateSelected: (_, _) {},
+            calendarDurationDays: const Duration(days: 365),
+            focusedDate: DateTime(2026, 8, 24),
+            currentDate: DateTime(2026, 8, 24),
+            selectedDate: DateTime(2026, 8, 24),
+            trackedDaysMap: const {},
+          ),
+          const SizedBox(height: 2000),
+        ]),
+      ),
+    ));
+    await tester.drag(find.text('12'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(list.position.pixels, greaterThan(0));
+  });
 }

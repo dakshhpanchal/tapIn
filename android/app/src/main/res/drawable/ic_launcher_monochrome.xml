@@ -5,11 +5,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 3 below the middle: the mark is widest at its top, so centred by its
+         box it looks too high. -->
     <group
         android:scaleX="0.46"
         android:scaleY="0.46"
         android:translateX="31"
-        android:translateY="31">
+        android:translateY="34">
         <path
             android:fillColor="#FF000000"
             android:pathData="M3,10H46.5V77L26,90V35H17.5Z" />

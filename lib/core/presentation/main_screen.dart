@@ -22,6 +22,7 @@ import 'package:opennutritracker/features/diary/diary_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/home_appbar.dart';
 import 'package:opennutritracker/features/home/home_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
+import 'package:opennutritracker/core/presentation/widgets/tab_shown.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -412,7 +413,12 @@ class _LazyIndexedStackState extends State<_LazyIndexedStack> {
       index: widget.index,
       children: [
         for (var i = 0; i < widget.children.length; i++)
-          _built.contains(i) ? widget.children[i] : const SizedBox.shrink(),
+          TabShown(
+            shown: i == widget.index,
+            child: _built.contains(i)
+                ? widget.children[i]
+                : const SizedBox.shrink(),
+          ),
       ],
     );
   }

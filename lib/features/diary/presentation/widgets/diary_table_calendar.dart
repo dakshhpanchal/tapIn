@@ -104,6 +104,9 @@ class _DiaryTableCalendarState extends State<DiaryTableCalendar> {
           firstDay: widget.currentDate.subtract(widget.calendarDurationDays),
           lastDay: widget.currentDate.add(widget.calendarDurationDays),
           startingDayOfWeek: StartingDayOfWeek.monday,
+          // An up or down swipe scrolls the Diary; the calendar took it and did
+          // nothing with it.
+          availableGestures: AvailableGestures.horizontalSwipe,
           onDaySelected: (selectedDay, focusedDay) {
             widget.onDateSelected(selectedDay, widget.trackedDaysMap);
           },

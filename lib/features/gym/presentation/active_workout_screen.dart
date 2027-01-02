@@ -29,23 +29,7 @@ class ActiveWorkoutScreen extends StatefulWidget {
 }
 
 class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
-  Timer? _clock;
   WorkoutSession? _lastSession;
-
-  @override
-  void initState() {
-    super.initState();
-    // Redraws once a second so the elapsed time keeps running.
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _clock?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,16 +54,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(session.name, overflow: TextOverflow.ellipsis),
-                    AutoSizeText(
-                      'Started ${timeText(session.startedAt)} · '
-                      '${formatClock(session.duration)}',
-                      maxLines: 1,
-                      minFontSize: 6,
-                      stepGranularity: 0.5,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: mutedColor(context),
-                      ),
-                    ),
+                    _Clock(session: session),
                   ],
                 ),
               ),
@@ -276,6 +251,46 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       ),
     );
   }
+}
+
+/// The running time, redrawn once a second by itself: the exercises below are
+/// left alone.
+class _Clock extends StatefulWidget {
+  final WorkoutSession session;
+  const _Clock({required this.session});
+
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AutoSizeText(
+    'Started ${timeText(widget.session.startedAt)} · '
+    '${formatClock(widget.session.duration)}',
+    maxLines: 1,
+    minFontSize: 6,
+    stepGranularity: 0.5,
+    style: Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: mutedColor(context)),
+  );
 }
 
 class _ExerciseCard extends StatelessWidget {

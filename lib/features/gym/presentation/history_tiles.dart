@@ -60,13 +60,61 @@ class SessionTile extends StatelessWidget {
               counted(sessionSetCount(session), 'set'),
               style: text.bodySmall?.copyWith(color: mutedColor(context)),
             ),
-            Text(
-              session.exercises.map((e) => e.name).join(', '),
+            _ExerciseNames(
+              names: [for (final e in session.exercises) e.name],
               style: text.bodySmall?.copyWith(color: mutedColor(context)),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The exercises of a workout on exactly two lines, so every workout in the
+/// list is as tall as the next. Whole names only: the ones that don't fit are
+/// counted, "Squat, Leg Press, +3 More".
+class _ExerciseNames extends StatelessWidget {
+  final List<String> names;
+  final TextStyle? style;
+  const _ExerciseNames({required this.names, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = DefaultTextStyle.of(context).style.merge(style);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 2,
+        );
+        bool fits(String s) {
+          painter
+            ..text = TextSpan(text: s, style: resolved)
+            ..layout(maxWidth: box.maxWidth);
+          return !painter.didExceedMaxLines;
+        }
+
+        var shown = names.join(', ');
+        for (var n = names.length - 1; n > 0 && !fits(shown); n--) {
+          shown = '${names.take(n).join(', ')}, +${names.length - n} More';
+        }
+        painter
+          ..text = TextSpan(text: 'A\nA', style: resolved)
+          ..layout();
+        final height = painter.height;
+        painter.dispose();
+        return SizedBox(
+          height: height,
+          child: Text(
+            shown,
+            style: style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      },
     );
   }
 }

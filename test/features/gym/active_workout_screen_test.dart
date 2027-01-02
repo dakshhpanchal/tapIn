@@ -100,6 +100,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the running clock does not rebuild the exercises', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pump();
+    final field = find.byType(TextField).first;
+    final clock = find.textContaining('Started ');
+    final fieldBefore = tester.widget(field);
+    final clockBefore = tester.widget(clock);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget(clock), isNot(same(clockBefore)));
+    expect(tester.widget(field), same(fieldBefore));
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a swipe from the bottom gesture strip does not scroll', (
     tester,
   ) async {

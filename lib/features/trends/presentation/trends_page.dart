@@ -4,6 +4,7 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/trends/presentation/week_detail_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/chart_tooltip.dart';
+import 'package:opennutritracker/core/presentation/widgets/tab_shown.dart';
 import 'package:opennutritracker/features/trends/presentation/maintenance_card.dart';
 import 'package:opennutritracker/features/trends/presentation/weekly_checkin.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_display_format.dart';
@@ -65,8 +66,15 @@ class _TrendsPageState extends State<TrendsPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _trendsBloc.setShown(TabShown.of(context));
+  }
+
+  @override
   void dispose() {
     _diary?.cancel();
+    _trendsBloc.setShown(true);
     super.dispose();
   }
 

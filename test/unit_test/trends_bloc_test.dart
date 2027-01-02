@@ -9,12 +9,15 @@ import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_weight_goal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/water_intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/daily_steps_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
+
+import '../features/steps/steps_test_fakes.dart';
 
 /// Records the (start, end) ranges it is asked for so the bloc's date-window
 /// arithmetic can be asserted, and returns a canned list. The bloc calls this
@@ -83,6 +86,7 @@ class _FakeGetUserUsecase implements GetUserUsecase {
 
 class _FakeGetConfigUsecase implements GetConfigUsecase {
   bool usesImperialUnits = false;
+  bool trackSteps = false;
 
   @override
   Future<ConfigEntity> getConfig() async => ConfigEntity(
@@ -91,6 +95,7 @@ class _FakeGetConfigUsecase implements GetConfigUsecase {
         false,
         AppThemeEntity.system,
         usesImperialUnits: usesImperialUnits,
+        trackSteps: trackSteps,
         bodyWeightUnit:
             usesImperialUnits ? BodyWeightUnit.lb : BodyWeightUnit.kg,
       );
@@ -188,6 +193,52 @@ void main() {
       final changed = await load(const LoadTrendsEvent(rangeDays: 90));
       expect(changed.first, isA<TrendsLoading>());
       expect((changed.last as TrendsLoaded).rangeDays, 90);
+    });
+
+    test('while Trends is hidden refreshes wait, and make one when it shows',
+        () async {
+      await load(const LoadTrendsEvent());
+      trackedDay.rangeCalls.clear();
+      await load(const RefreshTrendsEvent());
+      final perLoad = trackedDay.rangeCalls.length;
+      trackedDay.rangeCalls.clear();
+
+      bloc.setShown(false);
+      for (var i = 0; i < 5; i++) {
+        await load(const RefreshTrendsEvent());
+      }
+      expect(trackedDay.rangeCalls, isEmpty);
+
+      bloc.setShown(true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(trackedDay.rangeCalls, hasLength(perLoad));
+
+      // Nothing new: coming back to the tab loads nothing.
+      bloc.setShown(false);
+      bloc.setShown(true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(trackedDay.rangeCalls, hasLength(perLoad));
+    });
+
+    test('30 days of synced steps make one refresh, with the last of them',
+        () async {
+      config.trackSteps = true;
+      final steps = DailyStepsUsecase(FakeDailyMetricsRepository());
+      final bloc = TrendsBloc(trackedDay, weightLog, user, config, water,
+          dailyStepsUsecase: steps);
+      addTearDown(bloc.close);
+      bloc.add(const LoadTrendsEvent());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final perLoad = trackedDay.rangeCalls.length;
+      trackedDay.rangeCalls.clear();
+
+      for (var i = 0; i < 30; i++) {
+        await steps.setSteps(
+            DateTime(today.year, today.month, today.day - i), 5000 + i);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(trackedDay.rangeCalls, hasLength(perLoad));
+      expect((bloc.state as TrendsLoaded).stepsByDay, hasLength(30));
     });
 
     test('RefreshTrendsEvent before the first load does nothing', () async {

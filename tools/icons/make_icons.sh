@@ -11,7 +11,7 @@ mark=$(grep -o '<path.*/>' "$here/mark-on-dark.svg")
 cat > "$tmp/icon.svg" <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
 <rect x="8" y="8" width="176" height="176" rx="40" fill="#0E0E11"/>
-<g transform="translate(40 40) scale(1.12)">$mark</g></svg>
+<g transform="translate(40 47) scale(1.12)">$mark</g></svg>
 SVG
 
 for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
