@@ -17,6 +17,8 @@ class NavigationOptions {
   static const recipesRoute = "recipes";
   static const recipeBuilderRoute = "recipeBuilder";
   static const recipeDetailRoute = "recipeDetail";
+  static const savedMealRoute = "savedMeal";
+  static const savedMealEditorRoute = "savedMealEditor";
   static const importRecipeScannerRoute = "importRecipeScanner";
   static const weightHistoryRoute = "weightHistory";
   static const fastingRoute = "fasting";

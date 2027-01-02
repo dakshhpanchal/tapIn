@@ -22,7 +22,3 @@ class RecipeDetailLoaded extends RecipeDetailState {
 class RecipeDetailMissing extends RecipeDetailState {
   const RecipeDetailMissing();
 }
-
-class RecipeDetailDeleted extends RecipeDetailState {
-  const RecipeDetailDeleted();
-}

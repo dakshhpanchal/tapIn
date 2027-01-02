@@ -2,6 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_profiles_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/copy_dialog.dart';
@@ -28,6 +29,8 @@ import 'package:opennutritracker/features/home/presentation/screens/import_meal_
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_importer.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
+import 'package:opennutritracker/features/recipes/domain/saved_meals.dart';
+import 'package:opennutritracker/features/recipes/presentation/widgets/saved_meal_name_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class IntakeVerticalList extends StatefulWidget {
@@ -268,6 +271,22 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
                             }
                           }
                           break;
+                        case VerticalListPopupMenuSelections.onSaveMeal:
+                          final name = await askSavedMealName(
+                            context,
+                            widget.title,
+                          );
+                          if (name == null) return;
+                          await locator<SavedMeals>().create(name, [
+                            for (final intake in intakes)
+                              SavedMealItem.fromIntake(intake),
+                          ]);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(S.of(context).savedMealSavedSnack),
+                            ),
+                          );
                         case VerticalListPopupMenuSelections.onDelete:
                           final shouldDeleteIntakes = await showDialog<bool>(
                               context: context,
@@ -346,6 +365,14 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
                             PopupMenuItem<VerticalListPopupMenuSelections>(
                                 value: VerticalListPopupMenuSelections.onCopy,
                                 child: Text(S.of(context).dialogCopyLabel)),
+                          if (widget.intakeList.isNotEmpty)
+                            PopupMenuItem<VerticalListPopupMenuSelections>(
+                              value: VerticalListPopupMenuSelections.onSaveMeal,
+                              child: Semantics(
+                                identifier: 'intake-save-meal',
+                                child: Text(S.of(context).savedMealSaveAction),
+                              ),
+                            ),
                           if (totalKcal > 0)
                             PopupMenuItem<VerticalListPopupMenuSelections>(
                                 value: VerticalListPopupMenuSelections.onDelete,

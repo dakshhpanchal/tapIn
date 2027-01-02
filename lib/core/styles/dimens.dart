@@ -31,7 +31,7 @@ abstract final class Dimens {
   static const double minTouchTarget = 52;
 
   // Recurring widget sizes.
-  static const double mealThumb = 60;
+  static const double mealThumb = 52;
   static const double intakeCardSize = 120;
 }
 

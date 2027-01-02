@@ -259,7 +259,7 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
     }
   }
 
-  void _onCopyIntakeItem(
+  Future<void> _onCopyIntakeItem(
     IntakeEntity intakeEntity,
     TrackedDayEntity? trackedDayEntity,
     AddMealType? type,
@@ -279,6 +279,8 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
       DateTime.now(),
       ingredients: intakeEntity.ingredients,
     );
+    _diaryBloc.add(const LoadDiaryYearEvent());
+    _calendarDayBloc.add(const RefreshCalendarDayEvent());
     _diaryBloc.updateHomePage();
   }
 
@@ -328,6 +330,15 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
       context,
       intakeEntity,
       usesImperialUnits,
+      isToday: DateUtils.isSameDay(day, _currentDate),
+      onCopy: (type) async {
+        await _onCopyIntakeItem(intakeEntity, null, type);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).infoAddedIntakeLabel)),
+        );
+      },
+      onDelete: () => _onDeleteIntakeItem(intakeEntity, day),
     );
     if (changes != null) {
       await _calendarDayBloc.updateIntakeItem(

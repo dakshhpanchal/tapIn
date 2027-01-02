@@ -1,5 +1,5 @@
-import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
-import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
+import 'dart:async';
+
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/off_account/presentation/off_contribution_screen.dart';
@@ -31,6 +31,7 @@ import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/off_disclaimer.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/serving_unit_prefs.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/unusual_mineral_card.dart';
+import 'package:opennutritracker/features/recipes/presentation/food_actions.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealDetailScreen extends StatefulWidget {
@@ -54,6 +55,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   late MealEntity meal;
   late DateTime _day;
   late IntakeTypeEntity intakeTypeEntity;
+  bool _pickMeal = false;
 
   final quantityTextController = TextEditingController();
   late bool _usesImperialUnits;
@@ -150,6 +152,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       meal = args.mealEntity;
       _day = args.day;
       intakeTypeEntity = args.intakeTypeEntity;
+      _pickMeal = args.pickMeal;
       _usesImperialUnits = args.usesImperialUnits;
       _argumentsRead = true;
 
@@ -335,6 +338,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
               product: meal,
               day: _day,
               intakeTypeEntity: intakeTypeEntity,
+              pickMeal: _pickMeal,
               selectedUnit: selectedUnit,
               usesImperialUnits: _usesImperialUnits,
               mealDetailBloc: _mealDetailBloc,
@@ -432,25 +436,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
               meal: meal,
               semanticsIdentifier: 'meal-detail-favourite',
             ),
-            Semantics(
-              identifier: 'meal-detail-edit',
-              child: IconButton(
-                onPressed: () async {
-                  if (await _editRecipe()) return;
-                  if (!context.mounted) return;
-                  Navigator.of(context).pushNamed(
-                    NavigationOptions.editMealRoute,
-                    arguments: EditMealScreenArguments(
-                      _day,
-                      meal,
-                      intakeTypeEntity,
-                      _usesImperialUnits,
-                    ),
-                  );
-                },
-                tooltip: S.of(context).editMealLabel,
-                icon: const Icon(Icons.edit_rounded),
-              ),
+            FoodMenuButton(
+              actions: () => foodActionsFor(meal),
+              onSelected: _onFoodAction,
             ),
           ],
         ),
@@ -598,25 +586,36 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     );
   }
 
-  /// Opens a recipe in its own editor, where it is saved, and shows it as it
-  /// is after. False when this is not a recipe, or it has been deleted.
-  Future<bool> _editRecipe() async {
-    final id = meal.code;
-    if (meal.source != MealSourceEntity.recipe ||
-        id == null ||
-        !locator.isRegistered<RecipeRepository>()) {
-      return false;
+  Future<void> _onFoodAction(FoodAction action) async {
+    if (action == FoodAction.saveToMyFoods &&
+        meal.source != MealSourceEntity.recipe) {
+      // From here the edit can also be for this entry only, by turning off
+      // "Save for next time" in the form.
+      unawaited(
+        Navigator.of(context).pushNamed(
+          NavigationOptions.editMealRoute,
+          arguments: EditMealScreenArguments(
+            _day,
+            meal,
+            intakeTypeEntity,
+            _usesImperialUnits,
+          ),
+        ),
+      );
+      return;
     }
-    final recipes = locator<RecipeRepository>();
-    final recipe = recipes.getRecipeById(id);
-    if (recipe == null) return false;
-    await Navigator.of(context).pushNamed(
-      NavigationOptions.recipeBuilderRoute,
-      arguments: RecipeBuilderArguments(existing: recipe),
+    final result = await runFoodAction(
+      context,
+      action,
+      meal,
+      usesImperialUnits: _usesImperialUnits,
     );
-    final edited = recipes.getRecipeById(id);
-    if (mounted && edited != null) _onMealHydrated(edited.toMealEntity());
-    return true;
+    if (!mounted) return;
+    if (result.deleted) {
+      Navigator.of(context).pop();
+    } else if (result.saved != null) {
+      _onMealHydrated(result.saved!);
+    }
   }
 
   void onQuantityOrUnitChanged(String? quantityString, String? unit) {
@@ -658,11 +657,16 @@ class MealDetailScreenArguments {
   final DateTime day;
   final bool usesImperialUnits;
 
+  /// Opened from My Foods: which meal it is for is asked when adding, instead
+  /// of taking [intakeTypeEntity].
+  final bool pickMeal;
+
   MealDetailScreenArguments(
     this.mealEntity,
     this.intakeTypeEntity,
     this.day,
-    this.usesImperialUnits,
-  );
+    this.usesImperialUnits, {
+    this.pickMeal = false,
+  });
 }
 

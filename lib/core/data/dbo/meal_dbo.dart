@@ -82,6 +82,12 @@ class MealDBO extends HiveObject {
   @HiveField(17)
   final int? dataVersion;
 
+  /// When the food was added to My Foods. Set by `CustomMealDataSource`; null
+  /// for foods saved before this field existed, and for every copy of a food
+  /// that is not in My Foods.
+  @HiveField(18)
+  DateTime? createdAt;
+
   /// Rows at this version or above carry every micronutrient in the app's
   /// units: milligrams for the minerals, cholesterol and vitamins C, B6 and
   /// niacin, micrograms for vitamins A, D and B12. Below it (null included)
@@ -114,6 +120,7 @@ class MealDBO extends HiveObject {
     this.backendSource,
     this.machineTranslatedName,
     this.dataVersion,
+    this.createdAt,
   });
 
   /// Entities always carry app units — every remote mapping converts on

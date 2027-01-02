@@ -62,6 +62,9 @@ class ConfigDataSource {
       merged.kcalSuggestions = profile.kcalSuggestions;
       merged.maintenanceFrom = profile.maintenanceFrom;
       merged.pendingWeighings = profile.pendingWeighings;
+      merged.myFoodsTab = profile.myFoodsTab;
+      merged.myFoodsSort = profile.myFoodsSort;
+      merged.favouriteSavedMeals = profile.favouriteSavedMeals;
       merged.userCarbGoalPct = profile.userCarbGoalPct;
       merged.userProteinGoalPct = profile.userProteinGoalPct;
       merged.userFatGoalPct = profile.userFatGoalPct;
@@ -88,6 +91,9 @@ class ConfigDataSource {
       merged.kcalSuggestions = null;
       merged.maintenanceFrom = null;
       merged.pendingWeighings = null;
+      merged.myFoodsTab = null;
+      merged.myFoodsSort = null;
+      merged.favouriteSavedMeals = null;
       merged.userCarbGoalPct = null;
       merged.userProteinGoalPct = null;
       merged.userFatGoalPct = null;
@@ -262,6 +268,17 @@ class ConfigDataSource {
 
   Future<void> setConfigPendingWeighings(String? json) async {
     await _update((c) => c.pendingWeighings = json);
+  }
+
+  Future<void> setConfigMyFoodsView({String? tab, String? sort}) async {
+    await _update((c) {
+      c.myFoodsTab = tab ?? c.myFoodsTab;
+      c.myFoodsSort = sort ?? c.myFoodsSort;
+    });
+  }
+
+  Future<void> setConfigFavouriteSavedMeals(List<String> ids) async {
+    await _update((c) => c.favouriteSavedMeals = ids);
   }
 
   Future<void> setConfigMaintenanceFrom(DateTime? day) async {

@@ -90,6 +90,15 @@ class MealEntity extends Equatable {
           servingQuantity == 100 &&
           servingSize == '1 serving');
 
+  /// A food typed in as the totals of one serving: a Quick add, or one from
+  /// the simple New Food form, which also keeps them as 100 of a generic unit.
+  bool get isOneServing =>
+      isQuickAdd ||
+      (source == MealSourceEntity.custom &&
+          mealUnit == 'g/ml' &&
+          mealQuantity == '100' &&
+          servingQuantity == 100);
+
   /// A Quick add made before Quick add stored a serving: custom, on the
   /// generic g/ml unit at 100, with no serving size at all.
   bool get isLegacyQuickAdd =>
@@ -265,8 +274,8 @@ class MealEntity extends Equatable {
   });
 
   /// The user's own version of this food, kept in My foods.
-  MealEntity asOwnFood() => MealEntity(
-    code: code,
+  MealEntity asOwnFood({String? code, bool withPhoto = true}) => MealEntity(
+    code: code ?? this.code,
     name: name,
     brands: brands,
     thumbnailImageUrl: thumbnailImageUrl,
@@ -280,7 +289,7 @@ class MealEntity extends Equatable {
     nutriments: nutriments,
     source: MealSourceEntity.custom,
     portions: portions,
-    localImagePath: localImagePath,
+    localImagePath: withPhoto ? localImagePath : null,
     detailed: detailed,
   );
 

@@ -1,30 +1,31 @@
-import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
-import 'package:opennutritracker/core/presentation/widgets/share_qr_dialog.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_type_sheet.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/features/add_meal/presentation/widgets/favourite_toggle_button.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
-import 'package:opennutritracker/features/recipes/domain/entity/shared_recipe_payload.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_detail_bloc.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/food_actions.dart';
+import 'package:opennutritracker/features/recipes/presentation/widgets/add_to_diary_bar.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class RecipeDetailArguments {
   final String recipeId;
-  const RecipeDetailArguments({required this.recipeId});
-}
 
-enum _RecipeMenuAction { duplicate, delete }
+  /// The Diary day to add to; today when null.
+  final DateTime? day;
+
+  const RecipeDetailArguments({required this.recipeId, this.day});
+}
 
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({super.key});
@@ -36,6 +37,7 @@ class RecipeDetailScreen extends StatefulWidget {
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   late RecipeDetailBloc _bloc;
   bool _initialized = false;
+  DateTime? _day;
 
   @override
   void initState() {
@@ -50,6 +52,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       _initialized = true;
       final args = ModalRoute.of(context)?.settings.arguments
           as RecipeDetailArguments;
+      _day = args.day;
       _bloc.add(LoadRecipeEvent(args.recipeId));
     }
   }
@@ -59,7 +62,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     return BlocConsumer<RecipeDetailBloc, RecipeDetailState>(
       bloc: _bloc,
       listener: (context, state) {
-        if (state is RecipeDetailDeleted || state is RecipeDetailMissing) {
+        if (state is RecipeDetailMissing) {
           Navigator.of(context).pop();
         }
       },
@@ -78,72 +81,31 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     final textTheme = Theme.of(context).textTheme;
+    final meal = recipe.toMealEntity();
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(recipe.name),
         actions: [
-          IconButton(
-            tooltip: S.of(context).shareRecipeLabel,
-            icon: const Icon(Icons.share_outlined),
-            onPressed: () {
-              final code = SharedRecipePayload.fromRecipe(recipe).toJsonString();
-              showDialog(
-                context: context,
-                builder: (_) => ShareQrDialog(
-                  title: S.of(context).shareRecipeLabel,
-                  code: code,
-                  fileBaseName: 'recipe_qr',
-                ),
-              );
-            },
+          FavouriteToggleButton(
+            meal: meal,
+            semanticsIdentifier: 'recipe-detail-favourite',
           ),
-          IconButton(
-            tooltip: S.of(context).editRecipeTitle,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () async {
-              await Navigator.of(context).pushNamed(
-                NavigationOptions.recipeBuilderRoute,
-                arguments: RecipeBuilderArguments(existing: recipe),
-              );
-              if (mounted) _bloc.add(LoadRecipeEvent(recipe.id));
-            },
-          ),
-          PopupMenuButton<_RecipeMenuAction>(
-            icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (action) => _onMenuSelected(context, action, recipe),
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _RecipeMenuAction.duplicate,
-                child: Row(
-                  children: [
-                    const Icon(Icons.copy_outlined),
-                    const SizedBox(width: Dimens.spacing12),
-                    Text(S.of(context).duplicateRecipeLabel),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: _RecipeMenuAction.delete,
-                child: Row(
-                  children: [
-                    const Icon(Icons.delete_outline_rounded),
-                    const SizedBox(width: Dimens.spacing12),
-                    Text(S.of(context).dialogDeleteLabel),
-                  ],
-                ),
-              ),
-            ],
+          FoodMenuButton(
+            actions: () => FoodAction.own,
+            onSelected: (action) => _onFoodAction(action, recipe),
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(Dimens.spacing16),
         children: [
-          if (recipe.imagePath != null) ...[
+          if (meal.localImagePath != null ||
+              (meal.mainImageUrl ?? '').isNotEmpty) ...[
             ClipRRect(
               borderRadius: Dimens.borderRadiusL,
               child: MealPhoto(
-                localImagePath: recipe.imagePath,
+                localImagePath: meal.localImagePath,
+                imageUrl: meal.mainImageUrl,
                 width: double.infinity,
                 height: 200,
                 fallback: const SizedBox.shrink(),
@@ -171,92 +133,32 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ...recipe.ingredients.map(
             (i) => IngredientListItem(ingredient: i),
           ),
-          const SizedBox(height: Dimens.spacing24),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: Dimens.spacing16),
-                shape: Dimens.shapeM,
-              ),
-              onPressed: () => _onLogPressed(context, recipe),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(S.of(context).recipeLogCtaLabel),
-            ),
-          ),
-          const SizedBox(height: Dimens.spacing32),
         ],
+      ),
+      bottomNavigationBar: AddToDiaryBar(
+        identifier: 'recipe-detail-add',
+        onPressed: () => _onLogPressed(context, recipe),
       ),
     );
   }
 
-  Future<void> _onMenuSelected(
-    BuildContext context,
-    _RecipeMenuAction action,
-    RecipeEntity recipe,
-  ) async {
-    switch (action) {
-      case _RecipeMenuAction.duplicate:
-        // Open the builder with a copy: drop the id (so save() assigns a new
-        // one) and append the localized "(copy)" suffix to the name. The
-        // user can rename before saving — common workflow is "tweak one
-        // ingredient and save as new".
-        final suffix = S.of(context).duplicateRecipeNameSuffix;
-        final draft = recipe.copyWith(
-          id: '',
-          name: '${recipe.name} $suffix',
-        );
-        // copyWith on RecipeEntity always carries the id forward; we want a
-        // fresh one. The builder treats an empty id as a "create new"
-        // sentinel: it generates a UUID at save time.
-        final fresh = RecipeEntity(
-          id: '',
-          name: draft.name,
-          description: draft.description,
-          ingredients: draft.ingredients,
-          totalWeightG: draft.totalWeightG,
-          aggregatedNutrimentsPer100: draft.aggregatedNutrimentsPer100,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-          servingsCount: draft.servingsCount,
-          tags: draft.tags,
-        );
-        await Navigator.of(context).pushNamed(
-          NavigationOptions.recipeBuilderRoute,
-          arguments: RecipeBuilderArguments(existing: fresh),
-        );
-        if (mounted) _bloc.add(LoadRecipeEvent(recipe.id));
-      case _RecipeMenuAction.delete:
-        await _confirmDelete(context);
-    }
-  }
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        title: Text(S.of(context).recipeDeleteConfirmTitle),
-        content: Text(S.of(context).recipeDeleteConfirmContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(S.of(context).dialogCancelLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(S.of(context).dialogDeleteLabel),
-          ),
-        ],
-      ),
+  Future<void> _onFoodAction(FoodAction action, RecipeEntity recipe) async {
+    final result = await runFoodAction(
+      context,
+      action,
+      recipe.toMealEntity(),
+      usesImperialUnits: false,
     );
-    if (confirmed == true) {
-      _bloc.add(const DeleteRecipeFromDetailEvent());
+    if (!mounted) return;
+    if (result.deleted) {
+      Navigator.of(context).pop();
+    } else {
+      _bloc.add(LoadRecipeEvent(recipe.id));
     }
   }
 
   Future<void> _onLogPressed(BuildContext context, RecipeEntity recipe) async {
-    final intakeType = await _pickIntakeType(context);
+    final intakeType = await pickMealType(context);
     if (intakeType == null || !context.mounted) return;
     final config = await locator<GetConfigUsecase>().getConfig();
     if (!context.mounted) return;
@@ -265,49 +167,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       arguments: MealDetailScreenArguments(
         recipe.toMealEntity(),
         intakeType,
-        DateTime.now(),
+        _day ?? DateTime.now(),
         config.usesImperialFoodUnits,
       ),
-    );
-  }
-
-  Future<IntakeTypeEntity?> _pickIntakeType(BuildContext context) {
-    final s = S.of(context);
-    return showAppSheet<IntakeTypeEntity>(
-      context: context,
-      builder: (ctx) {
-        Widget tile(IntakeTypeEntity type, String label) {
-          final accent = Theme.of(ctx).colorScheme.primary;
-          return ListTile(
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: Dimens.borderRadiusS,
-              ),
-              child: Icon(type.getIconData(), color: accent, size: 22),
-            ),
-            title: Text(
-              label,
-              style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            onTap: () => Navigator.of(ctx).pop(type),
-          );
-        }
-
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              tile(IntakeTypeEntity.breakfast, s.breakfastLabel),
-              tile(IntakeTypeEntity.lunch, s.lunchLabel),
-              tile(IntakeTypeEntity.dinner, s.dinnerLabel),
-              tile(IntakeTypeEntity.snack, s.snackLabel),
-            ],
-          ),
-        );
-      },
     );
   }
 }

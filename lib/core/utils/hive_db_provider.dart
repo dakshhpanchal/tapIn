@@ -51,6 +51,10 @@ class HiveDBProvider extends ChangeNotifier {
   static const trackedDayBoxName = 'TrackedDayBox';
   static const customMealBoxName = 'CustomMealBox';
   static const recipeBoxName = 'RecipeBox';
+
+  /// Meals saved with a name, one JSON string each. Shared by every profile,
+  /// like recipes.
+  static const savedMealBoxName = 'SavedMealBox';
   static const cachedOffMealBoxName = 'CachedOffMealBox';
   // Sidecar to cachedOffMealBox: maps meal `code` -> millisSinceEpoch of
   // last "touch" (creation or user re-select). Used by the TTL sweep so
@@ -145,6 +149,7 @@ class HiveDBProvider extends ChangeNotifier {
   // every profile draws from the same set.
   late final Box<MealDBO> customMealBox;
   late final Box<RecipeDBO> recipeBox;
+  late final Box<String> savedMealBox;
   late final Box<CustomActivityTemplateDBO> customActivityTemplateBox;
   late final Box<String> gymExerciseBox;
   late final Box<String> gymSessionBox;
@@ -245,6 +250,7 @@ class HiveDBProvider extends ChangeNotifier {
       _open<ConfigDBO>(appConfigBoxName, (b) => _appConfigBox = b),
       _open<MealDBO>(customMealBoxName, (b) => customMealBox = b),
       _open<RecipeDBO>(recipeBoxName, (b) => recipeBox = b),
+      _open<String>(savedMealBoxName, (b) => savedMealBox = b),
       _open<CustomActivityTemplateDBO>(
         customActivityTemplateBoxName,
         (b) => customActivityTemplateBox = b,

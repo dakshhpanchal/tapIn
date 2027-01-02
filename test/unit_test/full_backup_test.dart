@@ -9,6 +9,9 @@ import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/core/data/data_source/favourite_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/intake_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
@@ -121,6 +124,7 @@ class _Phone {
       userBox: await _open('user'),
       waterIntakeBox: await _open('water'),
       fastingBox: await _open('fasting'),
+      savedMealBox: await _open('saved_meal'),
     );
     gym = GymRepository(
       await _open('gym_ex'),
@@ -206,7 +210,8 @@ class _Phone {
   }
 }
 
-MealDBO _food(String name) => MealDBO(
+MealDBO _food(String name, {String? photo}) => MealDBO(
+  localImagePath: photo,
   code: 'code-$name',
   name: name,
   brands: null,
@@ -314,6 +319,26 @@ void main() {
       ),
     );
     await CustomMealDataSource(old.db).saveCustomMeal(_food('Roti'));
+    await SavedMealDataSource(old.db).save(
+      SavedMealEntity(
+        id: 'm1',
+        name: 'Thali',
+        items: [
+          SavedMealItem(
+            meal: MealEntity.fromMealDBO(
+              _food('Roti', photo: 'meal_images/roti.webp'),
+            ),
+            amount: 80,
+            unit: 'serving',
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 2),
+        lastLoggedAt: DateTime(2026, 12, 3),
+        timesLogged: 4,
+      ),
+    );
+    await old.config.setConfigFavouriteSavedMeals(['m1']);
     await UserDataSource(old.db).saveUserData(_user(71.5));
     await old.config.setConfigTrackWater(true);
     await old.config.setConfigLockedKcalGoal(2200);
@@ -339,11 +364,24 @@ void main() {
     expect((await UserDataSource(fresh.db).getUserData()).weightKG, 71.5);
     expect(fresh.db.waterIntakeBox.get('w1')!.amountMl, 250);
     expect(fresh.db.customMealBox.values.single.name, 'Roti');
+    final thali = SavedMealDataSource(fresh.db).getAll().single;
+    expect((thali.name, thali.timesLogged), ('Thali', 4));
+    expect(thali.totalKcal, closeTo(237.6, .01));
+    expect(fresh.config.getConfigNow().favouriteSavedMeals, ['m1']);
     final config = await fresh.config.getConfig();
     expect(config.trackWater, isTrue);
     expect(config.selectedAppTheme, AppThemeDBO.dark);
     expect(await fresh.contents(), await old.contents());
     expect(fresh.gymReloads, 1);
+  });
+
+  test('a photo only a saved meal has is in the backup', () async {
+    final photo = File('${dir.path}/meal_images/roti.webp')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3]);
+    final names = (await old.archive()).files.map((f) => f.name);
+    expect(names, contains('meal_images/roti.webp'));
+    expect(photo.existsSync(), isTrue);
   });
 
   test('restoring twice makes no duplicates', () async {
@@ -376,6 +414,7 @@ void main() {
     (FullBackup.waterFile, '{"not": "a list"}'),
     (FullBackup.fastingFile, '[{"id": 1}]'),
     (FullBackup.customFoodsFile, '[{"name": 3}]'),
+    (FullBackup.savedMealsFile, '[{"id": "x"}]'),
     (FullBackup.profileFile, '{"birthday": "x"}'),
     (FullBackup.settingsFile, '{"trackWater": "yes"}'),
     (FullBackup.settingsFile, 'not json'),

@@ -131,6 +131,7 @@ Future<void> _pumpOmadDay(
   required List<IntakeEntity> breakfastIntake,
   void Function(IntakeEntity intake, DateTime day)? onDeleteIntake,
   void Function(IntakeEntity intake)? onCopyIntake,
+  void Function(IntakeEntity intake)? onEditIntake,
   // A past day unless a test says otherwise.
   DateTime? currentDay,
 }) async {
@@ -156,6 +157,7 @@ Future<void> _pumpOmadDay(
             onDeleteActivity: (_, _) {},
             onCopyIntake: (intake, _, _) => onCopyIntake?.call(intake),
             onCopyActivity: (_, _) {},
+            onEditIntake: (_, intake, _) => onEditIntake?.call(intake),
             breakfastSharePct: 0,
             lunchSharePct: 0,
             dinnerSharePct: 100,
@@ -230,29 +232,25 @@ void main() {
     expect(find.text(l10nEn.snackLabel), findsNothing);
   });
 
-  // #1305: showing the entry is half the fix; it must also be deletable
-  // through the same long-press flow as any other entry. Once it is gone the
-  // empty 0 % section hides again.
-  testWidgets('an entry in a 0 % meal section can be deleted',
+  // #1305: showing the entry is half the fix; it must also open the dialog it
+  // is deleted from, like any other entry. Once it is gone the empty 0 %
+  // section hides again.
+  testWidgets('an entry in a 0 % meal section opens on a tap and on a hold',
       (WidgetTester tester) async {
     final porridge = _intake(IntakeTypeEntity.breakfast, 'Hidden Porridge');
-    final deleted = <IntakeEntity>[];
+    final opened = <IntakeEntity>[];
     await _pumpOmadDay(
       tester,
       breakfastIntake: [porridge],
-      onDeleteIntake: (intake, _) => deleted.add(intake),
+      onEditIntake: opened.add,
     );
 
-    // A past day, so the long-press asks copy-or-delete before confirming.
     await tester.longPress(find.text('Hidden Porridge'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10nEn.dialogDeleteLabel));
+    expect(opened, [porridge]);
+    await tester.tap(find.text('Hidden Porridge'));
     await tester.pumpAndSettle();
-    expect(find.text(l10nEn.deleteTimeDialogTitle), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
-    await tester.pumpAndSettle();
-
-    expect(deleted, [porridge]);
+    expect(opened, [porridge, porridge]);
 
     // The page reloads without the deleted entry.
     await _pumpOmadDay(tester, breakfastIntake: const []);
@@ -267,30 +265,6 @@ void main() {
   // yesterday's date. Copying goes to that day, so it must not be offered
   // there, whatever DateTime.now() says.
   group('on the Diary\'s today', () {
-    testWidgets('a long-press asks to delete, without offering a copy', (
-      WidgetTester tester,
-    ) async {
-      final deleted = <DateTime>[];
-      final copied = <IntakeEntity>[];
-      await _pumpOmadDay(
-        tester,
-        breakfastIntake: const [],
-        currentDay: DateTime(2026, 6, 15),
-        onDeleteIntake: (_, day) => deleted.add(day),
-        onCopyIntake: copied.add,
-      );
-
-      await tester.longPress(find.text('Dinner Stew'));
-      await tester.pumpAndSettle();
-      expect(find.text(l10nEn.dialogCopyLabel), findsNothing);
-      expect(find.text(l10nEn.deleteTimeDialogTitle), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
-      await tester.pumpAndSettle();
-
-      expect(deleted, [DateTime(2026, 6, 15)]);
-      expect(copied, isEmpty);
-    });
-
     testWidgets('the section menu has no Copy', (WidgetTester tester) async {
       await _pumpOmadDay(
         tester,

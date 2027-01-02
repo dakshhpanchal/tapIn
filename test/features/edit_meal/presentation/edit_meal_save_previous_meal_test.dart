@@ -211,7 +211,7 @@ class _RecordingCustomMealDataSource implements CustomMealDataSource {
   Completer<void>? gate;
 
   @override
-  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous}) async {
+  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous, bool isNew = true}) async {
     saves.add((mealDBO, previous));
     await gate?.future;
   }

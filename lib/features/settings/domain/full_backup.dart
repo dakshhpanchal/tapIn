@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/calories_profile_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
@@ -12,6 +13,7 @@ import 'package:opennutritracker/core/data/dbo/user_gender_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_pal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_weight_goal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/features/gym/data/gym_repository.dart';
 import 'package:opennutritracker/features/gym/domain/gym_models.dart';
@@ -26,6 +28,7 @@ class FullBackup {
   static const waterFile = 'user_water.json';
   static const fastingFile = 'user_fasting.json';
   static const customFoodsFile = 'user_custom_foods.json';
+  static const savedMealsFile = 'user_saved_meals.json';
   static const profileFile = 'user_profile.json';
   static const settingsFile = 'user_settings.json';
 
@@ -34,6 +37,7 @@ class FullBackup {
     waterFile,
     fastingFile,
     customFoodsFile,
+    savedMealsFile,
     profileFile,
     settingsFile,
   ];
@@ -67,12 +71,22 @@ class FullBackup {
     'kcalSuggestions',
     'lastKcalSuggestionApplied',
     'maintenanceFrom',
+    'myFoodsTab',
+    'myFoodsSort',
+    'favouriteSavedMeals',
   ];
 
   final HiveDBProvider _db;
   final GymRepository _gym;
 
   FullBackup(this._db, this._gym);
+
+  /// The photos of the foods in saved meals: one of a food since deleted is
+  /// nowhere else.
+  Iterable<String?> get savedMealPhotos => [
+    for (final meal in SavedMealDataSource(_db).getAll())
+      for (final item in meal.items) item.meal.localImagePath,
+  ];
 
   /// The files to add to the zip, by name.
   Future<Map<String, String>> export() async {
@@ -93,6 +107,9 @@ class FullBackup {
       ]),
       customFoodsFile: jsonEncode([
         for (final m in _db.customMealBox.values) m.toJson(),
+      ]),
+      savedMealsFile: jsonEncode([
+        for (final m in SavedMealDataSource(_db).getAll()) m.toJson(),
       ]),
       if (await users.hasUserData())
         profileFile: jsonEncode(_userToJson(await users.getUserData())),
@@ -145,6 +162,10 @@ class FullBackup {
         for (final m in list(files[customFoodsFile]) ?? const [])
           MealDBO.fromJson(m),
       ],
+      savedMeals: [
+        for (final m in list(files[savedMealsFile]) ?? const [])
+          SavedMealEntity.fromJson(m),
+      ],
       profile: files[profileFile] == null
           ? null
           : _userFromJson(files[profileFile] as Map<String, dynamic>),
@@ -175,7 +196,11 @@ class FullBackup {
     }
     final foods = CustomMealDataSource(_db);
     for (final m in data.customFoods) {
-      await foods.saveCustomMeal(m);
+      await foods.saveCustomMeal(m, isNew: false);
+    }
+    final savedMeals = SavedMealDataSource(_db);
+    for (final m in data.savedMeals) {
+      await savedMeals.save(m);
     }
     final profile = data.profile;
     if (profile != null) await UserDataSource(_db).saveUserData(profile);
@@ -232,6 +257,7 @@ class FullBackupData {
   final List<WaterIntakeDBO> water;
   final List<FastingSessionDBO> fasting;
   final List<MealDBO> customFoods;
+  final List<SavedMealEntity> savedMeals;
   final UserDBO? profile;
   final Map<String, Object?>? settings;
 
@@ -243,6 +269,7 @@ class FullBackupData {
     required this.water,
     required this.fasting,
     required this.customFoods,
+    required this.savedMeals,
     required this.profile,
     required this.settings,
   });

@@ -84,12 +84,21 @@ class RecipeEntity extends Equatable {
   // "serving" alongside grams.
   MealEntity toMealEntity() {
     final hasServings = servingsCount != null && servingsCount! > 0;
+    // Without a photo of its own it shows its first ingredient that has one.
+    final pictured = ingredients
+        .map((i) => i.snapshotMeal)
+        .where(
+          (m) =>
+              m.localImagePath != null ||
+              (m.thumbnailImageUrl ?? m.mainImageUrl ?? '').isNotEmpty,
+        )
+        .firstOrNull;
     return MealEntity(
       code: id,
       name: name,
       brands: null,
-      thumbnailImageUrl: null,
-      mainImageUrl: null,
+      thumbnailImageUrl: pictured?.thumbnailImageUrl ?? pictured?.mainImageUrl,
+      mainImageUrl: pictured?.mainImageUrl ?? pictured?.thumbnailImageUrl,
       url: null,
       mealQuantity: totalWeightG.toString(),
       mealUnit: 'g',
@@ -98,7 +107,7 @@ class RecipeEntity extends Equatable {
       servingSize: hasServings ? '$servingsCount servings' : null,
       nutriments: aggregatedNutrimentsPer100,
       source: MealSourceEntity.recipe,
-      localImagePath: imagePath,
+      localImagePath: imagePath ?? pictured?.localImagePath,
     );
   }
 

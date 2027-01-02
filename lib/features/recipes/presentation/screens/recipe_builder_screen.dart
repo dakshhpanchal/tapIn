@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:opennutritracker/core/presentation/widgets/photo_editor.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_bar_save_button.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/page_title.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/new_food_mode_switch.dart';
@@ -46,6 +47,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   late TextEditingController _tagsController;
 
   bool _initialized = false;
+
+  /// The recipe as it was opened; null for a new one.
+  RecipeEntity? _start;
   bool _newFood = false;
 
   @override
@@ -70,6 +74,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       _bloc.add(InitializeBuilderEvent(existing: args?.existing));
       if (args?.existing != null) {
         final r = args!.existing!;
+        _start = r;
         _nameController.text = r.name;
         _descriptionController.text = r.description ?? '';
         _servingsController.text = r.servingsCount?.toString() ?? '';
@@ -306,12 +311,18 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
 
   bool _hasUnsavedChanges(RecipeBuilderState state) {
     if (state.didSave || state.isSaving) return false;
-    return state.name.trim().isNotEmpty ||
-        (state.description?.trim().isNotEmpty ?? false) ||
-        state.ingredients.isNotEmpty ||
-        state.servingsCount != null ||
-        state.tags.isNotEmpty ||
-        state.imagePath != null;
+    final start = _start;
+    return state.name.trim() != (start?.name.trim() ?? '') ||
+        (state.description?.trim() ?? '') !=
+            (start?.description?.trim() ?? '') ||
+        !listEquals(state.ingredients, start?.ingredients ?? const []) ||
+        (start != null &&
+            (state.totalWeightG - start.totalWeightG).abs() > 0.001) ||
+        state.servingsCount != start?.servingsCount ||
+        !listEquals(state.tags, start?.tags ?? const []) ||
+        // A copy starts without the picture.
+        state.imagePath !=
+            (start == null || start.id.isEmpty ? null : start.imagePath);
   }
 
   Future<bool?> _confirmDiscard(BuildContext context) {

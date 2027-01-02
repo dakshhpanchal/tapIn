@@ -26,6 +26,7 @@ import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_b
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/dashboard_widget.dart';
+import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/intake_vertical_list.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/fasting_home_chip.dart';
 import 'package:opennutritracker/features/gym/presentation/today_workout_row.dart';
@@ -516,6 +517,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       context,
       intakeEntity,
       usesImperialUnits,
+      onCopy: (type) => _copyIntake(intakeEntity, type),
+      onDelete: () async {
+        await onDeleteIntake(intakeEntity, null);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).itemDeletedSnackbar)),
+        );
+      },
     );
     if (changes != null) {
       await _homeBloc.updateIntakeItem(intakeEntity.id, changes);
@@ -526,6 +535,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         );
       }
     }
+  }
+
+  Future<void> _copyIntake(IntakeEntity intake, AddMealType type) async {
+    final bloc = locator<MealDetailBloc>();
+    await bloc.addIntake(
+      context,
+      intake.unit,
+      intake.amount.toString(),
+      type.getIntakeType(),
+      intake.meal,
+      intake.dateTime,
+      ingredients: intake.ingredients,
+    );
+    unawaited(bloc.close());
+    _homeBloc.add(const LoadItemsEvent());
+    locator<DiaryBloc>().add(const LoadDiaryYearEvent());
+    locator<CalendarDayBloc>().add(const RefreshCalendarDayEvent());
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(S.of(context).infoAddedIntakeLabel)));
   }
 
   Future<void> onDeleteIntake(

@@ -67,6 +67,10 @@ class _Saved extends Fake implements CustomMealDataSource {
   List<MealDBO> getAllCustomMeals() => [
     for (final m in meals) MealDBO.fromMealEntity(m),
   ];
+  @override
+  MealDBO? getCustomMeal(String key) => getAllCustomMeals()
+      .where((m) => (m.code ?? m.name) == key)
+      .firstOrNull;
 }
 
 class _FakeGetConfigUsecase implements GetConfigUsecase {
@@ -341,8 +345,21 @@ void main() {
 
         // Only the diary-only one: not My foods, not a database result.
         expect(find.byType(MealItemCard), findsNWidgets(3));
-        expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
-        await tester.tap(find.byIcon(Icons.more_vert_rounded));
+        Finder menuOf(String name) => find.descendant(
+          of: find.ancestor(
+            of: find.textContaining(name),
+            matching: find.byType(MealItemCard),
+          ),
+          matching: find.byIcon(Icons.more_vert_rounded),
+        );
+        for (final name in ['Saved bread', 'Shop bread']) {
+          await tester.tap(menuOf(name));
+          await tester.pumpAndSettle();
+          expect(find.text(l10nEn.recentRemoveLabel), findsNothing);
+          await tester.tapAt(const Offset(2, 2));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(menuOf('Quick bread'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(l10nEn.recentRemoveLabel));
         await tester.pumpAndSettle();

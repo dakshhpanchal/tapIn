@@ -20,6 +20,8 @@ class RecipeRepository {
 
   Future<void> deleteRecipe(String id) => _dataSource.deleteRecipe(id);
 
+  Stream<void> watch() => _dataSource.watch();
+
   // Used by ExportDataUsecase / ImportDataUsecase.
   List<RecipeDBO> getAllRecipesDBO() => _dataSource.getAllRecipes();
 

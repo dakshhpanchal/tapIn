@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_value_unit_text.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/home/domain/entity/shared_meal_payload.dart';
+import 'package:opennutritracker/features/recipes/domain/entity/shared_recipe_payload.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
+/// Asks for the text of a shared code. Closes with its [SharedMealPayload], or
+/// with [forMyFoods] with the text itself, which may then be a recipe's too.
 class SharedMealCodeDialog extends StatefulWidget {
-  const SharedMealCodeDialog({super.key});
+  final bool forMyFoods;
+
+  const SharedMealCodeDialog({super.key, this.forMyFoods = false});
 
   @override
   State<SharedMealCodeDialog> createState() => _SharedMealCodeDialogState();
@@ -20,11 +26,25 @@ class _SharedMealCodeDialogState extends State<SharedMealCodeDialog> {
   String? _error;
 
   void _parse() {
+    final code = _code.trim();
     try {
-      final payload = SharedMealPayload.fromJsonString(_code.trim());
-      Navigator.of(context).pop(payload);
+      final payload = SharedMealPayload.fromJsonString(code);
+      Navigator.of(context).pop(widget.forMyFoods ? code : payload);
     } on SharedMealParseException {
+      if (widget.forMyFoods && _isRecipe(code)) {
+        Navigator.of(context).pop(code);
+        return;
+      }
       setState(() => _error = S.of(context).sharedMealInvalidCodeLabel);
+    }
+  }
+
+  static bool _isRecipe(String code) {
+    try {
+      SharedRecipePayload.fromJsonString(code);
+      return true;
+    } on SharedRecipeParseException {
+      return false;
     }
   }
 
@@ -97,7 +117,10 @@ class SharedMealPreviewItem {
 
 class SharedMealPreviewDialog extends StatelessWidget {
   final List<SharedMealPreviewItem> items;
+
+  /// The meal they are added to, or the saved meal's name with [toMyFoods].
   final String mealType;
+  final bool toMyFoods;
   final bool usesImperialUnits;
 
   const SharedMealPreviewDialog({
@@ -105,6 +128,7 @@ class SharedMealPreviewDialog extends StatelessWidget {
     required this.items,
     required this.mealType,
     this.usesImperialUnits = false,
+    this.toMyFoods = false,
   });
 
   @override
@@ -117,6 +141,11 @@ class SharedMealPreviewDialog extends StatelessWidget {
     final incomplete = items.any((item) => item.energyKcal == null);
     final numbers =
         NumberFormat('0.##', Localizations.localeOf(context).toString());
+    final textTheme = Theme.of(context).textTheme;
+    final amountStyle = textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    const totalStyle = TextStyle(fontWeight: FontWeight.w700);
     return AlertDialog(
       shape: Dimens.shapeL,
       title: Text(S.of(context).importMealConfirmTitle(items.length)),
@@ -127,54 +156,55 @@ class SharedMealPreviewDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(S.of(context).importMealConfirmContent(mealType)),
-              const SizedBox(height: Dimens.spacing16),
+              if (!toMyFoods) ...[
+                Text(S.of(context).importMealConfirmContent(mealType)),
+                const SizedBox(height: Dimens.spacing16),
+              ],
               Text(mealType, style: Theme.of(context).textTheme.titleMedium),
               for (final item in items)
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(vertical: Dimens.spacing8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Text(item.meal?.name?.trim().isNotEmpty == true
-                          ? item.meal!.name!
-                          : item.barcode ??
-                              S.of(context).sharedMealUnnamedLabel),
-                      Wrap(
-                        spacing: Dimens.spacing16,
-                        children: [
-                          // The shared amount is already in the food's base
-                          // unit (a "4 oz" intake is stored as 113.4 g), so
-                          // show it the way the Diary shows the intake.
-                          if (item.meal != null)
-                            MealValueUnitText(
-                              value: item.amount,
-                              meal: item.meal!,
-                              usesImperialUnits: usesImperialUnits,
-                            )
-                          else
-                            Text('${numbers.format(item.amount)} '
-                                '${_baseUnit(context, item.unit)}'),
-                          Text(item.energyKcal == null
-                              ? '—'
-                              : EnergyDisplay.formatWithUnit(
-                                  context, item.energyKcal!)),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.meal?.name?.trim().isNotEmpty == true
+                                  ? item.meal!.name!
+                                  : item.barcode ??
+                                        S.of(context).sharedMealUnnamedLabel,
+                            ),
+                            _amount(context, item, numbers, amountStyle),
+                            if (item.meal == null)
+                              Text(
+                                S.of(context).sharedMealUnavailableLabel,
+                                style: amountStyle,
+                              ),
+                          ],
+                        ),
                       ),
-                      if (item.meal == null)
-                        Text(S.of(context).sharedMealUnavailableLabel),
+                      const SizedBox(width: Dimens.spacing16),
+                      _energy(context, item.energyKcal),
                     ],
                   ),
                 ),
               const Divider(),
-              Wrap(
-                spacing: Dimens.spacing16,
+              const SizedBox(height: Dimens.spacing4),
+              Row(
                 children: [
-                  Text(incomplete
-                      ? S.of(context).sharedMealPartialTotalLabel
-                      : S.of(context).sharedMealTotalLabel),
-                  Text(EnergyDisplay.formatWithUnit(context, total)),
+                  Expanded(
+                    child: Text(
+                      incomplete
+                          ? S.of(context).sharedMealPartialTotalLabel
+                          : S.of(context).sharedMealTotalLabel,
+                      style: totalStyle,
+                    ),
+                  ),
+                  const SizedBox(width: Dimens.spacing16),
+                  _energy(context, total, totalStyle),
                 ],
               ),
             ],
@@ -196,6 +226,51 @@ class SharedMealPreviewDialog extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Calories at the end of a row. Large text shrinks here rather than
+  /// pushing the name out.
+  Widget _energy(BuildContext context, double? kcal, [TextStyle? style]) =>
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 112),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            kcal == null ? '—' : EnergyDisplay.formatWithUnit(context, kcal),
+            style: style,
+          ),
+        ),
+      );
+
+  /// The amount the way the Diary shows it: in servings when it was logged so,
+  /// else in the food's base unit (a "4 oz" intake is stored as 113.4 g).
+  Widget _amount(
+    BuildContext context,
+    SharedMealPreviewItem item,
+    NumberFormat numbers,
+    TextStyle? style,
+  ) {
+    final meal = item.meal;
+    if (meal == null) {
+      return Text(
+        '${numbers.format(item.amount)} ${_baseUnit(context, item.unit)}',
+        style: style,
+      );
+    }
+    final servings = servingCountOf(meal, item.amount, item.unit);
+    if (servings != null) {
+      return Text(
+        '${formatServingCount(servings)} '
+        '${S.of(context).measureUnitServing(servings)}',
+        style: style,
+      );
+    }
+    return MealValueUnitText(
+      value: item.amount,
+      meal: meal,
+      usesImperialUnits: usesImperialUnits,
+      textStyle: style,
     );
   }
 

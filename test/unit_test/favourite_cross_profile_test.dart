@@ -75,7 +75,7 @@ class _GatedCustomMealDataSource extends CustomMealDataSource {
   final gate = Completer<void>();
 
   @override
-  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous}) async {
+  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous, bool isNew = true}) async {
     await gate.future;
     await super.saveCustomMeal(mealDBO, previous: previous);
   }

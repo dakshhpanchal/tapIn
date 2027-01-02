@@ -386,6 +386,8 @@ void main() {
 
       await tester.longPress(find.text('Toast'));
       await settle(tester);
+      await tester.tap(find.text(l10nEn.dialogDeleteLabel));
+      await settle(tester);
       await passMidnight(tester);
       await tester.tap(find.widgetWithText(FilledButton, l10nEn.dialogDeleteLabel));
       await settle(tester);

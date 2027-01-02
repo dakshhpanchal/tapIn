@@ -4,22 +4,26 @@ import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
-import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/presentation/widgets/meal_value_unit_text.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/features/diary/presentation/widgets/diary_sort_type.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// How many servings [intake] was logged as, or null when it wasn't logged in
 /// servings (or its meal has no serving size to divide by). The stored
 /// `amount` is always in grams/ml, so servings are `amount / servingQuantity`.
-double? intakeServingCount(IntakeEntity intake) {
-  if (intake.unit != 'serving') return null;
-  final size = intake.meal.servingQuantity;
+double? intakeServingCount(IntakeEntity intake) =>
+    servingCountOf(intake.meal, intake.amount, intake.unit);
+
+/// [intakeServingCount] for an [amount] of [meal] that is not logged yet.
+double? servingCountOf(MealEntity meal, double amount, String unit) {
+  if (unit != 'serving') return null;
+  final size = meal.servingQuantity;
   if (size == null || size <= 0) return null;
-  return intake.amount / size;
+  return amount / size;
 }
 
 /// True for an entry made with Quick add before Quick add stored a serving:
@@ -43,8 +47,6 @@ String formatServingCount(double count) {
 /// name and amount, and the energy on the trailing edge. Replaces the old
 /// 120x120 tile so a day's meals read as a clean scannable list.
 class IntakeCard extends StatelessWidget {
-  static const double thumbSize = 52;
-
   final IntakeEntity intake;
   final Function(BuildContext, IntakeEntity)? onItemLongPressed;
   final Function(BuildContext, IntakeEntity, bool)? onItemTapped;
@@ -104,7 +106,7 @@ class IntakeCard extends StatelessWidget {
             padding: const EdgeInsets.all(Dimens.spacing12),
             child: Row(
               children: [
-                _Thumbnail(intake: intake),
+                FoodThumbnail.of(intake.meal),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
                   child: FoodRowText(
@@ -180,30 +182,5 @@ class IntakeCard extends StatelessWidget {
 
   void onTappedItem(BuildContext context, bool usesImperialUnits) {
     onItemTapped?.call(context, intake, usesImperialUnits);
-  }
-}
-
-/// The leading thumbnail: a user photo, the remote OFF/FDC image, or a soft
-/// fallback chip with a food icon — clipped to a rounded square.
-class _Thumbnail extends StatelessWidget {
-  final IntakeEntity intake;
-
-  const _Thumbnail({required this.intake});
-
-  @override
-  Widget build(BuildContext context) {
-    final content = MealPhoto(
-      localImagePath: intake.meal.localImagePath,
-      imageUrl: intake.meal.mainImageUrl,
-      fallback: FoodIcon(meal: intake.meal),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Dimens.radiusS),
-      child: SizedBox(
-        width: IntakeCard.thumbSize,
-        height: IntakeCard.thumbSize,
-        child: content,
-      ),
-    );
   }
 }

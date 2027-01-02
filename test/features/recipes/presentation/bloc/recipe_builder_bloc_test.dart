@@ -172,7 +172,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(bloc.state.isExistingRecipe, isFalse);
-      expect(bloc.state.id, isNull);
+      // Its own id from the start, for a photo taken before it is saved.
+      expect(bloc.state.id, isNotEmpty);
       expect(bloc.state.name, 'Cake (copy)');
     });
 

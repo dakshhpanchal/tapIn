@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
-import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
@@ -39,19 +38,10 @@ class IngredientListItem extends StatelessWidget {
         borderRadius: Dimens.borderRadiusM,
         onTap: onEdit,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing8, vertical: Dimens.spacing12),
+          padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: Dimens.borderRadiusS,
-                child: MealPhoto(
-                  localImagePath: meal.localImagePath,
-                  imageUrl: meal.thumbnailImageUrl,
-                  width: 40,
-                  height: 40,
-                  fallback: FoodIcon(meal: meal, size: 40),
-                ),
-              ),
+              FoodThumbnail.of(meal),
               const SizedBox(width: Dimens.spacing12),
               Expanded(
                 child: FoodRowText(

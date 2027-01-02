@@ -11,7 +11,6 @@ import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/activity_vertial_list.dart';
 import 'package:opennutritracker/core/presentation/widgets/copy_or_delete_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/macro_nutriments_widget.dart';
-import 'package:opennutritracker/core/presentation/widgets/copy_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/delete_dialog.dart';
@@ -470,69 +469,15 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
     return (intake, _) => widget.onDeleteIntake(intake, day);
   }
 
-  void showCopyOrDeleteIntakeDialog(
-    BuildContext context,
-    IntakeEntity intakeEntity,
-    DateTime day,
-  ) async {
-    final copyOrDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) => const CopyOrDeleteDialog(),
-    );
-    if (context.mounted) {
-      if (copyOrDelete != null && !copyOrDelete) {
-        showDeleteIntakeDialog(context, intakeEntity, day);
-      } else if (copyOrDelete != null && copyOrDelete) {
-        showCopyDialog(context, intakeEntity);
-      }
-    }
-  }
-
-  void showCopyDialog(BuildContext context, IntakeEntity intakeEntity) async {
-    final defaultMealType = switch (intakeEntity.type) {
-      IntakeTypeEntity.breakfast => AddMealType.breakfastType,
-      IntakeTypeEntity.lunch => AddMealType.lunchType,
-      IntakeTypeEntity.dinner => AddMealType.dinnerType,
-      IntakeTypeEntity.snack => AddMealType.snackType,
-    };
-
-    final copyDialog = CopyDialog(
-      initialValue: defaultMealType,
-    );
-    final selectedMealType = await showDialog<AddMealType>(
-      context: context,
-      builder: (context) => copyDialog,
-    );
-    if (selectedMealType != null) {
-      widget.onCopyIntake(intakeEntity, null, selectedMealType);
-    }
-  }
-
-  void showDeleteIntakeDialog(
-    BuildContext context,
-    IntakeEntity intakeEntity,
-    DateTime day,
-  ) async {
-    final shouldDeleteIntake = await showDialog<bool>(
-      context: context,
-      builder: (context) => const DeleteDialog(),
-    );
-    if (shouldDeleteIntake != null) {
-      widget.onDeleteIntake(intakeEntity, day);
-    }
-  }
-
+  /// Holding an entry opens the same dialog as tapping it.
   void onIntakeItemLongPressed(
     BuildContext context,
     IntakeEntity intakeEntity,
-  ) async {
-    final day = widget.selectedDay;
-    if (DateUtils.isSameDay(day, widget.currentDay)) {
-      showDeleteIntakeDialog(context, intakeEntity, day);
-    } else {
-      showCopyOrDeleteIntakeDialog(context, intakeEntity, day);
-    }
-  }
+  ) => widget.onEditIntake?.call(
+    context,
+    intakeEntity,
+    widget.usesImperialUnits,
+  );
 
   void onActivityItemLongPressed(
     BuildContext context,

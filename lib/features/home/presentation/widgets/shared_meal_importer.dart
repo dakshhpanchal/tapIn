@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/compute_recipe_nutrition_usecase.dart';
+import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
@@ -20,13 +21,18 @@ import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc
 import 'package:opennutritracker/features/scanner/domain/usecase/search_product_by_barcode_usecase.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/custom_meals_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
+import 'package:opennutritracker/features/recipes/domain/saved_meals.dart';
+import 'package:opennutritracker/features/recipes/presentation/widgets/saved_meal_name_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class SharedMealImporter {
   final BuildContext context;
-  final IntakeTypeEntity _intakeTypeEntity;
-  final AddMealType _addMealType;
-  final DateTime _day;
+
+  /// Where they are logged; null when they are only saved to My Foods.
+  final IntakeTypeEntity? _intakeTypeEntity;
+  final AddMealType? _addMealType;
+  final DateTime? _day;
   final MealDetailBloc _mealDetailBloc = locator<MealDetailBloc>();
   final SearchProductByBarcodeUseCase _searchProductByBarcodeUseCase =
       locator<SearchProductByBarcodeUseCase>();
@@ -37,6 +43,88 @@ class SharedMealImporter {
     this._addMealType,
     this._day,
   );
+
+  SharedMealImporter.toMyFoods(this.context)
+    : _intakeTypeEntity = null,
+      _addMealType = null,
+      _day = null;
+
+  /// Saves [payload] to My Foods without logging it: a single food or recipe
+  /// as itself, several together as a meal. True when something was saved.
+  Future<bool> saveToMyFoods(SharedMealPayload payload) async {
+    if (_busy || !context.mounted) return false;
+    _busy = true;
+    try {
+      final prepared = await _prepare(payload);
+      if (prepared == null || !context.mounted) return false;
+      final (all, usesImperialUnits) = prepared;
+      final found = [
+        for (final item in all)
+          if (item.meal != null) item,
+      ];
+      final asOne = payload.name == null && all.length == 1;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => SharedMealPreviewDialog(
+          items: all,
+          mealType: payload.name ?? S.of(context).myFoodsLabel,
+          usesImperialUnits: usesImperialUnits,
+          toMyFoods: true,
+        ),
+      );
+      if (confirmed != true || !context.mounted || found.isEmpty) return false;
+      if (asOne) {
+        final one = found.single;
+        if (one.recipe != null) {
+          await _saveRecipe(one);
+        } else {
+          final foods = locator<CustomMealDataSource>();
+          final meal = one.meal!;
+          // Scanned twice, or back from a friend: a food already here keeps
+          // what it says now, and this one goes beside it.
+          final taken =
+              foods.getCustomMeal(meal.code ?? meal.name ?? '') != null;
+          await foods.saveCustomMeal(
+            MealDBO.fromMealEntity(
+              meal.asOwnFood(code: taken ? IdGenerator.getUniqueID() : null),
+            ),
+          );
+        }
+        return true;
+      }
+      final name =
+          payload.name ??
+          await askSavedMealName(context, S.of(context).mealKindLabel);
+      if (name == null) return false;
+      await locator<SavedMeals>().create(name, [
+        for (final item in found)
+          SavedMealItem(
+            meal: item.meal!,
+            amount: item.amount,
+            unit: item.unit,
+          ),
+      ]);
+      return true;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<(List<SharedMealPreviewItem>, bool)?> _prepare(
+    SharedMealPayload payload,
+  ) => _withProgress(
+    () async => (
+      await _prepareItems(payload),
+      (await locator<GetConfigUsecase>().getConfig()).usesImperialFoodUnits,
+    ),
+    cancellable: true,
+  );
+
+  Future<void> _saveRecipe(SharedMealPreviewItem item) =>
+      locator<SaveRecipeUseCase>().save(
+        item.recipe!,
+        totalWeightOverridden: item.totalWeightOverridden,
+      );
 
   Future<bool> importCode(String raw) async {
     try {
@@ -107,20 +195,14 @@ class SharedMealImporter {
     if (_busy || !context.mounted) return false;
     _busy = true;
     try {
-      final prepared = await _withProgress(
-        () async => (
-          await _prepareItems(payload),
-          (await locator<GetConfigUsecase>().getConfig()).usesImperialFoodUnits,
-        ),
-        cancellable: true,
-      );
+      final prepared = await _prepare(payload);
       if (prepared == null || !context.mounted) return false;
       final (items, usesImperialUnits) = prepared;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (_) => SharedMealPreviewDialog(
           items: items,
-          mealType: _addMealType.getTypeName(context),
+          mealType: _addMealType!.getTypeName(context),
           usesImperialUnits: usesImperialUnits,
         ),
       );
@@ -191,10 +273,7 @@ class SharedMealImporter {
       final meal = item.meal;
       if (meal == null) continue;
       if (item.recipe != null) {
-        await locator<SaveRecipeUseCase>().save(
-          item.recipe!,
-          totalWeightOverridden: item.totalWeightOverridden,
-        );
+        await _saveRecipe(item);
       } else if (item.barcode == null) {
         if (meal.source == MealSourceEntity.fdc) {
           await locator<RemoteSearchCacheDataSource>()
@@ -209,9 +288,9 @@ class SharedMealImporter {
         context,
         item.unit,
         item.amount.toString(),
-        _intakeTypeEntity,
+        _intakeTypeEntity!,
         meal,
-        _day,
+        _day!,
       );
     }
     return true;

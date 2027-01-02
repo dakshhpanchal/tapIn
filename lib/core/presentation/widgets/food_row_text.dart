@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
@@ -18,15 +20,51 @@ double linesHeight(BuildContext context, TextStyle? style, [int lines = 1]) {
 }
 
 /// "130 kcal / 100 g", so raw and cooked rice can be told apart before one is
-/// opened. A Quick add has no weight, so it is per serving.
+/// opened. A food typed in as one serving, and a recipe that makes a number of
+/// them, read per serving.
 String foodEnergyText(BuildContext context, MealEntity meal) {
   final s = S.of(context);
-  final kcal = meal.nutriments.energyKcal100;
+  final serving = meal.source == MealSourceEntity.recipe
+      ? meal.servingQuantity
+      : null;
+  final perServing = meal.isOneServing || (serving != null && serving > 0);
+  final kcal100 = meal.nutriments.energyKcal100;
+  final kcal = serving == null || kcal100 == null
+      ? kcal100
+      : kcal100 * serving / 100;
   final energy = kcal == null
       ? '–'
       : EnergyDisplay.formatWithUnit(context, kcal);
-  if (meal.isQuickAdd) return '$energy / 1 ${s.measureUnitServing(1)}';
+  if (perServing) return '$energy / 1 ${s.measureUnitServing(1)}';
   return '$energy / 100 ${meal.isLiquid ? s.milliliterUnit : s.gramUnit}';
+}
+
+/// [style], small enough for the calories of a recipe ("276 kcal / 1 serving",
+/// the longest usual line) to fit in [width]. Every row uses it, so that foods
+/// and recipes in one list have the same text size.
+TextStyle? foodEnergyStyle(
+  BuildContext context,
+  TextStyle? style,
+  double width,
+) {
+  final size = style?.fontSize;
+  if (size == null) return style;
+  final painter = TextPainter(
+    text: TextSpan(
+      text:
+          '${EnergyDisplay.formatWithUnit(context, 888)}'
+          ' / 1 ${S.of(context).measureUnitServing(1)}',
+      style: style,
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final needed = painter.width;
+  painter.dispose();
+  if (needed <= width) return style;
+  return style!.copyWith(
+    fontSize: math.max(8, (size * width / needed * 2).floorToDouble() / 2),
+  );
 }
 
 /// A food's name, with its brand in grey, on at most two lines. A long one

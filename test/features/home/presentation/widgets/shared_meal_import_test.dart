@@ -114,7 +114,7 @@ Widget app(Widget child, {bool kj = false, double scale = 1}) =>
 class _Meals extends Fake implements CustomMealDataSource {
   final saved = <MealDBO>[];
   @override
-  Future<void> saveCustomMeal(MealDBO value, {MealDBO? previous}) async =>
+  Future<void> saveCustomMeal(MealDBO value, {MealDBO? previous, bool isNew = true}) async =>
       saved.add(value);
 }
 

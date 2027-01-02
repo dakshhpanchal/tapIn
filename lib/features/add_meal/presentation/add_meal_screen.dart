@@ -9,8 +9,11 @@ import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/hidden_recents.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -33,6 +36,10 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bl
 import 'package:opennutritracker/features/add_meal/domain/search/search_ranking.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/util/barcode_check_digit.dart';
+import 'package:opennutritracker/features/recipes/domain/my_foods.dart';
+import 'package:opennutritracker/features/recipes/domain/saved_meals.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/saved_meal_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/widgets/saved_meal_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class AddMealScreen extends StatefulWidget {
@@ -80,6 +87,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
         (_) => _reload(),
       );
     }
+    if (locator.isRegistered<SavedMeals>()) {
+      _savedMealChanges = locator<SavedMeals>().watch().listen((_) {
+        if (mounted) setState(() {});
+        if (_source == _SearchSource.myFoods) _loadMyFoods();
+      });
+    }
     super.initState();
   }
 
@@ -94,6 +107,55 @@ class _AddMealScreenState extends State<AddMealScreen> {
 
   StreamSubscription<void>? _foodChanges;
   StreamSubscription<void>? _recipeChanges;
+  StreamSubscription<void>? _savedMealChanges;
+
+  /// Everything in My Foods, in the order chosen there. Null until loaded.
+  List<MyFoodItem>? _myFoods;
+  bool _myFoodsImperial = false;
+
+  Future<void> _loadMyFoods() async {
+    final items = await locator<MyFoods>().load();
+    final config = await locator<GetConfigUsecase>().getConfig();
+    final sort = MyFoodsSort.named(
+      locator<ConfigDataSource>().getConfigNow().myFoodsSort,
+    );
+    if (!mounted) return;
+    setState(() {
+      _myFoods = sort.apply(items);
+      _myFoodsImperial = config.usesImperialFoodUnits;
+    });
+  }
+
+  /// The saved meals whose name has every word of [query].
+  List<SavedMealEntity> _savedMealsNamed(
+    String query, {
+    bool favourites = false,
+  }) {
+    if (!locator.isRegistered<SavedMeals>()) return const [];
+    final savedMeals = locator<SavedMeals>();
+    return [
+      for (final meal
+          in favourites ? savedMeals.getFavourites() : savedMeals.getAll())
+        if (MyFoodItem(savedMeal: meal).matches(query.trim())) meal,
+    ];
+  }
+
+  Widget _savedMealCard(SavedMealEntity meal) {
+    void open() => Navigator.of(context).pushNamed(
+      NavigationOptions.savedMealRoute,
+      arguments: SavedMealArguments(
+        mealId: meal.id,
+        intakeType: _mealType.getIntakeType(),
+        day: _day,
+      ),
+    );
+    return SavedMealCard(
+      key: ValueKey('saved-${meal.id}'),
+      meal: meal,
+      onTap: open,
+      onAdd: open,
+    );
+  }
 
   /// A food was saved or deleted on another screen: show it as it is now.
   void _reload() {
@@ -108,6 +170,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
   void dispose() {
     unawaited(_foodChanges?.cancel());
     unawaited(_recipeChanges?.cancel());
+    unawaited(_savedMealChanges?.cancel());
     _searchStringListener.dispose();
     _favouriteMealBloc.close();
     super.dispose();
@@ -290,10 +353,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
   /// Resolves the source to search for a query: an empty query always returns
   /// to Recent; a non-empty query searches Products by default, unless the user
   /// has explicitly chosen Food. Keeps the chip selection and the results in sync.
-  /// Favourites is the exception — a chosen list the query filters, so typing
-  /// or clearing the field keeps the user on it.
+  /// Favourites and My Foods are the exception — chosen lists the query
+  /// filters, so typing or clearing the field keeps the user on them.
   _SearchSource _resolveSource(String trimmed) {
-    if (_source == _SearchSource.favourites) return _SearchSource.favourites;
+    if (_source == _SearchSource.favourites ||
+        _source == _SearchSource.myFoods) {
+      return _source;
+    }
     if (trimmed.isEmpty) return _SearchSource.recent;
     if (_source == _SearchSource.recent) {
       // Typing searches every source at once (All) by default — unless the
@@ -383,6 +449,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
     if (source == _SearchSource.favourites) {
       _favouriteMealBloc.add(LoadFavouriteMealEvent(searchString: query));
     }
+    if (source == _SearchSource.myFoods) unawaited(_loadMyFoods());
   }
 
   // #576: "Search all" CTA on an empty filtered-Recent result — switches to
@@ -413,6 +480,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 S.of(context).favouritesLabel,
               ),
             ),
+            if (locator.isRegistered<MyFoods>())
+              Semantics(
+                identifier: 'add-meal-source-my-foods',
+                child: chip(_SearchSource.myFoods, S.of(context).myFoodsLabel),
+              ),
             chip(_SearchSource.all, S.of(context).allItemsLabel),
             chip(_SearchSource.products, S.of(context).searchProductsPage),
             if (hasFoodSource)
@@ -533,7 +605,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           : (fs is FoodLoadedState
                                 ? fs.usesImperialUnits
                                 : false);
-                      if (merged.isEmpty) {
+                      // The user's own meals with that name come first.
+                      final savedMeals = query.trim().isEmpty
+                          ? const <SavedMealEntity>[]
+                          : _savedMealsNamed(query);
+                      if (merged.isEmpty && savedMeals.isEmpty) {
                         if (ps is ProductsInitial && fs is FoodInitial) {
                           return const DefaultsResultsWidget();
                         }
@@ -600,17 +676,24 @@ class _AddMealScreenState extends State<AddMealScreen> {
                               identifier: 'add-meal-all-list',
                               container: true,
                               child: ListView.builder(
-                                itemCount: merged.length,
-                                itemBuilder: (context, index) => MealItemCard(
-                                  day: _day,
-                                  mealEntity: merged[index],
-                                  addMealType: _mealType,
-                                  usesImperialUnits: imperial,
-                                  onRemoveFromRecents: _removeActionFor(
-                                    merged[index],
-                                    search,
-                                  ),
-                                ),
+                                itemCount: savedMeals.length + merged.length,
+                                itemBuilder: (context, index) {
+                                  if (index < savedMeals.length) {
+                                    return _savedMealCard(savedMeals[index]);
+                                  }
+                                  final meal =
+                                      merged[index - savedMeals.length];
+                                  return MealItemCard(
+                                    day: _day,
+                                    mealEntity: meal,
+                                    addMealType: _mealType,
+                                    usesImperialUnits: imperial,
+                                    onRemoveFromRecents: _removeActionFor(
+                                      meal,
+                                      search,
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -762,6 +845,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
         );
       case _SearchSource.favourites:
         return _buildFavouriteResults(context, query);
+      case _SearchSource.myFoods:
+        return _buildMyFoodsResults(context, query);
       case _SearchSource.recent:
         return BlocBuilder<RecentMealBloc, RecentMealState>(
           bloc: _recentMealBloc,
@@ -827,6 +912,53 @@ class _AddMealScreenState extends State<AddMealScreen> {
     }
   }
 
+  Widget _buildMyFoodsResults(BuildContext context, String query) {
+    final all = _myFoods;
+    if (all == null) return _pendingSpinner;
+    if (all.isEmpty) {
+      return SingleChildScrollView(
+        child: EmptyHint(
+          icon: Icons.restaurant_rounded,
+          title: S.of(context).myFoodsEmptyLabel,
+          subtitle: S.of(context).myFoodsNoFoodsHint,
+        ),
+      );
+    }
+    final shown = [
+      for (final item in all)
+        if (item.matches(query.trim())) item,
+    ];
+    if (shown.isEmpty) {
+      return NoResultsWidget(
+        onScanBarcode: _onBarcodeIconPressed,
+        onCreateCustomFood: () => _onCustomAddButtonPressed(_myFoodsImperial),
+        onSearchAll: query.trim().length >= minQueryLength
+            ? _onSearchAllPressed
+            : null,
+      );
+    }
+    return Semantics(
+      identifier: 'add-meal-my-foods-list',
+      container: true,
+      child: ListView.builder(
+        itemCount: shown.length,
+        itemBuilder: (context, index) {
+          final item = shown[index];
+          final savedMeal = item.savedMeal;
+          return savedMeal != null
+              ? _savedMealCard(savedMeal)
+              : MealItemCard(
+                  key: ValueKey(item.key),
+                  day: _day,
+                  mealEntity: item.meal!,
+                  addMealType: _mealType,
+                  usesImperialUnits: _myFoodsImperial,
+                );
+        },
+      ),
+    );
+  }
+
   Widget _buildFavouriteResults(BuildContext context, String query) {
     return BlocBuilder<FavouriteMealBloc, FavouriteMealState>(
       bloc: _favouriteMealBloc,
@@ -840,18 +972,22 @@ class _AddMealScreenState extends State<AddMealScreen> {
             child: CircularProgressIndicator(),
           );
         } else if (state is FavouriteMealLoadedState) {
-          if (state.favourites.isNotEmpty) {
+          final savedMeals = _savedMealsNamed(query, favourites: true);
+          if (state.favourites.isNotEmpty || savedMeals.isNotEmpty) {
             return Semantics(
               identifier: 'add-meal-favourites-list',
               container: true,
               child: ListView.builder(
-                itemCount: state.favourites.length,
-                itemBuilder: (context, index) => MealItemCard(
-                  day: _day,
-                  mealEntity: state.favourites[index],
-                  addMealType: _mealType,
-                  usesImperialUnits: state.usesImperialUnits,
-                ),
+                itemCount: savedMeals.length + state.favourites.length,
+                itemBuilder: (context, index) => index < savedMeals.length
+                    ? _savedMealCard(savedMeals[index])
+                    : MealItemCard(
+                        day: _day,
+                        mealEntity:
+                            state.favourites[index - savedMeals.length],
+                        addMealType: _mealType,
+                        usesImperialUnits: state.usesImperialUnits,
+                      ),
               ),
             );
           }
@@ -926,4 +1062,4 @@ class AddMealScreenArguments {
   AddMealScreenArguments(this.mealType, this.day);
 }
 
-enum _SearchSource { recent, favourites, all, products, food }
+enum _SearchSource { recent, favourites, myFoods, all, products, food }

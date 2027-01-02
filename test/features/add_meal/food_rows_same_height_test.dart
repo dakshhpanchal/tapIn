@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/app_theme.dart';
@@ -28,6 +29,7 @@ MealEntity _food(
   String? backend,
   String? pack,
   double? kcal = 130,
+  double? serving,
 }) => MealEntity(
   code: name,
   name: name,
@@ -35,8 +37,8 @@ MealEntity _food(
   url: null,
   mealQuantity: pack,
   mealUnit: 'g',
-  servingQuantity: null,
-  servingUnit: null,
+  servingQuantity: serving,
+  servingUnit: serving == null ? null : 'g',
   servingSize: null,
   nutriments: MealNutrimentsEntity(
     energyKcal100: kcal,
@@ -55,6 +57,7 @@ final _foods = [
   _food('Rice, raw', MealSourceEntity.fdc, backend: 'ifct', pack: '100'),
   _food('Tomato Ketchup', MealSourceEntity.off, brand: 'Kissan', pack: '850'),
   _food('Dal Tadka', MealSourceEntity.recipe, pack: '640'),
+  _food('Oat Bowl', MealSourceEntity.recipe, kcal: 200, serving: 250),
   _food('Sattu', MealSourceEntity.custom, kcal: null),
   _food(
     'High Protein Chocolate Flavoured Whey Isolate With Added Enzymes',
@@ -143,6 +146,17 @@ void main() {
           for (final e in cards.evaluate()) e.size!.height,
         }, hasLength(1));
         expect(find.textContaining('850'), findsNothing);
+        // A recipe's longer calories line is not smaller than a food's.
+        expect(find.text('500 kcal / 1 serving'), findsOneWidget);
+        expect({
+          for (final text in tester.widgetList<Text>(
+            find.descendant(
+              of: find.byType(FoodDetailText),
+              matching: find.byType(Text),
+            ),
+          ))
+            text.style!.fontSize,
+        }, hasLength(1));
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(

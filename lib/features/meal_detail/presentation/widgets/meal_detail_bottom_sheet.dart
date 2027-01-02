@@ -9,6 +9,7 @@ import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
+import 'package:opennutritracker/core/presentation/widgets/meal_type_sheet.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/serving_label_localizer.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -29,6 +30,9 @@ class MealDetailBottomSheet extends StatefulWidget {
   final MealEntity product;
   final DateTime day;
   final IntakeTypeEntity intakeTypeEntity;
+
+  /// Ask which meal instead of using [intakeTypeEntity].
+  final bool pickMeal;
   final TextEditingController quantityTextController;
   final MealDetailBloc mealDetailBloc;
 
@@ -50,6 +54,7 @@ class MealDetailBottomSheet extends StatefulWidget {
     required this.mealDetailBloc,
     required this.selectedUnit,
     this.usesImperialUnits = false,
+    this.pickMeal = false,
   });
 
   @override
@@ -283,7 +288,9 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                       if (!productMissingRequiredInfo)
                         _WeighButton(
                           product: widget.product,
-                          type: widget.intakeTypeEntity,
+                          type: widget.pickMeal
+                              ? null
+                              : widget.intakeTypeEntity,
                           day: widget.day,
                         ),
                       productMissingRequiredInfo
@@ -366,8 +373,13 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       return;
     }
 
+    final type = widget.pickMeal
+        ? await pickMealType(context)
+        : widget.intakeTypeEntity;
+    if (type == null || !context.mounted) return;
+
     // Check for duplicate additions (#212)
-    final isDuplicate = await _checkForDuplicate(context);
+    final isDuplicate = await _checkForDuplicate(type);
     if (!context.mounted) return;
     if (isDuplicate) {
       final shouldAdd = await _showDuplicateDialog(context);
@@ -381,7 +393,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
       context,
       widget.mealDetailBloc.state.selectedUnit,
       widget.mealDetailBloc.state.totalQuantityConverted,
-      widget.intakeTypeEntity,
+      type,
       widget.product,
       widget.day,
     );
@@ -412,11 +424,11 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
   }
 
   // #212: Check if this meal was already added today for the same meal type
-  Future<bool> _checkForDuplicate(BuildContext context) async {
+  Future<bool> _checkForDuplicate(IntakeTypeEntity type) async {
     final getIntakeUsecase = locator<GetIntakeUsecase>();
     final List<IntakeEntity> todayIntakes;
 
-    switch (widget.intakeTypeEntity) {
+    switch (type) {
       case IntakeTypeEntity.breakfast:
         todayIntakes = await getIntakeUsecase.getBreakfastIntakeByDay(
           widget.day,
@@ -575,7 +587,9 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
 /// then after. While a before-weight waits, finishes it instead.
 class _WeighButton extends StatelessWidget {
   final MealEntity product;
-  final IntakeTypeEntity type;
+
+  /// Asked for when null.
+  final IntakeTypeEntity? type;
   final DateTime day;
 
   const _WeighButton({
@@ -613,14 +627,19 @@ class _WeighButton extends StatelessWidget {
                 onPressed: () async {
                   // Either way the food screen is done with: back to Home,
                   // where the weighing waits or the intake shows.
-                  final done = waiting == null
-                      ? await startWeighing(
-                          context,
-                          meal: product,
-                          type: type,
-                          day: day,
-                        )
-                      : await finishWeighing(context, waiting);
+                  final bool done;
+                  if (waiting == null) {
+                    final meal = type ?? await pickMealType(context);
+                    if (meal == null || !context.mounted) return;
+                    done = await startWeighing(
+                      context,
+                      meal: product,
+                      type: meal,
+                      day: day,
+                    );
+                  } else {
+                    done = await finishWeighing(context, waiting);
+                  }
                   if (done && context.mounted) {
                     Navigator.of(
                       context,

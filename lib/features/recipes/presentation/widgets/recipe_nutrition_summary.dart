@@ -1,6 +1,7 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -15,11 +16,28 @@ class RecipeNutritionSummary extends StatelessWidget {
   final MealNutrimentsEntity nutrimentsPer100;
   final double totalWeightG;
 
+  /// Foods that are only eaten together have no "per 100 g".
+  final bool showPer100;
+
   const RecipeNutritionSummary({
     super.key,
     required this.nutrimentsPer100,
     required this.totalWeightG,
+    this.showPer100 = true,
   });
+
+  RecipeNutritionSummary.ofMeal(SavedMealEntity meal, {super.key})
+    : nutrimentsPer100 = MealNutrimentsEntity(
+        energyKcal100: meal.totalKcal,
+        carbohydrates100: meal.totalCarbs,
+        fat100: meal.totalFat,
+        proteins100: meal.totalProtein,
+        sugars100: null,
+        saturatedFat100: null,
+        fiber100: null,
+      ),
+      totalWeightG = 100,
+      showPer100 = false;
 
   double _total(double? per100) {
     return (per100 ?? 0) * totalWeightG / 100;
@@ -97,15 +115,17 @@ class RecipeNutritionSummary extends StatelessWidget {
               ),
             ],
           ),
-          Divider(height: Dimens.spacing24 + Dimens.spacing8, color: palette.border),
-          Text(
-            '${s.recipeNutritionPer100Label} · '
-            '${EnergyDisplay.formatWithUnit(context, energyPer100Kcal)} · '
-            '${s.carbsLabelShort.toUpperCase()} ${(nutrimentsPer100.carbohydrates100 ?? 0).toStringAsFixed(1)} g · '
-            '${s.fatLabelShort.toUpperCase()} ${(nutrimentsPer100.fat100 ?? 0).toStringAsFixed(1)} g · '
-            '${s.proteinLabelShort.toUpperCase()} ${(nutrimentsPer100.proteins100 ?? 0).toStringAsFixed(1)} g',
-            style: theme.textTheme.bodySmall?.copyWith(color: palette.textMuted),
-          ),
+          if (showPer100) ...[
+            Divider(height: Dimens.spacing24 + Dimens.spacing8, color: palette.border),
+            Text(
+              '${s.recipeNutritionPer100Label} · '
+              '${EnergyDisplay.formatWithUnit(context, energyPer100Kcal)} · '
+              '${s.carbsLabelShort.toUpperCase()} ${(nutrimentsPer100.carbohydrates100 ?? 0).toStringAsFixed(1)} g · '
+              '${s.fatLabelShort.toUpperCase()} ${(nutrimentsPer100.fat100 ?? 0).toStringAsFixed(1)} g · '
+              '${s.proteinLabelShort.toUpperCase()} ${(nutrimentsPer100.proteins100 ?? 0).toStringAsFixed(1)} g',
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.textMuted),
+            ),
+          ],
         ],
       ),
     );

@@ -3,6 +3,8 @@ import 'dart:io' show gzip;
 
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
+import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
@@ -63,7 +65,11 @@ class SharedMealOffRef {
 }
 
 // Array field order: [name, brands, unit, amount, ec, cb, ft, pr, sg, sf, fb,
-//                     thumbUrl, imgUrl, source, code]
+//                     thumbUrl, imgUrl, source, code, mealQuantity, mealUnit,
+//                     servingQuantity, servingUnit, servingSize, micros]
+//
+// Everything after `code` came later and is left out when empty. Older apps
+// read the fields they know and ignore the rest.
 //
 // `source` is 'custom' or 'fdc' — added in v2. Null/absent means 'custom' so
 // v1 payloads still parse correctly. `code` (added in v2) lets cached FDC
@@ -85,6 +91,15 @@ class SharedMealItem {
   final String? mainImageUrl;
   final MealSourceEntity source;
   final String? code;
+  final String? mealQuantity;
+  final String? mealUnit;
+  final double? servingQuantity;
+  final String? servingUnit;
+  final String? servingSize;
+
+  /// The other nutrients, in the order of [_microsOf]. Only for a food that is
+  /// shared by itself: a whole meal's would not fit a QR code.
+  final List<double?> micros;
 
   const SharedMealItem({
     required this.name,
@@ -102,9 +117,38 @@ class SharedMealItem {
     required this.mainImageUrl,
     required this.source,
     required this.code,
+    this.mealQuantity,
+    this.mealUnit,
+    this.servingQuantity,
+    this.servingUnit,
+    this.servingSize,
+    this.micros = const [],
   });
 
-  factory SharedMealItem.fromIntakeEntity(IntakeEntity intake) {
+  static List<double?> _microsOf(MealNutrimentsEntity n) => [
+    n.sodium100,
+    n.potassium100,
+    n.magnesium100,
+    n.calcium100,
+    n.iron100,
+    n.zinc100,
+    n.phosphorus100,
+    n.cholesterol100,
+    n.monounsaturatedFat100,
+    n.polyunsaturatedFat100,
+    n.transFat100,
+    n.vitaminA100,
+    n.vitaminC100,
+    n.vitaminD100,
+    n.vitaminB6100,
+    n.vitaminB12100,
+    n.niacin100,
+  ];
+
+  factory SharedMealItem.fromIntakeEntity(
+    IntakeEntity intake, {
+    bool withMicros = false,
+  }) {
     return SharedMealItem(
       name: intake.meal.name,
       brands: intake.meal.brands,
@@ -121,6 +165,12 @@ class SharedMealItem {
       mainImageUrl: intake.meal.mainImageUrl,
       source: intake.meal.source,
       code: intake.meal.code,
+      mealQuantity: intake.meal.mealQuantity,
+      mealUnit: intake.meal.mealUnit,
+      servingQuantity: intake.meal.servingQuantity,
+      servingUnit: intake.meal.servingUnit,
+      servingSize: intake.meal.servingSize,
+      micros: withMicros ? _microsOf(intake.meal.nutriments) : const [],
     );
   }
 
@@ -147,11 +197,19 @@ class SharedMealItem {
       mainImageUrl: atStr(12),
       source: source,
       code: atStr(14),
+      mealQuantity: atStr(15),
+      mealUnit: atStr(16),
+      servingQuantity: atNum(17)?.toDouble(),
+      servingUnit: atStr(18),
+      servingSize: atStr(19),
+      micros: a.length > 20
+          ? [for (final v in a[20] as List) (v as num?)?.toDouble()]
+          : const [],
     );
   }
 
   List<dynamic> toArray() {
-    return [
+    final array = [
       name,
       brands,
       unit,
@@ -167,10 +225,26 @@ class SharedMealItem {
       mainImageUrl,
       source == MealSourceEntity.fdc ? 'fdc' : 'custom',
       code,
+      mealQuantity,
+      mealUnit,
+      servingQuantity,
+      servingUnit,
+      servingSize,
+      micros.every((v) => v == null)
+          ? null
+          : [
+              for (final v in micros)
+                v == null ? null : double.parse(v.toStringAsPrecision(5)),
+            ],
     ];
+    while (array.length > 15 && array.last == null) {
+      array.removeLast();
+    }
+    return array;
   }
 
   MealEntity toMealEntity() {
+    double? micro(int i) => i < micros.length ? micros[i] : null;
     return MealEntity(
       // FDC items keep their original code so the receiver's cache can dedupe
       // future searches; custom items get a fresh UUID since they're a new
@@ -183,14 +257,14 @@ class SharedMealItem {
       thumbnailImageUrl: thumbnailImageUrl,
       mainImageUrl: mainImageUrl,
       url: null,
-      mealQuantity: null,
-      // The payload carries no meal unit, but the entry unit implies it, so
+      mealQuantity: mealQuantity,
+      // Older payloads carry no meal unit, but the entry unit implies it, so
       // the amount reads as grams or millilitres (or oz / fl.oz for imperial
       // users) instead of the generic g/ml.
-      mealUnit: sharedBaseUnitOf(unit),
-      servingQuantity: null,
-      servingUnit: null,
-      servingSize: null,
+      mealUnit: mealUnit ?? sharedBaseUnitOf(unit),
+      servingQuantity: servingQuantity,
+      servingUnit: servingUnit,
+      servingSize: servingSize,
       nutriments: MealNutrimentsEntity(
         energyKcal100: energyKcal100,
         carbohydrates100: carbohydrates100,
@@ -199,6 +273,23 @@ class SharedMealItem {
         sugars100: sugars100,
         saturatedFat100: saturatedFat100,
         fiber100: fiber100,
+        sodium100: micro(0),
+        potassium100: micro(1),
+        magnesium100: micro(2),
+        calcium100: micro(3),
+        iron100: micro(4),
+        zinc100: micro(5),
+        phosphorus100: micro(6),
+        cholesterol100: micro(7),
+        monounsaturatedFat100: micro(8),
+        polyunsaturatedFat100: micro(9),
+        transFat100: micro(10),
+        vitaminA100: micro(11),
+        vitaminC100: micro(12),
+        vitaminD100: micro(13),
+        vitaminB6100: micro(14),
+        vitaminB12100: micro(15),
+        niacin100: micro(16),
       ),
       source: source,
     );
@@ -238,6 +329,7 @@ class SharedMealPayload {
   // v1: [version, offRefs, items]                — no source on items, no recipes
   // v2: [version, offRefs, items, recipes]       — items carry source ('custom'|'fdc'),
   //                                                 recipes are full embedded recipe payloads
+  // A saved meal adds its name at the end, which older apps ignore.
   static const int _currentVersion = 2;
   static const int _minSupportedVersion = 1;
 
@@ -253,6 +345,9 @@ class SharedMealPayload {
   final List<SharedMealItem> items;
   final List<SharedMealRecipeItem> recipes;
 
+  /// The name of a saved meal; null for a meal shared from the Diary.
+  final String? name;
+
   int get totalCount => offRefs.length + items.length + recipes.length;
 
   const SharedMealPayload({
@@ -260,7 +355,49 @@ class SharedMealPayload {
     required this.offRefs,
     required this.items,
     required this.recipes,
+    this.name,
   });
+
+  /// One of the user's own foods, shared by itself.
+  factory SharedMealPayload.ofFood(MealEntity meal) => SharedMealPayload(
+    version: _currentVersion,
+    offRefs: const [],
+    items: [
+      SharedMealItem.fromIntakeEntity(
+        IntakeEntity(
+          id: '',
+          unit: meal.scalableServingQuantity != null ? 'serving' : 'g',
+          amount: meal.scalableServingQuantity ?? 100,
+          type: IntakeTypeEntity.snack,
+          meal: meal,
+          dateTime: DateTime.now(),
+        ),
+        withMicros: true,
+      ),
+    ],
+    recipes: const [],
+  );
+
+  /// A saved meal, with its name.
+  factory SharedMealPayload.ofSavedMeal(
+    SavedMealEntity meal, {
+    RecipeRepository? recipeRepository,
+  }) => SharedMealPayload.fromIntakeList(
+    [
+      for (final item in meal.items)
+        IntakeEntity(
+          id: '',
+          unit: item.unit,
+          amount: item.amount,
+          type: IntakeTypeEntity.snack,
+          meal: item.meal,
+          dateTime: DateTime.now(),
+          ingredients: item.ingredients,
+        ),
+    ],
+    recipeRepository: recipeRepository,
+    name: meal.name,
+  );
 
   /// Build a payload from a list of diary intakes. Each intake routes by
   /// `meal.source`:
@@ -277,6 +414,7 @@ class SharedMealPayload {
   factory SharedMealPayload.fromIntakeList(
     List<IntakeEntity> intakes, {
     RecipeRepository? recipeRepository,
+    String? name,
   }) {
     final offRefs = <SharedMealOffRef>[];
     final items = <SharedMealItem>[];
@@ -310,6 +448,7 @@ class SharedMealPayload {
       offRefs: offRefs,
       items: items,
       recipes: recipes,
+      name: name,
     );
   }
 
@@ -359,6 +498,7 @@ class SharedMealPayload {
         recipes: rawRecipes
             .map((e) => SharedMealRecipeItem.fromArray(e as List<dynamic>))
             .toList(),
+        name: decoded.length > 4 ? decoded[4] as String? : null,
       );
     } on SharedMealParseException {
       rethrow;
@@ -373,6 +513,7 @@ class SharedMealPayload {
       offRefs.map((r) => r.toArray()).toList(),
       items.map((i) => i.toArray()).toList(),
       recipes.map((r) => r.toArray()).toList(),
+      ?name,
     ]);
     return base64Url.encode(gzip.encode(utf8.encode(json)));
   }

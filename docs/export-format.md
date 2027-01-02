@@ -36,6 +36,7 @@ next to its CSV counterpart will not find one.
 | `user_water.json`               | tapIn: water entries. Optional.                          |
 | `user_fasting.json`             | tapIn: fasting sessions. Optional.                       |
 | `user_custom_foods.json`        | tapIn: the user's own foods. Optional.                   |
+| `user_saved_meals.json`         | tapIn: the saved meals and which are starred. Optional. |
 | `user_profile.json`             | tapIn: the profile. Optional; replaces the one on the phone. |
 | `user_settings.json`            | tapIn: the settings that travel. Optional.               |
 | `tracked_day_boundary.json`      | The day boundary the tracked days are keyed by. See [below](#tracked_day_boundaryjson--tracked_day_boundarycsv). |
@@ -51,7 +52,7 @@ next to its CSV counterpart will not find one.
 
 **Photos travel with the JSON bundle only.** User-attached photos are added under
 `recipe_images/` and `meal_images/` when you export as JSON, gathered from recipes, saved custom
-meals, favourites, and **the diary entries themselves**. The diary entries are not redundant — a
+meals, favourites, saved meals, and **the diary entries themselves**. The diary entries are not redundant — a
 custom meal logged with *Save for next time* off keeps its photo on the entry without leaving a
 saved meal behind, so gathering only from recipes and saved meals put the filename in the JSON and
 left the bytes out of the zip ([#1061](https://github.com/simonoppowa/OpenNutriTracker/issues/1061)). A
@@ -392,7 +393,10 @@ Header lookup is case-insensitive.
 Written and read by `lib/features/settings/domain/full_backup.dart`. `user_workouts.json` is one object
 with `exercises`, `routines`, `sessions` and `restDays`; a set is `{"w": kg, "r": reps, "d": done}` plus
 `rir` when it was entered. `user_water.json`, `user_fasting.json` and `user_custom_foods.json` are arrays
-of the stored records. On import, a record already on the phone is replaced and others are kept; the
+of the stored records. `user_saved_meals.json` is an array of
+`{"id", "name", "items", "createdAt", "updatedAt", "lastLoggedAt"?, "timesLogged"}`; an item is
+`{"meal", "amount", "unit", "ingredients"?}` with the meal and the amount as in `user_intake.json`. Which
+meals are starred is `favouriteSavedMeals` in `user_settings.json`. On import, a record already on the phone is replaced and others are kept; the
 profile and the listed settings are replaced.
 
 ### `user_intake.csv`

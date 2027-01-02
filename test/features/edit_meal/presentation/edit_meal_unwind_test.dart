@@ -11,7 +11,6 @@ import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
@@ -23,6 +22,7 @@ import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dar
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/favourite_toggle_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
@@ -38,17 +38,17 @@ import 'package:provider/provider.dart';
 import '../../../helpers/fake_favourites.dart';
 import '../../../helpers/test_l10n.dart';
 
-/// End-to-end cover for the black screen after logging a recipe.
+/// End-to-end cover for the black screen after logging an edited food.
 ///
 /// The Edit Meal save unwind names `addMealRoute` and the intake sheet's
 /// unwind names `mainRoute`, but both screens are reachable on stacks that
-/// have neither. Recipes tab → recipe → Log → intake type pushes
+/// have neither. My Foods → food, or a tap on a Diary entry, pushes
 /// `mealDetailRoute` straight onto the main screen
-/// (`recipe_detail_screen.dart` `_onLogPressed`), so nothing below it is an
-/// Add Meal route.
+/// (`recipes_page.dart` `_openToAdd`), so nothing below it is an Add Meal
+/// route.
 ///
 /// From there this test drives the real screens: the real
-/// [MealDetailScreen]'s edit pencil, the real [EditMealScreen]'s save, and
+/// [MealDetailScreen]'s menu, the real [EditMealScreen]'s save, and
 /// the real `MealDetailBottomSheet`'s Add. With
 /// `ModalRoute.withName(addMealRoute)` the save removes every route beneath
 /// the new meal detail — `main` included — and Add's `popUntil(mainRoute)`
@@ -61,13 +61,16 @@ void main() {
   final getIt = GetIt.instance;
   final loggedIntakes = <IntakeEntity>[];
 
-  final recipe = RecipeEntity(
-    id: 'a3f1c0de-0000-4000-8000-000000000001',
+  const food = MealEntity(
+    code: 'a3f1c0de-0000-4000-8000-000000000001',
     name: 'Chicken curry',
-    description: null,
-    ingredients: const [],
-    totalWeightG: 800,
-    aggregatedNutrimentsPer100: const MealNutrimentsEntity(
+    url: null,
+    mealQuantity: '800',
+    mealUnit: 'g',
+    servingQuantity: 200,
+    servingUnit: 'g',
+    servingSize: null,
+    nutriments: MealNutrimentsEntity(
       energyKcal100: 120,
       carbohydrates100: 10,
       fat100: 5,
@@ -83,9 +86,7 @@ void main() {
       vitaminD100: null,
       vitaminB12100: null,
     ),
-    createdAt: DateTime(2026, 8, 1),
-    updatedAt: DateTime(2026, 8, 1),
-    servingsCount: 4,
+    source: MealSourceEntity.custom,
   );
   final day = DateTime(2026, 8, 19);
 
@@ -128,9 +129,9 @@ void main() {
     await getIt.reset();
   });
 
-  /// Pumps `[main, mealDetail]` — the stack a recipe Log leaves behind —
+  /// Pumps `[main, mealDetail]` — the stack a food's page leaves behind —
   /// with the real meal-detail screen on top, and returns its navigator.
-  Future<NavigatorState> pumpRecipeLogStack(WidgetTester tester) async {
+  Future<NavigatorState> pumpLogStack(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -156,12 +157,12 @@ void main() {
           initialRoute: NavigationOptions.mainRoute,
           onGenerateInitialRoutes: (_) => [
             routeFor(const RouteSettings(name: NavigationOptions.mainRoute)),
-            // What `recipe_detail_screen.dart` `_onLogPressed` pushes.
+            // What `recipes_page.dart` `_openToAdd` pushes.
             routeFor(
               RouteSettings(
                 name: NavigationOptions.mealDetailRoute,
                 arguments: MealDetailScreenArguments(
-                  recipe.toMealEntity(),
+                  food,
                   IntakeTypeEntity.dinner,
                   day,
                   false,
@@ -179,18 +180,22 @@ void main() {
   }
 
   testWidgets(
-    'logging a recipe through Edit Meal leaves the main screen standing',
+    'logging an edited food leaves the main screen standing',
     (tester) async {
-      final navigator = await pumpRecipeLogStack(tester);
-      expect(find.text(recipe.name), findsWidgets);
+      final navigator = await pumpLogStack(tester);
+      expect(find.text(food.name!), findsWidgets);
 
-      // The meal-detail edit pencil. It passes no `editOnly`, so Edit Meal
-      // opens on the create-and-log save path rather than the `pop()` one the
-      // recipe/custom-meal list entry points get.
-      await tester.tap(find.byIcon(Icons.edit_rounded));
+      // Not in My Foods, so its menu offers to save it there.
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10nEn.saveToMyFoodsAction));
       await tester.pumpAndSettle();
       expect(find.text(l10nEn.editMealLabel), findsOneWidget);
 
+      // For this entry only: nothing is kept in My Foods.
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(FilledButton, l10nEn.buttonSaveLabel),
       );

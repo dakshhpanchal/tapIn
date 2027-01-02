@@ -15,6 +15,3 @@ class LoadRecipeEvent extends RecipeDetailEvent {
   List<Object?> get props => [id];
 }
 
-class DeleteRecipeFromDetailEvent extends RecipeDetailEvent {
-  const DeleteRecipeFromDetailEvent();
-}

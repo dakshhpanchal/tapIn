@@ -49,7 +49,7 @@ class _Customs extends Fake implements CustomMealDataSource {
   @override
   List<MealDBO> getAllCustomMeals() => saved;
   @override
-  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous}) async =>
+  Future<void> saveCustomMeal(MealDBO mealDBO, {MealDBO? previous, bool isNew = true}) async =>
       saved.add(mealDBO);
 }
 

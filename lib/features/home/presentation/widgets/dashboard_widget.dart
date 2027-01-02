@@ -213,20 +213,29 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                                 circularStrokeCap: CircularStrokeCap.round,
                                 backgroundColor: palette.surfaceMuted,
                                 progressColor: progressColor,
-                                center: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    AnimatedFlipCounter(
-                                      duration: const Duration(milliseconds: 800),
-                                      curve: AppMotion.emphasized,
-                                      value: displayValue.round(),
-                                      thousandSeparator:
-                                          number.symbols.GROUP_SEP,
-                                      textStyle: textTheme.displaySmall?.copyWith(height: 1),
+                                // Inside the ring at any text size.
+                                center: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 2 * (_ringRadius - 24),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedFlipCounter(
+                                          duration: const Duration(milliseconds: 800),
+                                          curve: AppMotion.emphasized,
+                                          value: displayValue.round(),
+                                          thousandSeparator:
+                                              number.symbols.GROUP_SEP,
+                                          textStyle: textTheme.displaySmall?.copyWith(height: 1),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(kcalLabelText, style: textTheme.bodyMedium?.copyWith(color: palette.textMuted)),
+                                      ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(kcalLabelText, style: textTheme.bodyMedium?.copyWith(color: palette.textMuted)),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),

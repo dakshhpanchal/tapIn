@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
@@ -80,6 +81,7 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
   final ConfigRepository _configRepository;
   final FavouriteMealRepository _favouriteMealRepository; // #1307
   final IntakeRepository _intakeRepository; // #1417
+  final SavedMealDataSource? _savedMeals;
 
   /// The id a cleared barcode is replaced with, made once per editor. A Save
   /// retried after a failed one then saves the same meal again rather than a
@@ -92,8 +94,9 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
     this._customMealDataSource,
     this._configRepository,
     this._favouriteMealRepository,
-    this._intakeRepository,
-  ) : super(EditMealInitial()) {
+    this._intakeRepository, [
+    this._savedMeals,
+  ]) : super(EditMealInitial()) {
     on<InitializeEditMealEvent>((event, emit) async {
       emit(EditMealLoadingState());
 
@@ -260,6 +263,7 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
           fromMealKey: fromKey,
           toMeal: saved,
         );
+        await _savedMeals?.moveFood(fromKey, mealEntity);
       }
       await _customMealDataSource.saveCustomMeal(saved, previous: before);
       if (previous != null) {

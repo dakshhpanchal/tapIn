@@ -7,12 +7,14 @@ import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/saved_meal_editor_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-enum NewFoodMode { nutrition, ingredients }
+enum NewFoodMode { nutrition, ingredients, meal }
 
-/// The one "New food" screen is two forms behind a toggle: type in nutrition
-/// values, or build the food from ingredients. Both creation screens show
+/// The one "New food" screen is three forms behind a toggle: type in nutrition
+/// values, build the food from ingredients, or put foods together as a meal.
+/// The creation screens show
 /// this under their app bar while a new food is being made; picking the other
 /// mode swaps the screen in place.
 class NewFoodModeSwitch extends StatelessWidget implements PreferredSizeWidget {
@@ -57,6 +59,13 @@ class NewFoodModeSwitch extends StatelessWidget implements PreferredSizeWidget {
                 child: Text(s.foodModeIngredientsLabel),
               ),
             ),
+            ButtonSegment(
+              value: NewFoodMode.meal,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(s.foodModeMealLabel),
+              ),
+            ),
           ],
           selected: {current},
           onSelectionChanged: (picked) {
@@ -91,20 +100,28 @@ Future<Object?> openNewFood(
   IntakeTypeEntity? intakeType,
 }) async {
   final navigator = Navigator.of(context);
-  final route = mode == NewFoodMode.ingredients
-      ? NavigationOptions.recipeBuilderRoute
-      : NavigationOptions.editMealRoute;
-  final Object arguments = mode == NewFoodMode.ingredients
-      ? const RecipeBuilderArguments(newFood: true)
-      : EditMealScreenArguments(
-          day ?? DateTime.now(),
-          MealEntity.empty(),
-          intakeType ?? IntakeTypeEntity.breakfast,
-          usesImperialUnits,
-          editOnly: intakeType == null,
-          newFood: true,
-          showModeSwitch: showModeSwitch && intakeType == null,
-        );
+  final (String route, Object arguments) = switch (mode) {
+    NewFoodMode.ingredients => (
+      NavigationOptions.recipeBuilderRoute,
+      const RecipeBuilderArguments(newFood: true),
+    ),
+    NewFoodMode.meal => (
+      NavigationOptions.savedMealEditorRoute,
+      const SavedMealEditorArguments(newFood: true),
+    ),
+    NewFoodMode.nutrition => (
+      NavigationOptions.editMealRoute,
+      EditMealScreenArguments(
+        day ?? DateTime.now(),
+        MealEntity.empty(),
+        intakeType ?? IntakeTypeEntity.breakfast,
+        usesImperialUnits,
+        editOnly: intakeType == null,
+        newFood: true,
+        showModeSwitch: showModeSwitch && intakeType == null,
+      ),
+    ),
+  };
   if (replace) {
     final closed = Completer<Object?>();
     final result = navigator.pushReplacementNamed<Object?, Object?>(

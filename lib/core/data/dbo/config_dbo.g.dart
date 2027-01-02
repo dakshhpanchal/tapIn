@@ -69,13 +69,16 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..lastKcalSuggestionApplied = fields[48] as DateTime?
       ..kcalSuggestions = fields[49] as bool?
       ..maintenanceFrom = fields[50] as DateTime?
-      ..pendingWeighings = fields[51] as String?;
+      ..pendingWeighings = fields[51] as String?
+      ..myFoodsTab = fields[52] as String?
+      ..myFoodsSort = fields[53] as String?
+      ..favouriteSavedMeals = (fields[54] as List?)?.cast<String>();
   }
 
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(52)
+      ..writeByte(55)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -179,7 +182,13 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(50)
       ..write(obj.maintenanceFrom)
       ..writeByte(51)
-      ..write(obj.pendingWeighings);
+      ..write(obj.pendingWeighings)
+      ..writeByte(52)
+      ..write(obj.myFoodsTab)
+      ..writeByte(53)
+      ..write(obj.myFoodsSort)
+      ..writeByte(54)
+      ..write(obj.favouriteSavedMeals);
   }
 
   @override
@@ -274,7 +283,12 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
       ..maintenanceFrom = json['maintenanceFrom'] == null
           ? null
           : DateTime.parse(json['maintenanceFrom'] as String)
-      ..pendingWeighings = json['pendingWeighings'] as String?;
+      ..pendingWeighings = json['pendingWeighings'] as String?
+      ..myFoodsTab = json['myFoodsTab'] as String?
+      ..myFoodsSort = json['myFoodsSort'] as String?
+      ..favouriteSavedMeals = (json['favouriteSavedMeals'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList();
 
 Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'hasAcceptedDisclaimer': instance.hasAcceptedDisclaimer,
@@ -332,6 +346,9 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'kcalSuggestions': instance.kcalSuggestions,
   'maintenanceFrom': instance.maintenanceFrom?.toIso8601String(),
   'pendingWeighings': instance.pendingWeighings,
+  'myFoodsTab': instance.myFoodsTab,
+  'myFoodsSort': instance.myFoodsSort,
+  'favouriteSavedMeals': instance.favouriteSavedMeals,
 };
 
 const _$AppThemeDBOEnumMap = {

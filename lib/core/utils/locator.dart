@@ -17,6 +17,7 @@ import 'package:opennutritracker/core/data/data_source/health/health_service_fac
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
+import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/intake_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/physical_activity_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/profile_data_source.dart';
@@ -141,6 +142,8 @@ import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_det
 import 'package:opennutritracker/features/onboarding/presentation/bloc/onboarding_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_switch_coordinator.dart';
+import 'package:opennutritracker/features/recipes/domain/my_foods.dart';
+import 'package:opennutritracker/features/recipes/domain/saved_meals.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_builder_bloc.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_detail_bloc.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc.dart';
@@ -355,7 +358,7 @@ Future<void> initLocator() async {
     () => RecipeBuilderBloc(locator(), locator()),
   );
   locator.registerFactory<RecipeDetailBloc>(
-    () => RecipeDetailBloc(locator(), locator()),
+    () => RecipeDetailBloc(locator()),
   );
   locator.registerLazySingleton(
     () => SettingsBloc(
@@ -423,7 +426,14 @@ Future<void> initLocator() async {
   );
   locator.registerFactory<ScannerBloc>(() => ScannerBloc(locator(), locator()));
   locator.registerFactory<EditMealBloc>(
-    () => EditMealBloc(locator(), locator(), locator(), locator(), locator()),
+    () => EditMealBloc(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator<SavedMealDataSource>(),
+    ),
   );
   locator.registerFactory<AddMealBloc>(() => AddMealBloc(locator()));
   locator.registerFactory<BulkAddBloc>(
@@ -745,6 +755,12 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<RecipeRepository>(
     () => RecipeRepository(locator()),
   );
+  locator.registerLazySingleton<SavedMeals>(
+    () => SavedMeals(locator(), locator(), locator(), locator()),
+  );
+  locator.registerLazySingleton<MyFoods>(
+    () => MyFoods(locator(), locator(), locator(), locator()),
+  );
   locator.registerLazySingleton<CustomActivityTemplateRepository>(
     () => CustomActivityTemplateRepository(locator()),
   );
@@ -792,6 +808,7 @@ Future<void> initLocator() async {
   );
   locator.registerLazySingleton(() => CustomMealDataSource(hiveDBProvider));
   locator.registerLazySingleton(() => RecipeDataSource(hiveDBProvider));
+  locator.registerLazySingleton(() => SavedMealDataSource(hiveDBProvider));
   locator.registerLazySingleton(
     () => RemoteSearchCacheDataSource.opening(hiveDBProvider.openSearchCache),
   );

@@ -1,0 +1,5 @@
+- Saved meals: keep a breakfast or lunch under a name and add it again in one go
+- My Foods: tabs for foods, recipes and meals, with sorting
+- Every food has the same menu: edit, copy, share, delete
+- Pick from My Foods when you build a recipe or a meal
+- Share a single food or a saved meal with a code

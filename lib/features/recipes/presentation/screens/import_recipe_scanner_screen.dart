@@ -7,6 +7,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
 import 'package:opennutritracker/core/presentation/scanner_orientation_mixin.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/home/domain/entity/shared_meal_payload.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_importer.dart';
 import 'package:opennutritracker/features/recipes/domain/entity/shared_recipe_payload.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -114,34 +117,11 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
   }
 
   Future<void> _showPasteCodeDialog() async {
-    final controller = TextEditingController();
     final code = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        title: Text(S.of(ctx).pasteCodeLabel),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          decoration: InputDecoration(
-            hintText: S.of(ctx).pasteCodeHint,
-            border: const OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(S.of(ctx).dialogCancelLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: Text(S.of(ctx).importRecipeLabel),
-          ),
-        ],
-      ),
+      builder: (_) => const SharedMealCodeDialog(forMyFoods: true),
     );
-    if (code != null && code.isNotEmpty) {
+    if (code != null && mounted) {
       await _processCode(code);
     }
   }
@@ -154,6 +134,17 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
 
     var didPop = false;
     try {
+      final shared = _sharedMeal(raw);
+      if (shared != null) {
+        final saved = await SharedMealImporter.toMyFoods(
+          context,
+        ).saveToMyFoods(shared);
+        if (saved && mounted) {
+          didPop = true;
+          _popSaved();
+        }
+        return;
+      }
       final payload = SharedRecipePayload.fromJsonString(raw);
       if (!mounted) return;
       final confirmed = await _showConfirmDialog(payload);
@@ -164,11 +155,8 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
         );
         locator<RecipesBloc>().add(const LoadRecipesEvent());
         if (mounted) {
-          Navigator.of(context).pop();
           didPop = true;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).importRecipeSuccessLabel)),
-          );
+          _popSaved();
         }
       }
     } on SharedRecipeParseException {
@@ -188,6 +176,22 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
         setState(() => _isProcessing = false);
       }
     }
+  }
+
+  /// A food or a meal shared from the app, or null for anything else.
+  static SharedMealPayload? _sharedMeal(String raw) {
+    try {
+      return SharedMealPayload.fromJsonString(raw);
+    } on SharedMealParseException {
+      return null;
+    }
+  }
+
+  void _popSaved() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(S.of(context).importRecipeSuccessLabel)),
+    );
+    Navigator.of(context).pop();
   }
 
   Future<bool?> _showConfirmDialog(SharedRecipePayload payload) {

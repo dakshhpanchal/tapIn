@@ -51,6 +51,8 @@ import 'package:opennutritracker/features/profile/presentation/weight_history_sc
 import 'package:opennutritracker/features/recipes/presentation/screens/import_recipe_scanner_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/saved_meal_editor_screen.dart';
+import 'package:opennutritracker/features/recipes/presentation/screens/saved_meal_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_activity_scanner_screen.dart';
 import 'package:opennutritracker/features/home/presentation/screens/import_meal_scanner_screen.dart';
@@ -487,6 +489,9 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
             const RecipeBuilderScreen(),
         NavigationOptions.recipeDetailRoute: (context) =>
             const RecipeDetailScreen(),
+        NavigationOptions.savedMealRoute: (context) => const SavedMealScreen(),
+        NavigationOptions.savedMealEditorRoute: (context) =>
+            const SavedMealEditorScreen(),
         NavigationOptions.importRecipeScannerRoute: (context) =>
             const ImportRecipeScannerScreen(),
         NavigationOptions.weightHistoryRoute: (context) =>

@@ -293,6 +293,7 @@ class ExportDataUsecase {
             customMeals: _customMealDataSource.getAllCustomMeals(),
             intakes: fullIntake,
             favourites: fullFavourites,
+            savedMealPhotos: _fullBackup?.savedMealPhotos ?? const [],
           ),
         );
 
@@ -401,6 +402,7 @@ class ExportDataUsecase {
     required Iterable<MealDBO> customMeals,
     required Iterable<IntakeDBO> intakes,
     Iterable<FavouriteMealDBO> favourites = const [],
+    Iterable<String?> savedMealPhotos = const [],
   }) {
     final seen = <String>{};
     final paths = <String>[];
@@ -424,6 +426,7 @@ class ExportDataUsecase {
     for (final favourite in favourites) {
       add(favourite.meal.localImagePath);
     }
+    savedMealPhotos.forEach(add);
     return paths;
   }
 

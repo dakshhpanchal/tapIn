@@ -7,7 +7,7 @@ import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
-import 'package:opennutritracker/features/recipes/presentation/widgets/custom_meals_tab.dart';
+import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
@@ -66,7 +66,7 @@ void main() {
     });
   }
 
-  testWidgets('a packaged product and a recipe keep their icons', (
+  testWidgets('a packaged product keeps its icon, a recipe has its emoji', (
     tester,
   ) async {
     await pump(tester, diaryRow(_meal('Banana', MealSourceEntity.off)));
@@ -74,8 +74,10 @@ void main() {
     expect(find.byIcon(Icons.restaurant_rounded), findsOneWidget);
     await pump(tester, diaryRow(_meal('Banana', MealSourceEntity.recipe)));
     await tester.pump();
+    expect(find.text('🍌'), findsOneWidget);
+    await pump(tester, diaryRow(_meal('Xyzzy', MealSourceEntity.recipe)));
+    await tester.pump();
     expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
-    expect(find.text('🍌'), findsNothing);
   });
 
   testWidgets('My foods and ingredients show it too', (tester) async {
@@ -84,7 +86,7 @@ void main() {
       tester,
       Column(
         children: [
-          MealLeadingThumbnail(meal: banana),
+          FoodThumbnail.of(banana),
           IngredientListItem(
             ingredient: RecipeIngredientEntity(
               snapshotMeal: banana,

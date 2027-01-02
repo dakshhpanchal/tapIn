@@ -5,20 +5,14 @@ import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/edit_dialog.dart';
 import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
-import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
-import 'package:opennutritracker/features/settings/presentation/bloc/custom_meals_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 
@@ -69,34 +63,6 @@ final _recipe = RecipeEntity(
 class _Recipes extends Fake implements RecipeRepository {
   @override
   RecipeEntity? getRecipeById(String id) => id == 'r1' ? _recipe : null;
-}
-
-class _Config extends Fake implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async =>
-      const ConfigEntity(true, true, false, AppThemeEntity.system);
-}
-
-class _RecipesBloc extends Fake implements RecipesBloc {
-  @override
-  RecipesState get state => RecipesLoaded([_recipe]);
-  @override
-  Stream<RecipesState> get stream => const Stream.empty();
-  @override
-  void add(RecipesEvent event) {}
-  @override
-  Future<void> close() async {}
-}
-
-class _MealsBloc extends Fake implements CustomMealsBloc {
-  @override
-  CustomMealsState get state => CustomMealsLoadedState(meals: const [_rice, _rice]);
-  @override
-  Stream<CustomMealsState> get stream => const Stream.empty();
-  @override
-  void add(CustomMealsEvent event) {}
-  @override
-  Future<void> close() async {}
 }
 
 Widget _app(Widget home) => ChangeNotifierProvider(
@@ -247,24 +213,5 @@ void main() {
       expect(args.intakeTypeEntity, IntakeTypeEntity.lunch);
       expect(args.day, DateTime(2026, 12, 24));
     });
-  });
-
-  testWidgets('every My foods row has the same menu', (tester) async {
-    getIt.registerSingleton<GetConfigUsecase>(_Config());
-    getIt.registerSingleton<RecipesBloc>(_RecipesBloc());
-    getIt.registerSingleton<CustomMealsBloc>(_MealsBloc());
-    await tester.pumpWidget(_app(const RecipesPage()));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.more_vert_rounded), findsNWidgets(3));
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byIcon(Icons.more_vert_rounded).at(i));
-      await tester.pumpAndSettle();
-      expect(find.text(l10nEn.dialogDeleteLabel), findsOneWidget);
-      // Edit and Delete only: nothing here rewrites the diary.
-      expect(find.byType(PopupMenuItem<String>), findsNWidgets(2));
-      await tester.tapAt(const Offset(5, 590));
-      await tester.pumpAndSettle();
-    }
   });
 }

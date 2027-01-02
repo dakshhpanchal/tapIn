@@ -326,6 +326,7 @@ Future<void> _wipeActiveProfileAndDemoContent() async {
   final hiveDBProvider = locator<HiveDBProvider>();
   await hiveDBProvider.customMealBox.clear();
   await hiveDBProvider.recipeBox.clear();
+  await hiveDBProvider.savedMealBox.clear();
   await hiveDBProvider.customActivityTemplateBox.clear();
 }
 

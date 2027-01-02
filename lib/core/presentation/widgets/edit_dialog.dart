@@ -9,18 +9,26 @@ import 'package:opennutritracker/features/recipes/presentation/screens/recipe_de
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/recipes/domain/entity/entry_ingredients.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/entry_ingredients_screen.dart';
+import 'package:opennutritracker/core/presentation/widgets/copy_dialog.dart';
+import 'package:opennutritracker/core/presentation/widgets/delete_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
+import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
+import 'package:opennutritracker/features/recipes/presentation/food_actions.dart';
 import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-/// Edits a logged entry: its amount or, for a recipe, its ingredients.
-/// Returns the fields to update, or null when nothing was changed.
+/// Edits a logged entry: its amount or, for a recipe, its ingredients. The
+/// same dialog copies it with [onCopy], saves its food, and deletes it with
+/// [onDelete]. Returns the fields to update, or null when nothing was changed.
 Future<Map<String, dynamic>?> showEditIntake(
   BuildContext context,
   IntakeEntity intake,
-  bool usesImperialUnits,
-) async {
+  bool usesImperialUnits, {
+  void Function(AddMealType type)? onCopy,
+  VoidCallback? onDelete,
+  bool isToday = true,
+}) async {
   final editable = EntryIngredients.of(
     intake,
     intake.meal.source == MealSourceEntity.recipe && intake.meal.code != null
@@ -34,6 +42,10 @@ Future<Map<String, dynamic>?> showEditIntake(
       intakeEntity: intake,
       usesImperialUnits: usesImperialUnits,
       canEditIngredients: editable != null,
+      canCopy: onCopy != null,
+      canSaveFood: !isInMyFoods(intake.meal),
+      canDelete: onDelete != null,
+      isToday: isToday,
     ),
   );
   if (result is double) return {'amount': result};
@@ -60,6 +72,33 @@ Future<Map<String, dynamic>?> showEditIntake(
     }
     return null;
   }
+  if (result == EditDialog.copy && context.mounted) {
+    final type = await showDialog<AddMealType>(
+      context: context,
+      builder: (_) => CopyDialog(
+        initialValue: AddMealExtension.fromIntakeTypeEntity(intake.type),
+      ),
+    );
+    if (type != null) onCopy!(type);
+    return null;
+  }
+  if (result == EditDialog.saveFood && context.mounted) {
+    await runFoodAction(
+      context,
+      FoodAction.saveToMyFoods,
+      intake.meal,
+      usesImperialUnits: usesImperialUnits,
+    );
+    return null;
+  }
+  if (result == EditDialog.delete && context.mounted) {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const DeleteDialog(),
+    );
+    if (confirmed == true) onDelete!();
+    return null;
+  }
   if (result != EditDialog.editIngredients || editable == null) return null;
   return navigator.push<Map<String, dynamic>>(
     MaterialPageRoute(builder: (_) => EntryIngredientsScreen(entry: editable)),
@@ -73,7 +112,17 @@ class EditDialog extends StatefulWidget {
   /// Popped when the user wants to see the food or recipe itself.
   static const open = 'open';
 
+  static const copy = 'copy';
+  static const saveFood = 'save';
+  static const delete = 'delete';
+
   final bool canEditIngredients;
+  final bool canCopy;
+  final bool canSaveFood;
+  final bool canDelete;
+
+  /// Whether a copy lands beside the entry or on another day than its own.
+  final bool isToday;
   final IntakeEntity intakeEntity;
   final bool usesImperialUnits;
 
@@ -82,6 +131,10 @@ class EditDialog extends StatefulWidget {
     required this.intakeEntity,
     required this.usesImperialUnits,
     this.canEditIngredients = false,
+    this.canCopy = false,
+    this.canSaveFood = false,
+    this.canDelete = false,
+    this.isToday = true,
   });
 
   @override
@@ -108,7 +161,7 @@ class _EditDialogState extends State<EditDialog> {
           widget.intakeEntity.meal.mealUnit,
         );
     amountEditingController = TextEditingController(
-      text: initialAmount.toStringAsFixed(2),
+      text: formatServingCount(initialAmount),
     );
   }
 
@@ -142,33 +195,44 @@ class _EditDialogState extends State<EditDialog> {
                         ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: Dimens.spacing16),
-            child: Semantics(
-              identifier: 'edit-intake-open',
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: Text(
-                  widget.intakeEntity.meal.source == MealSourceEntity.recipe
-                      ? S.of(context).openRecipeAction
-                      : S.of(context).openFoodAction,
-                ),
-                onPressed: () => Navigator.of(context).pop(EditDialog.open),
-              ),
-            ),
+          const SizedBox(height: Dimens.spacing8),
+          _action(
+            'open',
+            Icons.open_in_new_rounded,
+            widget.intakeEntity.meal.source == MealSourceEntity.recipe
+                ? S.of(context).openRecipeAction
+                : S.of(context).openFoodAction,
+            EditDialog.open,
           ),
           if (widget.canEditIngredients)
-            Padding(
-              padding: const EdgeInsets.only(top: Dimens.spacing16),
-              child: Semantics(
-                identifier: 'edit-intake-ingredients',
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.tune_rounded),
-                  label: Text(S.of(context).editIngredientsAction),
-                  onPressed: () =>
-                      Navigator.of(context).pop(EditDialog.editIngredients),
-                ),
-              ),
+            _action(
+              'ingredients',
+              Icons.tune_rounded,
+              S.of(context).editIngredientsAction,
+              EditDialog.editIngredients,
+            ),
+          if (widget.canCopy)
+            _action(
+              'copy',
+              Icons.copy_outlined,
+              widget.isToday
+                  ? S.of(context).copyToMealAction
+                  : S.of(context).dialogCopyLabel,
+              EditDialog.copy,
+            ),
+          if (widget.canSaveFood)
+            _action(
+              'save-food',
+              FoodAction.saveToMyFoods.icon,
+              S.of(context).saveToMyFoodsAction,
+              EditDialog.saveFood,
+            ),
+          if (widget.canDelete)
+            _action(
+              'delete',
+              FoodAction.delete.icon,
+              S.of(context).dialogDeleteLabel,
+              EditDialog.delete,
             ),
         ],
       ),
@@ -203,6 +267,19 @@ class _EditDialogState extends State<EditDialog> {
       ],
     );
   }
+
+  Widget _action(String id, IconData icon, String label, String result) =>
+      Semantics(
+        identifier: 'edit-intake-$id',
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          shape: Dimens.shapeM,
+          leading: Icon(icon),
+          title: Text(label),
+          onTap: () => Navigator.of(context).pop(result),
+        ),
+      );
 
   double _convertValue(double value, String? unit) {
     switch (unit) {

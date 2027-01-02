@@ -3,6 +3,7 @@ import 'dart:io' show gzip;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
+import 'package:opennutritracker/core/domain/entity/saved_meal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
@@ -413,6 +414,82 @@ void main() {
       expect(meal.code, isNotEmpty);
       expect(meal.code, isNot('sender-id-xyz'));
       expect(meal.source, MealSourceEntity.custom);
+    });
+
+    test('a shared food keeps its serving and its other nutrients', () {
+      const food = MealEntity(
+        code: 'roti',
+        name: 'Roti',
+        url: null,
+        mealQuantity: '400',
+        mealUnit: 'g',
+        servingQuantity: 40,
+        servingUnit: 'g',
+        servingSize: '1 roti',
+        nutriments: MealNutrimentsEntity(
+          energyKcal100: 297,
+          carbohydrates100: 46,
+          fat100: 7,
+          proteins100: 10,
+          sugars100: null,
+          saturatedFat100: null,
+          fiber100: 9,
+          iron100: 3.2,
+          niacin100: 1.5,
+        ),
+        source: MealSourceEntity.custom,
+      );
+      final read = SharedMealPayload.fromJsonString(
+        SharedMealPayload.ofFood(food).toJsonString(),
+      );
+      expect(read.name, isNull);
+      final item = read.items.single;
+      expect((item.amount, item.unit), (40, 'serving'));
+      final meal = item.toMealEntity();
+      expect(
+        (meal.mealQuantity, meal.mealUnit, meal.servingQuantity),
+        ('400', 'g', 40),
+      );
+      expect((meal.servingUnit, meal.servingSize), ('g', '1 roti'));
+      expect((meal.nutriments.iron100, meal.nutriments.niacin100), (3.2, 1.5));
+      expect(meal.nutriments.sodium100, isNull);
+    });
+
+    test('a saved meal keeps its name and amounts', () {
+      final meal = SavedMealEntity(
+        id: 'm',
+        name: 'Thali',
+        items: [
+          SavedMealItem(
+            meal: createMeal(
+              code: 'dal',
+              name: 'Dal',
+              source: MealSourceEntity.custom,
+            ),
+            amount: 250,
+            unit: 'g',
+          ),
+        ],
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      final code = SharedMealPayload.ofSavedMeal(meal).toJsonString();
+      final read = SharedMealPayload.fromJsonString(code);
+      expect(read.name, 'Thali');
+      expect((read.items.single.name, read.items.single.amount), ('Dal', 250));
+    });
+
+    test('a meal shared from the Diary has no name', () {
+      final code = SharedMealPayload.fromIntakeList([
+        makeIntake(
+          createMeal(
+            code: 'x',
+            name: 'Soup',
+            source: MealSourceEntity.custom,
+          ),
+        ),
+      ]).toJsonString();
+      expect(SharedMealPayload.fromJsonString(code).name, isNull);
     });
   });
 }

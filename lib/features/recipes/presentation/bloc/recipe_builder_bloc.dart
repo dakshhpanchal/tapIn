@@ -39,6 +39,8 @@ class RecipeBuilderBloc
     on<SaveRecipeEvent>(_onSave);
   }
 
+  /// When the recipe being edited was first saved.
+  DateTime? _createdAt;
 
   void _onInitialize(
     InitializeBuilderEvent event,
@@ -57,6 +59,7 @@ class RecipeBuilderBloc
       // the field values but treat the builder as a fresh create so save()
       // assigns a new uuid.
       final isDuplicate = r.id.isEmpty;
+      _createdAt = isDuplicate ? null : r.createdAt;
       // The override flag is not persisted, but an unedited total is always
       // the exact sum of the stored ingredient grams, so any difference means
       // the user typed the weight in. Resetting it here was #1277.
@@ -66,7 +69,7 @@ class RecipeBuilderBloc
       );
       emit(
         state.copyWith(
-          id: isDuplicate ? null : r.id,
+          id: isDuplicate ? IdGenerator.getUniqueID() : r.id,
           name: r.name,
           description: r.description,
           servingsCount: r.servingsCount,
@@ -121,7 +124,7 @@ class RecipeBuilderBloc
     final convertedG = _computeUseCase.convertAmountToGrams(
           amount: event.amount,
           unit: event.unit,
-          servingQuantityG: event.meal.servingQuantity,
+          servingQuantityG: event.meal.scalableServingQuantity,
         ) ??
         0;
     final newIngredient = RecipeIngredientEntity(
@@ -145,7 +148,7 @@ class RecipeBuilderBloc
     final convertedG = _computeUseCase.convertAmountToGrams(
           amount: event.amount,
           unit: event.unit,
-          servingQuantityG: old.snapshotMeal.servingQuantity,
+          servingQuantityG: old.snapshotMeal.scalableServingQuantity,
         ) ??
         0;
     final updated = old.copyWith(
@@ -235,7 +238,7 @@ class RecipeBuilderBloc
         ingredients: state.ingredients,
         totalWeightG: state.totalWeightG,
         aggregatedNutrimentsPer100: state.aggregatedNutrimentsPer100,
-        createdAt: state.isExistingRecipe ? now : now,
+        createdAt: _createdAt ?? now,
         updatedAt: now,
         servingsCount: state.servingsCount,
         tags: state.tags,

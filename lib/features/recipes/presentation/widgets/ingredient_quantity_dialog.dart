@@ -1,6 +1,7 @@
 import 'package:opennutritracker/core/presentation/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:opennutritracker/core/presentation/widgets/intake_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -20,6 +21,8 @@ Future<IngredientQuantitySelection?> showIngredientQuantityDialog(
   double? initialAmount,
   String? initialUnit,
 }) {
+  // Otherwise the field typed in before gets the keyboard back on return.
+  FocusManager.instance.primaryFocus?.unfocus();
   return showAppSheet<IngredientQuantitySelection>(
     context: context,
     showDragHandle: false,
@@ -58,7 +61,7 @@ class _IngredientQuantitySheetState extends State<_IngredientQuantitySheet> {
     super.initState();
     _amountController = TextEditingController(
       text: widget.initialAmount != null
-          ? widget.initialAmount!.toString()
+          ? formatServingCount(widget.initialAmount!)
           : '',
     );
     _unit = widget.initialUnit ?? _defaultUnit(widget.meal);
@@ -71,14 +74,15 @@ class _IngredientQuantitySheetState extends State<_IngredientQuantitySheet> {
   }
 
   String _defaultUnit(MealEntity meal) {
-    if (meal.hasServingValues) return 'serving';
+    if (meal.scalableServingQuantity != null) return 'serving';
     if (meal.isLiquid) return 'ml';
     return 'g';
   }
 
   List<DropdownMenuItem<String>> _unitItems(BuildContext context) {
     final items = <DropdownMenuItem<String>>[];
-    if (widget.meal.hasServingValues) {
+    if (widget.meal.scalableServingQuantity != null ||
+        widget.initialUnit == 'serving') {
       items.add(_unitItem('serving'));
     }
     if (widget.meal.isSolid ||

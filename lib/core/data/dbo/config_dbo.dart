@@ -245,6 +245,14 @@ class ConfigDBO extends HiveObject {
   // (see PendingWeighing). Per profile.
   @HiveField(51)
   String? pendingWeighings;
+  // My Foods: the tab and the order it was left on, by name (see MyFoodsTab
+  // and MyFoodsSort), and the ids of the starred saved meals.
+  @HiveField(52)
+  String? myFoodsTab;
+  @HiveField(53)
+  String? myFoodsSort;
+  @HiveField(54)
+  List<String>? favouriteSavedMeals;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,

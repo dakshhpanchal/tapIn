@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
+import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_icon.dart';
 import 'package:opennutritracker/core/presentation/widgets/food_row_text.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
-import 'package:opennutritracker/core/presentation/widgets/meal_photo.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -16,9 +19,12 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/search_debo
 import 'package:opennutritracker/features/add_meal/presentation/widgets/default_results_widget.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_search_bar.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/no_results_widget.dart';
+import 'package:opennutritracker/features/recipes/domain/my_foods.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-/// Reusable 3-tab food search (Products / Food / Recently) that delegates the
+enum _SearchTab { myFoods, products, food, recent }
+
+/// Food search (My Foods / Products / Food / Recent) that delegates the
 /// "selected" action to a callback rather than pushing MealDetailScreen.
 /// Used by the recipe builder to add ingredients without touching the
 /// existing AddMealScreen flow.
@@ -31,12 +37,14 @@ class FoodSearchTabView extends StatefulWidget {
   // When non-null, a "Create custom ingredient" button sits under the search
   // bar for foods that are in none of the databases.
   final VoidCallback? onCreateCustomPressed;
+  final String? createLabel;
 
   const FoodSearchTabView({
     super.key,
     required this.onMealSelected,
     this.onBarcodePressed,
     this.onCreateCustomPressed,
+    this.createLabel,
   });
 
   @override
@@ -52,6 +60,17 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
   late RecentMealBloc _recentMealBloc;
   late TabController _tabController;
 
+  final _tabs = [
+    if (locator.isRegistered<MyFoods>()) _SearchTab.myFoods,
+    _SearchTab.products,
+    _SearchTab.food,
+    _SearchTab.recent,
+  ];
+  _SearchTab get _tab => _tabs[_tabController.index];
+
+  /// The user's own foods and recipes. Null until loaded.
+  List<MyFoodItem>? _myFoods;
+
   @override
   void initState() {
     super.initState();
@@ -59,14 +78,33 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
     _foodBloc = locator<FoodBloc>();
     _recentMealBloc = locator<RecentMealBloc>();
     _tabController = TabController(
-      length: 3,
+      length: _tabs.length,
       // Plain foods first: a recipe is mostly made of those.
-      initialIndex: 1,
+      initialIndex: _tabs.indexOf(_SearchTab.food),
       vsync: this,
     );
+    if (_tabs.contains(_SearchTab.myFoods)) unawaited(_loadMyFoods());
     _tabController.addListener(() {
       _onSearchSubmit(_searchStringListener.value);
     });
+  }
+
+  Future<void> _loadMyFoods() async {
+    final items = await locator<MyFoods>().load();
+    if (!mounted) return;
+    final sort = MyFoodsSort.named(
+      locator<ConfigDataSource>().getConfigNow().myFoodsSort,
+    );
+    setState(() {
+      // A saved meal is several foods, so it cannot be one of them.
+      _myFoods = sort.apply(items.where((i) => i.savedMeal == null));
+    });
+    // Open on them, unless something else was already being looked for.
+    if (_myFoods!.isNotEmpty &&
+        _tab == _SearchTab.food &&
+        _searchStringListener.value.isEmpty) {
+      _tabController.index = _tabs.indexOf(_SearchTab.myFoods);
+    }
   }
 
   @override
@@ -95,7 +133,10 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
                 child: TextButton.icon(
                   onPressed: widget.onCreateCustomPressed,
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(S.of(context).recipeCreateCustomIngredientLabel),
+                  label: Text(
+                    widget.createLabel ??
+                        S.of(context).recipeCreateCustomIngredientLabel,
+                  ),
                 ),
               ),
             )
@@ -106,9 +147,13 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
               horizontal: Dimens.spacing4,
             ),
             tabs: [
-              _tab(S.of(context).searchProductsPage),
-              _tab(S.of(context).searchFoodPage),
-              _tab(S.of(context).recentlyAddedLabel),
+              for (final tab in _tabs)
+                _tabLabel(switch (tab) {
+                  _SearchTab.myFoods => S.of(context).myFoodsLabel,
+                  _SearchTab.products => S.of(context).searchProductsPage,
+                  _SearchTab.food => S.of(context).searchFoodPage,
+                  _SearchTab.recent => S.of(context).recentlyAddedLabel,
+                }),
             ],
             controller: _tabController,
             indicatorSize: TabBarIndicatorSize.tab,
@@ -118,9 +163,13 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildProductsTab(context),
-                _buildFoodTab(context),
-                _buildRecentTab(context),
+                for (final tab in _tabs)
+                  switch (tab) {
+                    _SearchTab.myFoods => _buildMyFoodsTab(context),
+                    _SearchTab.products => _buildProductsTab(context),
+                    _SearchTab.food => _buildFoodTab(context),
+                    _SearchTab.recent => _buildRecentTab(context),
+                  },
               ],
             ),
           ),
@@ -129,7 +178,7 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
     );
   }
 
-  static Widget _tab(String label) => Tab(
+  static Widget _tabLabel(String label) => Tab(
     child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
   );
 
@@ -143,6 +192,39 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
       ),
     ),
   );
+
+  Widget _buildMyFoodsTab(BuildContext context) =>
+      ValueListenableBuilder<String>(
+        valueListenable: _searchStringListener,
+        builder: (context, query, _) {
+          final all = _myFoods;
+          if (all == null) return _pendingSpinner;
+          final shown = all.where((i) => i.matches(query.trim())).toList();
+          if (shown.isEmpty) {
+            return SingleChildScrollView(
+              child: EmptyHint(
+                icon: all.isEmpty
+                    ? Icons.restaurant_rounded
+                    : Icons.search_off_rounded,
+                title: all.isEmpty
+                    ? S.of(context).myFoodsEmptyLabel
+                    : S.of(context).noResultsFound,
+              ),
+            );
+          }
+          return Semantics(
+            identifier: 'ingredient-my-foods-list',
+            container: true,
+            child: ListView.builder(
+              itemCount: shown.length,
+              itemBuilder: (context, index) => _PickableMealCard(
+                meal: shown[index].meal!,
+                onTap: widget.onMealSelected,
+              ),
+            ),
+          );
+        },
+      );
 
   Widget _buildProductsTab(BuildContext context) {
     // Rebuild on keystrokes so an empty list can tell "no results for this
@@ -286,24 +368,28 @@ class _FoodSearchTabViewState extends State<FoodSearchTabView>
   }
 
   void _onSearchSubmit(String inputText) {
-    switch (_tabController.index) {
-      case 0:
+    switch (_tab) {
+      case _SearchTab.products:
         _productsBloc.add(LoadProductsEvent(searchString: inputText));
-      case 1:
+      case _SearchTab.food:
         _foodBloc.add(LoadFoodEvent(searchString: inputText));
-      case 2:
+      case _SearchTab.recent:
         _recentMealBloc.add(LoadRecentMealEvent(searchString: inputText));
+      case _SearchTab.myFoods:
+        break; // Filtered as it is typed.
     }
   }
 
   /// Debounced search-as-you-type for the ingredient picker. Recent-added
-  /// (tab 2) stays submit-only — local-history filter, nothing to debounce.
+  /// stays submit-only — local-history filter, nothing to debounce.
   void _onSearchChanged(String inputText) {
-    switch (_tabController.index) {
-      case 0:
+    switch (_tab) {
+      case _SearchTab.products:
         _productsBloc.add(SearchInputChangedEvent(searchString: inputText));
-      case 1:
+      case _SearchTab.food:
         _foodBloc.add(SearchFoodInputChangedEvent(searchString: inputText));
+      case _SearchTab.myFoods || _SearchTab.recent:
+        break;
     }
   }
 }
@@ -339,16 +425,7 @@ class _PickableMealCard extends StatelessWidget {
             padding: const EdgeInsets.all(Dimens.spacing12),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: Dimens.borderRadiusS,
-                  child: MealPhoto(
-                    localImagePath: meal.localImagePath,
-                    imageUrl: meal.thumbnailImageUrl,
-                    width: 52,
-                    height: 52,
-                    fallback: FoodIcon(meal: meal, size: 52),
-                  ),
-                ),
+                FoodThumbnail.of(meal),
                 const SizedBox(width: Dimens.spacing12),
                 Expanded(
                   child: FoodRowText(
