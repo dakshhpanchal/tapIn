@@ -1813,10 +1813,11 @@ class _CheckinCardState extends State<_CheckinCard> {
           value(
             '${r.avgProtein!.round()} g',
             thin: r.kcalThin,
+            // "1.0 g/kg" is kept in one piece when the line breaks.
             sub: r.proteinPerKg == null
                 ? s.proteinLabel
                 : '${s.proteinLabel}${isNarrow(context) ? '\n' : ', '}'
-                      '${widget.bodyWeightUnit == BodyWeightUnit.lb ? '${(r.proteinPerKg! / 2.20462).toStringAsFixed(2)} g/lb' : '${r.proteinPerKg!.toStringAsFixed(1)} g/kg'}',
+                      '${widget.bodyWeightUnit == BodyWeightUnit.lb ? '${(r.proteinPerKg! / 2.20462).toStringAsFixed(2)}\u00a0g\u2060/\u2060lb' : '${r.proteinPerKg!.toStringAsFixed(1)}\u00a0g\u2060/\u2060kg'}',
           ),
         if (widget.trackSteps)
           r.avgSteps == null
