@@ -4,7 +4,6 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/off_account/data/off_account_storage.dart';
 import 'package:opennutritracker/features/off_account/data/off_contribution_service.dart';
 import 'package:opennutritracker/features/scanner/data/off_unavailable_exception.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Log in to, or out of, an Open Food Facts account, which lets the app add
 /// missing products and send corrections. Returns when it is closed; read the
@@ -30,11 +29,6 @@ class OffAccountDialog extends StatefulWidget {
     required this.storage,
     required this.service,
   });
-
-  /// Where a new account is made.
-  static final signUpUri = Uri.parse(
-    'https://world.openfoodfacts.org/cgi/user.pl',
-  );
 
   @override
   State<OffAccountDialog> createState() => _OffAccountDialogState();
@@ -178,12 +172,12 @@ class _OffAccountDialogState extends State<OffAccountDialog> {
                       onSubmitted: (_) => _logIn(),
                       decoration: const InputDecoration(labelText: 'Password'),
                     ),
-                    TextButton(
-                      onPressed: () => launchUrl(
-                        OffAccountDialog.signUpUri,
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      child: const Text('No Account? Create One'),
+                    const SizedBox(height: Dimens.spacing12),
+                    // Not a link: Play counts sending people to a sign-up page
+                    // as the app creating accounts.
+                    Text(
+                      'No account? Create one at openfoodfacts.org.',
+                      style: text.bodySmall?.copyWith(color: muted),
                     ),
                   ],
                   if (_error != null) ...[

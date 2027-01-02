@@ -13,7 +13,7 @@ void main() {
     // calls PackageInfo.fromPlatform(). Mock it so the widget renders in tests.
     PackageInfo.setMockInitialValues(
       appName: 'tapIn',
-      packageName: 'com.tapin.app',
+      packageName: 'in.tapinfit.app',
       version: '1.0.0',
       buildNumber: '68',
       buildSignature: '',

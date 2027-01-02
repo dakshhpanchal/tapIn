@@ -74,7 +74,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.tapin.app"
+        // The ID on Google Play, for good. The code keeps the com.tapin.app namespace.
+        applicationId "in.tapinfit.app"
         // The health package's Health Connect client requires API 26; Flutter's
         // default is 24, so the floor is pinned here.
         //

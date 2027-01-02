@@ -121,7 +121,7 @@
 2. Download the file marked **arm64-v8a**. Older 32-bit phones need **armeabi-v7a**.
 3. Open it, and allow installs from your browser when Android asks.
 
-To update, install the newer file over the old one. Your data stays. The release notes list the signing certificate's SHA-256 so you can check the file. tapIn is coming to Google Play.
+To update, install the newer file over the old one. Your data stays. The exception: versions released before January 3, 2027 are a separate app. To move from one of those, export a JSON backup in the old app, import it in the new one, and only then uninstall the old app. The release notes list the signing certificate's SHA-256 so you can check the file. tapIn is coming to Google Play.
 
 ## Privacy
 
@@ -223,7 +223,7 @@ adb install -r build/app/outputs/flutter-apk/app-full-release.apk
 
 Release signing reads `android/key.properties`, which is gitignored. Keep your keystore backed up, because Android will refuse updates signed with a different key.
 
-**Try it with sample data.** The `develop` flavor is a separate app (`com.tapin.app.develop`) that wipes itself on every launch and fills in a year of demo food, a push/pull/legs plan and eight weeks of workouts. It never touches the real app's data. It is where sample screenshots come from:
+**Try it with sample data.** The `develop` flavor is a separate app (`in.tapinfit.app.develop`) that wipes itself on every launch and fills in a year of demo food, a push/pull/legs plan and eight weeks of workouts. It never touches the real app's data. It is where sample screenshots come from:
 
 ```sh
 flutter run --flavor develop -t lib/dev/main_dev.dart
