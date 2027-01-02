@@ -55,8 +55,10 @@ object WorkoutLiveUpdate {
 
         val open = PendingIntent.getActivity(
             context,
-            0,
+            // Its own, so that no other link into the app replaces its extra.
+            NOTIFICATION_ID,
             Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_WORKOUT, true)
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

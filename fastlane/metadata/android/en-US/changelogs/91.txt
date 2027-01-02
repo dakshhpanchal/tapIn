@@ -1,0 +1,5 @@
+- Save a whole meal under a name and add it again in one go
+- My Foods has tabs for foods, recipes and meals, with sorting
+- Every food has the same menu: edit, copy, share, delete
+- Tapping the workout notification now opens your workout
+- Clearer messages when a shared code can't be read

@@ -113,13 +113,8 @@ class WorkoutDetailScreen extends StatelessWidget {
                 ),
                 onPressed: () async {
                   final cubit = context.read<GymCubit>();
-                  final navigator = Navigator.of(context);
                   if (!inProgress) await cubit.startFromRoutine(routine);
-                  navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ActiveWorkoutScreen(),
-                    ),
-                  );
+                  if (context.mounted) ActiveWorkoutScreen.open(context);
                 },
               ),
             ),

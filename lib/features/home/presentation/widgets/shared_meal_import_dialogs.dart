@@ -7,45 +7,50 @@ import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/home/domain/entity/shared_meal_payload.dart';
-import 'package:opennutritracker/features/recipes/domain/entity/shared_recipe_payload.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-/// Asks for the text of a shared code. Closes with its [SharedMealPayload], or
-/// with [forMyFoods] with the text itself, which may then be a recipe's too.
+/// Asks for the text of a shared code, and closes only with one that can be
+/// read: its [SharedMealPayload], or the text itself when [accepts] is given.
 class SharedMealCodeDialog extends StatefulWidget {
-  final bool forMyFoods;
+  final bool Function(String code)? accepts;
 
-  const SharedMealCodeDialog({super.key, this.forMyFoods = false});
+  const SharedMealCodeDialog({super.key, this.accepts});
 
   @override
   State<SharedMealCodeDialog> createState() => _SharedMealCodeDialogState();
 }
 
 class _SharedMealCodeDialogState extends State<SharedMealCodeDialog> {
+  final _scroll = ScrollController();
   String _code = '';
   String? _error;
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   void _parse() {
     final code = _code.trim();
+    final accepts = widget.accepts;
+    if (accepts != null) {
+      if (accepts(code)) return Navigator.of(context).pop(code);
+      return _showError();
+    }
     try {
-      final payload = SharedMealPayload.fromJsonString(code);
-      Navigator.of(context).pop(widget.forMyFoods ? code : payload);
+      Navigator.of(context).pop(SharedMealPayload.fromJsonString(code));
     } on SharedMealParseException {
-      if (widget.forMyFoods && _isRecipe(code)) {
-        Navigator.of(context).pop(code);
-        return;
-      }
-      setState(() => _error = S.of(context).sharedMealInvalidCodeLabel);
+      _showError();
     }
   }
 
-  static bool _isRecipe(String code) {
-    try {
-      SharedRecipePayload.fromJsonString(code);
-      return true;
-    } on SharedRecipeParseException {
-      return false;
-    }
+  void _showError() {
+    setState(() => _error = S.of(context).sharedMealInvalidCodeLabel);
+    // With the keyboard open on a small phone it can be out of sight.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
   }
 
   @override
@@ -54,12 +59,13 @@ class _SharedMealCodeDialogState extends State<SharedMealCodeDialog> {
       shape: Dimens.shapeL,
       title: Text(S.of(context).pasteCodeLabel),
       content: SingleChildScrollView(
+        controller: _scroll,
         child: Semantics(
           identifier: 'import-meal-code-input',
           child: TextField(
             onChanged: (value) => _code = value,
-            minLines: 3,
-            maxLines: 5,
+            minLines: 2,
+            maxLines: 2,
             autofocus: true,
             decoration: InputDecoration(
               hintText: S.of(context).pasteCodeHint,

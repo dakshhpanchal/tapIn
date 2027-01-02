@@ -150,6 +150,18 @@ class WorkoutLiveUpdate {
     }
   }
 
+  /// Whether the notification was tapped, once.
+  static Future<bool> consumeOpen() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('consumeOpen') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Asks for notification permission the first time a workout is shown, if it
   /// has not been given yet. The workout itself never depends on the answer.
   Future<void> _ensurePermission() async {

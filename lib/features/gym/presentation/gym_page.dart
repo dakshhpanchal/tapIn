@@ -220,11 +220,7 @@ void _openEditor(BuildContext context, {Routine? existing}) {
   );
 }
 
-void _openActive(BuildContext context) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const ActiveWorkoutScreen()));
-}
+void _openActive(BuildContext context) => ActiveWorkoutScreen.open(context);
 
 class _ActiveCard extends StatelessWidget {
   final WorkoutSession session;

@@ -328,6 +328,32 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('a wrong code says so above the keyboard of a small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(const SharedMealCodeDialog()));
+    await tester.tap(find.text(l10nEn.sharedMealParseLabel));
+    await tester.pumpAndSettle();
+    final message = find.text(l10nEn.sharedMealInvalidCodeLabel);
+    expect(message.hitTestable(), findsOneWidget);
+    // All of it, not only its middle.
+    final box = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+    );
+    expect(tester.getRect(message).bottom, lessThanOrEqualTo(box.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Long names and large text remain scrollable without overflow',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));

@@ -14,7 +14,10 @@ import 'package:opennutritracker/features/habits/presentation/habits_cubit.dart'
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
+import 'package:opennutritracker/features/gym/presentation/active_workout_screen.dart';
+import 'package:opennutritracker/features/gym/presentation/gym_cubit.dart';
 import 'package:opennutritracker/features/gym/presentation/gym_page.dart';
+import 'package:opennutritracker/features/gym/presentation/workout_live_update.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
@@ -50,6 +53,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadConfigDrivenUi();
     _maybeOpenHabit();
+    _maybeOpenWorkout();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => HabitLink.reportDrawn(),
     );
@@ -64,10 +68,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    // The activity is singleTop, so a tap on a habit's reminder or widget
-    // never rebuilds this screen: a resume is the only signal.
+    // The activity is singleTop, so a tap on a habit's reminder or widget, or
+    // on the workout's notification, never rebuilds this screen: a resume is the only signal.
     if (state == AppLifecycleState.resumed) {
       _maybeOpenHabit();
+      _maybeOpenWorkout();
     }
   }
 
@@ -81,6 +86,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (!open.enter) return openHabit(context, habit.id);
     cubit.refreshDay();
     await tapHabitDay(context, habit, cubit.state.today, long: true);
+  }
+
+  /// The running workout's notification was tapped.
+  Future<void> _maybeOpenWorkout() async {
+    if (!await WorkoutLiveUpdate.consumeOpen() || !mounted) return;
+    final gym = context.read<GymCubit>();
+    if (!gym.state.loaded) await gym.load();
+    if (!mounted || gym.state.active == null) return;
+    // Going back from the workout leads to the Gym tab.
+    _setPage(2);
+    ActiveWorkoutScreen.open(context);
   }
 
   // Checked once per screen instance rather than kept live — leaving demo mode

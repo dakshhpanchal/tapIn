@@ -15,6 +15,8 @@ import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_b
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/domain/entity/shared_activity_payload.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/core/utils/shared_payload_router.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class ImportActivityScannerArguments {
@@ -129,35 +131,14 @@ class _ImportActivityScannerScreenState
   }
 
   Future<void> _showPasteCodeDialog() async {
-    final controller = TextEditingController();
     final code = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        shape: Dimens.shapeL,
-        title: Text(S.of(ctx).pasteCodeLabel),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          decoration: InputDecoration(
-            hintText: S.of(ctx).pasteCodeHint,
-            border: const OutlineInputBorder(borderRadius: Dimens.borderRadiusS),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(S.of(ctx).dialogCancelLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: Text(S.of(ctx).importActivityLabel),
-          ),
-        ],
+      builder: (_) => SharedMealCodeDialog(
+        accepts: (code) =>
+            classifySharedPayload(code) == SharedPayloadKind.activity,
       ),
     );
-    if (code != null && code.isNotEmpty) {
+    if (code != null && mounted) {
       await _processCode(code);
     }
   }

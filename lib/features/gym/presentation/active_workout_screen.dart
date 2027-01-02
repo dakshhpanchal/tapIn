@@ -24,12 +24,41 @@ import 'package:opennutritracker/features/gym/presentation/workout_summary_scree
 class ActiveWorkoutScreen extends StatefulWidget {
   const ActiveWorkoutScreen({super.key});
 
+  static ModalRoute<void>? _shown;
+
+  /// Shows the running workout: goes back to it when it is already open
+  /// somewhere below, else opens it.
+  static void open(BuildContext context) {
+    final navigator = Navigator.of(context);
+    final shown = _shown;
+    if (shown != null && shown.isActive && shown.navigator == navigator) {
+      navigator.popUntil((route) => route == shown);
+      return;
+    }
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const ActiveWorkoutScreen()),
+    );
+  }
+
   @override
   State<ActiveWorkoutScreen> createState() => _ActiveWorkoutScreenState();
 }
 
 class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   WorkoutSession? _lastSession;
+  ModalRoute<void>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ActiveWorkoutScreen._shown = _route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    if (ActiveWorkoutScreen._shown == _route) ActiveWorkoutScreen._shown = null;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

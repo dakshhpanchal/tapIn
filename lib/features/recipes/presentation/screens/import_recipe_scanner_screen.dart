@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
 import 'package:opennutritracker/core/presentation/scanner_orientation_mixin.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/utils/shared_payload_router.dart';
 import 'package:opennutritracker/features/home/domain/entity/shared_meal_payload.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_importer.dart';
@@ -119,7 +120,12 @@ class _ImportRecipeScannerScreenState extends State<ImportRecipeScannerScreen>
   Future<void> _showPasteCodeDialog() async {
     final code = await showDialog<String>(
       context: context,
-      builder: (_) => const SharedMealCodeDialog(forMyFoods: true),
+      builder: (_) => SharedMealCodeDialog(
+        accepts: (code) => switch (classifySharedPayload(code)) {
+          SharedPayloadKind.meal || SharedPayloadKind.recipe => true,
+          _ => false,
+        },
+      ),
     );
     if (code != null && mounted) {
       await _processCode(code);

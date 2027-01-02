@@ -38,6 +38,9 @@ class MainActivity : FlutterFragmentActivity() {
      */
     private val healthConnectScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    /** The workout's notification was tapped and Dart has not opened it yet. */
+    private var pendingWorkout = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Straight into the app: no reveal after the launch screen.
         if (Build.VERSION.SDK_INT >= 31) {
@@ -76,10 +79,16 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "areNotificationsEnabled" ->
                         result.success(WorkoutLiveUpdate.areNotificationsEnabled(applicationContext))
+                    "consumeOpen" -> {
+                        result.success(pendingWorkout)
+                        pendingWorkout = false
+                    }
                     "canPromote" -> result.success(WorkoutLiveUpdate.canPromote(applicationContext))
                     else -> result.notImplemented()
                 }
             }
+
+        noteWorkout(intent)
 
         // Habits: what reminders and widgets work from, and what was tapped there.
         noteHabit(intent)
@@ -251,6 +260,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         noteHabit(intent)
+        noteWorkout(intent)
     }
 
     /** Keeps which habit a reminder or widget asked for, until Dart takes it. */
@@ -261,6 +271,14 @@ class MainActivity : FlutterFragmentActivity() {
         intent.removeExtra(EXTRA_HABIT)
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         HabitStore.pendingOpen = habit to enter
+    }
+
+    /** Keeps that the workout's notification was tapped, until Dart takes it. */
+    private fun noteWorkout(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_WORKOUT, false) != true) return
+        intent.removeExtra(EXTRA_WORKOUT)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        pendingWorkout = true
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -315,6 +333,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     companion object {
+        const val EXTRA_WORKOUT = "com.tapin.app.workout"
         const val EXTRA_HABIT = "com.tapin.app.habit"
         const val EXTRA_HABIT_ENTER = "com.tapin.app.habit_enter"
         private const val HABITS_CHANNEL = "com.tapin.app/habits"
